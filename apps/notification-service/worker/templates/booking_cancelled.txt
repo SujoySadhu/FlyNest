@@ -1,0 +1,7 @@
+Booking {{ pnr }} cancelled
+Flight {{ flight_no }} · {{ origin }} to {{ destination }}
+{% if refund > 0 %}Refund {{ refund|money }}{% else %}No refund under the 24-hour policy{% endif %}
+View your booking
+{{ support }}/bookings/{{ pnr }}
+
+This is a demonstration system; no real tickets are issued.

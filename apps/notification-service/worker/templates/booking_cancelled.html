@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><body>
+<h1>Booking {{ pnr }} cancelled</h1>
+<p>Flight {{ flight_no }} · {{ origin }} to {{ destination }}</p>
+<p>{% if refund > 0 %}Refund {{ refund|money }}{% else %}No refund under the 24-hour policy{% endif %}</p>
+<p><a href="{{ support }}/bookings/{{ pnr }}">View your booking</a></p>
+<footer>This is a demonstration system; no real tickets are issued.</footer></body></html>

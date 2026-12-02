@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+node_modules/
+dist/
+bin/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+coverage/
+
+# Local-only folders (not for the repository)
+_local-notes/
+_to_delete/

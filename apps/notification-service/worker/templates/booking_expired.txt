@@ -1,0 +1,7 @@
+Your seat hold for {{ pnr }} has ended
+Flight {{ flight_no }} · {{ origin }} to {{ destination }}
+No payment was taken.
+Search again
+{{ support }}/
+
+This is a demonstration system; no real tickets are issued.

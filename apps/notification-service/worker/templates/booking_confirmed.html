@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><body>
+<h1>Your FlyNest e-ticket — {{ pnr }}</h1>
+<p>{{ cities[origin] }} to {{ cities[destination] }} · {{ flight_no }}</p>
+<p>Departure {{ departs_at|localtime }} · Arrival {{ arrives_at|localtime }} (Dhaka time)</p>
+<p>{{ fare_class }} · {% for p in passengers %}{{ p.full_name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+<p>Total paid {{ total_bdt|money }}</p>
+<p>Arrive 90 minutes before departure.</p>
+<p><a href="{{ support }}/bookings/{{ pnr }}">View your booking</a></p>
+<footer>This is a demonstration system; no real tickets are issued.</footer></body></html>

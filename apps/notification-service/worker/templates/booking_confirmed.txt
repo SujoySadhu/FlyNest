@@ -1,0 +1,10 @@
+Your FlyNest e-ticket — {{ pnr }}
+{{ cities[origin] }} to {{ cities[destination] }} · {{ flight_no }}
+Departure {{ departs_at|localtime }} · Arrival {{ arrives_at|localtime }} (Dhaka time)
+{{ fare_class }} · {% for p in passengers %}{{ p.full_name }}{% if not loop.last %}, {% endif %}{% endfor %}
+Total paid {{ total_bdt|money }}
+Arrive 90 minutes before departure.
+View your booking
+{{ support }}/bookings/{{ pnr }}
+
+This is a demonstration system; no real tickets are issued.
