@@ -1,0 +1,239 @@
+name: flynest
+x-build-args: &build-args
+  APP_VERSION: ${APP_VERSION:-0.1.0}
+  GIT_COMMIT: ${GIT_COMMIT:-local}
+  BUILD_TIME: ${BUILD_TIME:-1970-01-01T00:00:00Z}
+x-common: &common
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  FAULT_ERROR_RATE: "0"
+  SHUTDOWN_DELAY_SECONDS: "5"
+x-check: &check
+  interval: 5s
+  timeout: 3s
+  retries: 15
+  start_period: 10s
+services:
+  postgres:
+    image: postgres:16-alpine
+    mem_limit: 384m
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?required}
+      FLIGHT_DB_PASSWORD: ${FLIGHT_DB_PASSWORD:?required}
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?required}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?required}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      <<: *check
+      # The temporary server used to create databases only accepts Unix sockets.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+  redis:
+    image: redis:7-alpine
+    mem_limit: 96m
+    command: ["redis-server","--maxmemory","64mb","--maxmemory-policy","allkeys-lru","--save","","--appendonly","no"]
+    healthcheck:
+      <<: *check
+      test: ["CMD","redis-cli","ping"]
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    mem_limit: 384m
+    ports: ["127.0.0.1:15672:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?required}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?required}
+    healthcheck:
+      <<: *check
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+  mailpit:
+    image: axllent/mailpit:v1.22.3
+    mem_limit: 96m
+    ports: ["127.0.0.1:8025:8025"]
+  migrate-auth:
+    image: migrate/migrate:v4.17.1
+    mem_limit: 64m
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: ["./apps/auth-service/migrations:/migrations:ro"]
+    command: ["-path","/migrations","-database","postgres://auth_user:${AUTH_DB_PASSWORD:?required}@postgres:5432/auth?sslmode=disable","up"]
+  migrate-flights:
+    image: migrate/migrate:v4.17.1
+    mem_limit: 64m
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: ["./apps/flight-service/migrations:/migrations:ro"]
+    command: ["-path","/migrations","-database","postgres://flight_user:${FLIGHT_DB_PASSWORD:?required}@postgres:5432/flights?sslmode=disable","up"]
+  migrate-bookings:
+    image: migrate/migrate:v4.17.1
+    mem_limit: 64m
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: ["./apps/booking-service/migrations:/migrations:ro"]
+    command: ["-path","/migrations","-database","postgres://booking_user:${BOOKING_DB_PASSWORD:?required}@postgres:5432/bookings?sslmode=disable","up"]
+  migrate-payments:
+    image: migrate/migrate:v4.17.1
+    mem_limit: 64m
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: ["./apps/payment-service/migrations:/migrations:ro"]
+    command: ["-path","/migrations","-database","postgres://payment_user:${PAYMENT_DB_PASSWORD:?required}@postgres:5432/payments?sslmode=disable","up"]
+  migrate-notifications:
+    image: migrate/migrate:v4.17.1
+    mem_limit: 64m
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: ["./apps/notification-service/migrations:/migrations:ro"]
+    command: ["-path","/migrations","-database","postgres://notification_user:${NOTIFICATION_DB_PASSWORD:?required}@postgres:5432/notifications?sslmode=disable","up"]
+  auth-service:
+    image: flynest-auth-service:local
+    build: {context: ./apps/auth-service, args: *build-args}
+    mem_limit: 192m
+    stop_grace_period: 30s
+    depends_on:
+      migrate-auth: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    environment:
+      <<: *common
+      SERVICE_NAME: auth-service
+      PORT: "8001"
+      DATABASE_URL: "postgres://auth_user:${AUTH_DB_PASSWORD:?required}@postgres:5432/auth?sslmode=disable"
+      REDIS_URL: redis://redis:6379/0
+      JWT_KEY_ID: local-dev
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt-private.pem
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@flynest.example}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
+      TRUST_PROXY: "true"
+    volumes: ["./secrets:/run/secrets:ro"]
+    healthcheck:
+      <<: *check
+      test: ["CMD","node","-e","fetch('http://localhost:8001/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  flight-service:
+    image: flynest-flight-service:local
+    build: {context: ./apps/flight-service, args: *build-args}
+    mem_limit: 256m
+    stop_grace_period: 30s
+    depends_on:
+      migrate-flights: {condition: service_completed_successfully}
+      auth-service: {condition: service_started}
+    environment:
+      <<: *common
+      SERVICE_NAME: flight-service
+      PORT: "8002"
+      DATABASE_URL: "postgres://flight_user:${FLIGHT_DB_PASSWORD:?required}@postgres:5432/flights?sslmode=disable"
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?required}
+      REDIS_URL: redis://redis:6379/1
+      AUTH_JWKS_URL: http://auth-service:8001/.well-known/jwks.json
+    healthcheck:
+      <<: *check
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8002/readyz',timeout=2)"]
+  booking-service:
+    image: flynest-booking-service:local
+    build: {context: ./apps/booking-service, args: *build-args}
+    mem_limit: 192m
+    stop_grace_period: 30s
+    depends_on:
+      migrate-bookings: {condition: service_completed_successfully}
+      flight-service: {condition: service_healthy}
+      payment-service: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    environment: &booking-env
+      <<: *common
+      SERVICE_NAME: booking-service
+      PORT: "8003"
+      DATABASE_URL: "postgres://booking_user:${BOOKING_DB_PASSWORD:?required}@postgres:5432/bookings?sslmode=disable"
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?required}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?required}:${RABBITMQ_PASSWORD:?required}@rabbitmq:5672/
+      FLIGHT_SERVICE_URL: http://flight-service:8002
+      PAYMENT_SERVICE_URL: http://payment-service:8004
+      AUTH_JWKS_URL: http://auth-service:8001/.well-known/jwks.json
+      HOLD_DURATION_SECONDS: ${HOLD_DURATION_SECONDS:-900}
+    healthcheck:
+      <<: *check
+      test: ["CMD","/app/api","--healthcheck"]
+  payment-service:
+    image: flynest-payment-service:local
+    build: {context: ./apps/payment-service, args: *build-args}
+    mem_limit: 192m
+    stop_grace_period: 30s
+    depends_on:
+      migrate-payments: {condition: service_completed_successfully}
+    environment:
+      <<: *common
+      SERVICE_NAME: payment-service
+      PORT: "8004"
+      DATABASE_URL: "postgres://payment_user:${PAYMENT_DB_PASSWORD:?required}@postgres:5432/payments?sslmode=disable"
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?required}
+      PAYMENT_GATEWAY_KEY: ${PAYMENT_GATEWAY_KEY:?required}
+    healthcheck:
+      <<: *check
+      test: ["CMD","node","-e","fetch('http://localhost:8004/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+  notification-service:
+    image: flynest-notification-service:local
+    build: {context: ./apps/notification-service, args: *build-args}
+    mem_limit: 192m
+    stop_grace_period: 30s
+    depends_on:
+      migrate-notifications: {condition: service_completed_successfully}
+      rabbitmq: {condition: service_healthy}
+      mailpit: {condition: service_started}
+    environment:
+      <<: *common
+      SERVICE_NAME: notification-service
+      PORT: "8005"
+      DATABASE_URL: "postgres://notification_user:${NOTIFICATION_DB_PASSWORD:?required}@postgres:5432/notifications?sslmode=disable"
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?required}:${RABBITMQ_PASSWORD:?required}@rabbitmq:5672/
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SUPPORT_URL: http://localhost:8080
+    healthcheck:
+      <<: *check
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8005/readyz',timeout=2)"]
+  flight-seed:
+    image: flynest-flight-service:local
+    pull_policy: never
+    mem_limit: 160m
+    depends_on:
+      migrate-flights: {condition: service_completed_successfully}
+    environment:
+      DATABASE_URL: "postgres://flight_user:${FLIGHT_DB_PASSWORD:?required}@postgres:5432/flights?sslmode=disable"
+    command: ["python","-m","app.seed","--days","45"]
+  hold-expiry:
+    image: flynest-booking-service:local
+    pull_policy: never
+    mem_limit: 96m
+    depends_on:
+      booking-service: {condition: service_started}
+    environment:
+      <<: *booking-env
+      SERVICE_NAME: hold-expiry
+      EXPIRY_LOOP_INTERVAL_SECONDS: "60"
+    command: ["/app/hold-expiry"]
+  web:
+    build: {context: ./apps/web, args: *build-args}
+    mem_limit: 64m
+    environment: {API_PROXY_ENABLED: "true"}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      auth-service: {condition: service_healthy}
+      flight-seed: {condition: service_completed_successfully}
+      flight-service: {condition: service_healthy}
+      booking-service: {condition: service_healthy}
+      payment-service: {condition: service_healthy}
+    healthcheck:
+      <<: *check
+      test: ["CMD","wget","-q","--spider","http://127.0.0.1:8080/healthz"]
+  data-generator:
+    build: {context: ./apps/data-generator, args: *build-args}
+    profiles: ["generator"]
+    mem_limit: 128m
+    depends_on:
+      web: {condition: service_healthy}
+    environment:
+      API_BASE_URL: http://web:8080/api/v1
+      GENERATOR_PASSWORD: ${GENERATOR_PASSWORD:?required}
+      ACTIONS_PER_MINUTE: ${ACTIONS_PER_MINUTE:-6}
+volumes:
+  pgdata:
