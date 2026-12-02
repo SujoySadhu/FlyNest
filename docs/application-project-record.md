@@ -1,0 +1,73 @@
+# Project context and decisions
+
+Update this file at work checkpoints. Use Dhaka dates. Record observed outcomes separately from work still in progress. Keep credentials, request bodies and customer details out of this file.
+
+## Current handoff
+
+Start with the [application handbook](../application-handbook.md) for setup, contracts and the file index. The [architecture overview](application-architecture.png) traces a customer request. The [editable draw.io file](application-architecture.drawio) adds separate pages for email delivery and hold expiry, and for database ownership and JWT keys. The team archive includes both files and this record.
+
+RabbitMQ recovery and the full traffic test passed on 2026-12-02. The team workspace also passed two consecutive starts from independent source extractions and fresh databases. All 50 unit tests passed. The remaining dependency audit findings and the deferred features are recorded below.
+
+The verification workstation uses the WSL Docker project `flynest-check`. The generator has stopped and the demo data is preserved. From the project root in its Ubuntu shell, run `docker compose -p flynest-check --env-file .env.example start` to resume existing containers, or `docker compose -p flynest-check --env-file .env.example ps -a` to see their state. New teammates can follow the [setup guide](application-team-workspace.md).
+
+## Open items
+
+- The web production dependency audit reports one high and one moderate finding involving React Router. Including development dependencies, npm reports seven affected packages (two critical, two high and three moderate). The critical counts involve Vitest and its worker pool. Reproduce from `apps/web` with `npm audit --omit=dev` and `npm audit`. A router or build-tool major upgrade needs a specification decision.
+- The booking publisher retries unconfirmed events as defined in section 3. If those attempts finish before RabbitMQ accepts connections, the booking succeeds and the event can be lost. The recovery check verifies mail for new events once publisher and consumer are ready.
+- This workspace is a source copy without Git metadata. Use the team ZIP or import the sources into the team's agreed repository.
+
+## Files for the next teammate
+
+| Work | Files |
+| --- | --- |
+| Workspace and handoff | [Setup guide](application-team-workspace.md), [root README](../README.md), [.gitignore](../.gitignore) and each service's `.dockerignore` |
+| Broker recovery | [Consumer loop](../apps/notification-service/worker/main.py), [reconnect regression](../apps/notification-service/tests/test_reconnect.py) |
+| Local startup | [Compose services and health checks](../docker-compose.yml) |
+| Acceptance | [Scenarios and commands](../tests/smoke/README.md), [outage and expiry checks](../tests/smoke/acceptance_test.py), [booking smoke test](../tests/smoke/smoke_test.py), [generator test](../tests/smoke/generator_test.py) |
+| Web dependency patches | [Package manifest](../apps/web/package.json), [lockfile](../apps/web/package-lock.json) |
+
+## Decisions
+
+| Date | Decision | Reason |
+| --- | --- | --- |
+| 2026-12-02 | Add numbered seat selection with FlyNest cabin layouts and automatic allocation for existing active reservations and older clients. | The owner approved the contract extension. Flight owns availability and reserves the entire group under the fare-class lock. Booking stores numbers in passenger order so confirmations and repeated requests preserve them. |
+| 2026-12-02 | Offer Show password on login and registration. Add Cancel booking to each upcoming confirmed trip and open that booking’s refund confirmation directly. | The user selected this shortcut. The booking service processes a cancellation only after the user confirms the refund preview. |
+| 2026-12-02 | Build the specified one-way customer journey and admin API/pages. Defer round trips and departure reminders. | The owner deferred both features pending contracts. |
+| 2026-12-02 | Use bcryptjs, an injectable PostgreSQL and Redis setup for auth, and separate live integration tests. | Unit tests run offline. Integration tests exercise migrations and all eight routes. Redis is optional at runtime. |
+| 2026-12-02 | Auth requires its database URL, signing key ID, valid 2048-bit RSA key and admin credentials. Fault injection applies only under `/api/v1/auth/`. | JWKS must remain available to the other services. Operations probes stay available during fault tests. The internal API token belongs to internal flight/payment calls. |
+| 2026-12-02 | Use Docker Compose with local memory limits. Keep email and simulated payments local. | The owner approved local containers and limits. |
+| 2026-12-02 | Keep a single specification at `docs/spec/application-build-specification.md`. | This is the documented team path. Its SHA-256 matched the original after relocation. |
+| 2026-12-02 | Use a separate WSL Docker Engine for verification on the current workstation. | The existing Docker Desktop disk failed to mount. The team workflow also supports a working Docker Desktop installation. |
+| 2026-12-02 | Let the notification worker retry transient DNS/socket and AMQP failures after two seconds. Clear readiness while disconnected and restore bindings and QoS on reconnect. | A stopped Compose broker temporarily loses its DNS entry. This allows the same worker process to resume consumption. |
+| 2026-12-02 | Probe PostgreSQL readiness over TCP before starting migrations. | The container's initialization server accepts Unix sockets before application databases are ready. The final server accepts TCP after initialization completes. |
+| 2026-12-02 | Rename application-only documents with the `application-` prefix and move the specification to `docs/spec/application-build-specification.md`. Keep `README.md`, `AGENTS.md`, `CLAUDE.md` and service READMEs unchanged. | Separates application documents from whole-project context (`docs/context/`) for agents. Tools need the fixed names. All 237 local links were checked after the rename (0 broken); the specification content is unchanged. |
+| 2026-12-02 | Keep AI-assistant working files out of the repository: `AGENTS.md`, `CLAUDE.md`, `docs/context/`, `docs/spec/` (build specification with ChatGPT/Codex prompts) and `docs/guidelines/` (BJIT guideline copies) are listed in `.gitignore` and stay on the developer's machine. Human documents link only to committed files. | The repository holds the application, the platform code and the documents a person needs to run it. AI use is still declared honestly in Redmine (AI Contributed Hour). |
+| 2026-12-02 | Build each application image once. The seed and hold-expiry jobs use the local flight and booking images with `pull_policy: never`. | During a clean ZIP build with fresh image tags, BuildKit rejected two simultaneous exports to the same flight image tag. The expiry image also triggered an unnecessary registry pull. |
+
+## Verification log
+
+| Date | Check | Result |
+| --- | --- | --- |
+| 2026-12-02 | Numbered seating release | Flight 9/9, booking 12/12 and web 9/9 unit tests passed. Flight lint and formatting, Go formatting and vet, web lint and production builds passed. Flight and booking migrations passed up/down/up in an isolated PostgreSQL 16 database with a legacy inventory fixture. Both local migrations exited 0. The passenger snapshots of all 66 existing upcoming reservations were filled and verified, with zero duplicate active assignments. |
+| 2026-12-02 | Seat selection acceptance | Two simultaneous live requests for the same pair yielded one 201 and one 409. Idempotent replay preserved passenger order, payment kept both seats unavailable, and cancellation released both. A six-second test booking used auto-assignment and the normal expiry worker freed its exact seat. Confirmation, cancellation and expiry mail arrived. Edge at 360 px displayed the 164-seat jet and 72-seat ATR without page overflow and completed a two-passenger booking. Desktop Edge recovered from a competing hold, retained passenger input and the available selection, and allowed reselection. |
+| 2026-12-02 | Password visibility and cancellation from My trips | Web lint, formatting, all 8 web tests, and the production build passed. Tests cover both password fields, resetting visibility between forms, selecting the intended booking, reviewing its refund, keeping it, and confirming exactly one cancellation. Windows localhost served the updated web bundle. The live booking smoke test passed, including refund, seat restoration and both emails. |
+| 2026-12-02 | Component checks | 49 unit tests passed across auth (18), flight (9), booking (10), payments (4), notifications (4) and web (4). Lint and web production build passed. |
+| 2026-12-02 | Real dependencies | PostgreSQL up/down/up passed for all five schemas. Auth passed all eight live endpoint checks. All twenty backend operations endpoints responded. Repeated flight seeding skipped all 1,890 existing flights. |
+| 2026-12-02 | Booking acceptance | Two consecutive smoke runs passed, including confirmation and cancellation emails. Admin access and edits, hold expiry with email and seat release, and Redis search fallback passed. Before the final web image rebuild, the browser journey showed a confirmed booking and the expected refund after cancellation. The rebuilt image passed lint, four UI tests, the production build and the live API smoke test. |
+| 2026-12-02 | Web dependency audit | Applied compatible patch releases. The remaining npm audit findings include React Router runtime advisories and development-tool advisories. The proposed router major upgrade exceeds the specified React Router 6 constraint. |
+| 2026-12-02 | Initial RabbitMQ outage | Booking operations passed during the outage. The original worker exited on transient DNS failure, prompting the reconnect fix below. |
+| 2026-12-02 | Reconnect regression | The patched notification suite passed 5/5, including dropped connection, failed cleanup, DNS failure, rebind, delivery and acknowledgment. Ruff lint and format checks passed. This brings the unit total to 50. |
+| 2026-12-02 | Recovery test timing | On the live rerun the worker stayed live and returned 503 readiness during the outage. A test booking immediately after container start preceded AMQP readiness and had no confirmation email. Use live publisher and consumer readiness before sending the post-recovery booking. |
+| 2026-12-02 | Live recovery | Both services reported an open RabbitMQ connection after restart. A fresh smoke booking and cancellation produced both expected Mailpit messages. The notification container kept its original start time and recorded zero restarts. |
+| 2026-12-02 | Graceful shutdown | Isolated flight, booking and payment replicas returned 503 readiness on SIGTERM, completed an in-flight request and exited 0. A worker replica received SIGTERM during email processing, finished the delivery, recorded SENT, acknowledged the event and exited 0. Auth's in-flight shutdown unit test also passed. |
+| 2026-12-02 | Metrics | All 24 specified backend business metric names were present on live Prometheus endpoints. |
+| 2026-12-02 | Traffic at 10 minutes | 124 synthetic actions completed. The generator reported four simulated payment declines (402), zero network errors and zero 5xx responses. |
+| 2026-12-02 | Team workspace | Exported 194 source files, including seven Dockerfiles and eight example environment files. The first parallel build stopped during payment-service dependency installation. All per-service builds then succeeded from a clean extraction. A stack with a fresh database started on isolated ports and passed the full booking and email smoke test. |
+| 2026-12-02 | Clean start race | A single-command start reached the auth migration too early. Confirmed that the PostgreSQL image launches its initialization server with TCP disabled, then changed the health probe to TCP. |
+| 2026-12-02 | Final fresh-volume verification | With the corrected probe, two consecutive independent extractions built the optional generator and started the stack with `docker compose up --build`. Each used a new database, returned six airports and passed the complete booking, refund and email smoke test. The two disposable stacks were removed. |
+| 2026-12-02 | Traffic at 20 minutes | 235 actions, eight expected HTTP 402 declines, zero generator network errors and zero 5xx responses. |
+| 2026-12-02 | Final 30-minute traffic result | 30 complete minute summaries and 346 actions (231 searches, 70 payment flows, 14 abandoned holds, 11 cancellation actions and 20 trip views). Ten simulated card declines returned 402. Zero network errors and zero backend HTTP 5xx. The generator exited 0. Container run time was 09:12:44–09:43:30 Dhaka, including account setup. |
+| 2026-12-02 | Final delivery and health | The worker recorded 79 sent messages for generator accounts during the run (68 confirmations, 3 cancellations and 8 expiries), with zero failed rows. All ten health-checked containers were healthy, the expiry job was running and the disposable verification stacks were removed. |
+| 2026-12-02 | Application handbook | Indexed all 195 source-workspace files and checked all 207 local file links and 19 section links. Compared the handbook with 22 business/JWKS routes, 12 browser routes, four shared operations paths, 58 distinct settings across eight environment examples, 11 application tables and 25 service-specific metric entries (including the orphan-hold counter). Markdown rendered with 25 tables and two Mermaid blocks. The component and live acceptance results above are from the earlier runs. |
+| 2026-12-02 | Team ZIP with handbook and diagram | Compared all 196 archived files byte-for-byte with a clean extraction. The corrected Compose stack built from the extracted sources with fresh application tags, an empty PostgreSQL volume and isolated loopback ports. All five migrations and the flight seed exited 0, ten containers reported healthy and the expiry job ran. Two consecutive runs of the extracted smoke test passed, covering six airports, account login, a replayed hold, a simulated decline, payment, refund, restored seats and confirmation and cancellation mail in Mailpit. |
+| 2026-12-02 | Architecture redraw | Replaced the single crowded diagram with three editable pages and embedded vector icons. Loaded the full file in the diagrams.net viewer, opened each page, and checked that all 25 icon instances rendered and all 93 labels fit. The handbook includes a PNG of the overview. Application and Compose sources match the previously smoke-tested release. |

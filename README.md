@@ -2,7 +2,7 @@
 
 FlyNest is a domestic flight-booking demo for Bangladesh. It includes search and seat inventory, customer and admin accounts, booking holds and expiry, a simulated payment gateway, RabbitMQ email notifications, a React web app, and a traffic generator.
 
-Start with the [team setup guide](docs/application-team-workspace.md) for Windows, macOS or Linux. The [project record](docs/application-project-record.md) tracks verification, decisions and open issues. The [build specification](docs/spec/application-build-specification.md) defines the contracts.
+Start with the [team setup guide](docs/application-team-workspace.md) for Windows, macOS or Linux. The [project record](docs/application-project-record.md) tracks verification, decisions and open issues. The build specification (kept outside this repository) defines the contracts.
 
 ## Local stack
 

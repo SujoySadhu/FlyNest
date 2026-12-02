@@ -16,3 +16,10 @@ coverage/
 # Local-only folders (not for the repository)
 _local-notes/
 _to_delete/
+
+# AI-assistant working files: kept on this machine, never committed
+AGENTS.md
+CLAUDE.md
+docs/context/
+docs/spec/
+docs/guidelines/
