@@ -23,6 +23,7 @@ CLAUDE.md
 docs/context/
 docs/spec/
 docs/guidelines/
+.github/pull_request_template.md
 # Terraform working files and local state
 .terraform/
 *.tfstate
