@@ -8,6 +8,7 @@ import {
 import { api, save } from "../api/client";
 import type { Session, Problem } from "../api/types";
 import { ErrorBanner, FieldError, asProblem } from "../components/UI";
+import { Button, Card, Input, PageHeader } from "../components/ui/index";
 export function Account({ register = false }: { register?: boolean }) {
   const [q] = useSearchParams(),
     nav = useNavigate(),
@@ -41,71 +42,78 @@ export function Account({ register = false }: { register?: boolean }) {
     }
   }
   return (
-    <section className="narrow">
-      <h1>{register ? "Create an account" : "Log in"}</h1>
-      <form className="card stack" onSubmit={submit}>
-        <ErrorBanner error={error} />
-        {register && (
+    <section className="mx-auto max-w-md py-2 sm:py-6">
+      <Card>
+        <PageHeader title={register ? "Create an account" : "Log in"} />
+        <form className="stack" onSubmit={submit}>
+          <ErrorBanner error={error} />
+          {register && (
+            <label>
+              Full name
+              <Input
+                name="full_name"
+                required
+                minLength={2}
+                maxLength={80}
+                autoComplete="name"
+              />
+              <FieldError error={error} field="full_name" />
+            </label>
+          )}
           <label>
-            Full name
-            <input
-              name="full_name"
+            Email
+            <Input
+              name="email"
+              type="email"
               required
-              minLength={2}
-              maxLength={80}
-              autoComplete="name"
+              maxLength={254}
+              autoComplete="email"
             />
-            <FieldError error={error} field="full_name" />
+            <FieldError error={error} field="email" />
           </label>
-        )}
-        <label>
-          Email
-          <input
-            name="email"
-            type="email"
-            required
-            maxLength={254}
-            autoComplete="email"
-          />
-          <FieldError error={error} field="email" />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            id="account-password"
-            type={showPassword ? "text" : "password"}
-            required
-            minLength={register ? 8 : 1}
-            maxLength={register ? 72 : undefined}
-            pattern={register ? "(?=.*[a-zA-Z])(?=.*[0-9]).{8,72}" : undefined}
-            autoComplete={register ? "new-password" : "current-password"}
-          />
-          <FieldError error={error} field="password" />
-        </label>
-        <label className="show-password">
-          <input
-            type="checkbox"
-            aria-controls="account-password"
-            checked={showPassword}
-            onChange={(e) => setShowPassword(e.target.checked)}
-          />
-          Show password
-        </label>
-        <button disabled={busy} className="primary">
-          {busy ? "Submitting…" : register ? "Create account" : "Log in"}
-        </button>
-        <Link
-          state={loc.state}
-          to={
-            (register ? "/login" : "/register") +
-            "?next=" +
-            encodeURIComponent(safe)
-          }
-        >
-          {register ? "Already registered? Log in" : "Create a FlyNest account"}
-        </Link>
-      </form>
+          <label>
+            Password
+            <Input
+              name="password"
+              id="account-password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={register ? 8 : 1}
+              maxLength={register ? 72 : undefined}
+              pattern={
+                register ? "(?=.*[a-zA-Z])(?=.*[0-9]).{8,72}" : undefined
+              }
+              autoComplete={register ? "new-password" : "current-password"}
+            />
+            <FieldError error={error} field="password" />
+          </label>
+          <label className="show-password">
+            <input
+              type="checkbox"
+              aria-controls="account-password"
+              checked={showPassword}
+              onChange={(e) => setShowPassword(e.target.checked)}
+            />
+            Show password
+          </label>
+          <Button disabled={busy} variant="primary">
+            {busy ? "Submitting…" : register ? "Create account" : "Log in"}
+          </Button>
+          <Link
+            className="text-center text-sm font-semibold"
+            state={loc.state}
+            to={
+              (register ? "/login" : "/register") +
+              "?next=" +
+              encodeURIComponent(safe)
+            }
+          >
+            {register
+              ? "Already registered? Log in"
+              : "Create a FlyNest account"}
+          </Link>
+        </form>
+      </Card>
     </section>
   );
 }

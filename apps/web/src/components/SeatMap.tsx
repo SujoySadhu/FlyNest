@@ -1,14 +1,24 @@
 import { useState } from "react";
+import { Card } from "./ui/index";
 import type { CabinSeat } from "../api/types";
 import { ErrorBanner, Spinner, useGet } from "./UI";
 
-export function SeatPreview({ flightId }: { flightId: string }) {
+interface StartBooking {
+  cabin: string;
+  onBookSeat: (number: string) => void;
+}
+
+export function FlightSeatMap({
+  flightId,
+  cabin,
+  onBookSeat,
+}: StartBooking & { flightId: string }) {
   const { data, busy, error } = useGet<{ seats: CabinSeat[] }>(
     "/flights/" + flightId + "/seats",
   );
   if (busy) return <Spinner />;
   if (!data) return <ErrorBanner error={error} />;
-  return <SeatMap seats={data.seats} />;
+  return <SeatMap seats={data.seats} cabin={cabin} onBookSeat={onBookSeat} />;
 }
 
 interface Selection {
@@ -17,33 +27,46 @@ interface Selection {
   change: (numbers: string[]) => void;
 }
 
-export function SeatMap({
-  seats,
-  selection,
-}: {
-  seats: CabinSeat[];
-  selection?: Selection;
-}) {
+type SeatMapProps = { seats: CabinSeat[] } & (
+  | StartBooking
+  | { selection: Selection }
+);
+
+export function SeatMap(props: SeatMapProps) {
+  const selection = "selection" in props ? props.selection : undefined;
+  const cabinClass = "cabin" in props ? props.cabin : props.selection.cabin;
   const [passenger, setPassenger] = useState(() =>
     Math.max(0, selection?.numbers.indexOf("") ?? 0),
   );
   const rows = new Map<number, CabinSeat[]>();
-  for (const seat of seats) {
+  for (const seat of props.seats) {
     const row = rows.get(seat.row);
     if (row) row.push(seat);
     else rows.set(seat.row, [seat]);
   }
   function choose(number: string) {
-    if (!selection) return;
-    const next = [...selection.numbers];
+    if ("onBookSeat" in props) {
+      props.onBookSeat(number);
+      return;
+    }
+    const next = [...props.selection.numbers];
     next[passenger] = next[passenger] === number ? "" : number;
-    selection.change(next);
+    props.selection.change(next);
     const remaining = next.indexOf("");
     if (remaining >= 0) setPassenger(remaining);
   }
   return (
-    <section className="seat-map card" aria-label="Aircraft seat map">
-      <h2>{selection ? "Choose your seats" : "Aircraft seat map"}</h2>
+    <Card role="region" className="seat-map" aria-label="Aircraft seat map">
+      <h2>
+        {selection ? "Choose your seats" : "Choose a seat to start booking"}
+      </h2>
+      {!selection && (
+        <p className="meta">
+          Pick an available {cabinClass.toLowerCase()} seat for passenger 1. You
+          can change it or choose seats for the rest of your group on the next
+          step.
+        </p>
+      )}
       {selection && (
         <label>
           Choose a seat for
@@ -88,7 +111,7 @@ export function SeatMap({
             (row) => row[0].class === cabin,
           );
           if (!cabinRows.length) return null;
-          const other = selection && cabin !== selection.cabin;
+          const other = cabin !== cabinClass;
           return (
             <div key={cabin} className="seat-cabin">
               <h3>
@@ -98,7 +121,12 @@ export function SeatMap({
               {cabinRows.map((row) => {
                 const { row: rowNo, width } = row[0];
                 return (
-                  <div key={rowNo} className={"seat-row width-" + width}>
+                  <div
+                    key={rowNo}
+                    className={
+                      width === 6 ? "seat-row width-6" : "seat-row width-4"
+                    }
+                  >
                     {Array.from({ length: width + 1 }, (_, i) => {
                       if (i === width / 2)
                         return (
@@ -130,16 +158,16 @@ export function SeatMap({
                           <small>{seat.position[0].toUpperCase()}</small>
                         </>
                       );
-                      return selection ? (
+                      return (
                         <button
                           key={col}
                           type="button"
                           className={"seat " + status}
                           title={label}
                           aria-label={label}
-                          aria-pressed={owner >= 0}
+                          aria-pressed={selection ? owner >= 0 : undefined}
                           disabled={
-                            !!other ||
+                            other ||
                             !seat.available ||
                             (owner >= 0 && owner !== passenger)
                           }
@@ -147,16 +175,6 @@ export function SeatMap({
                         >
                           {content}
                         </button>
-                      ) : (
-                        <span
-                          key={col}
-                          className={"seat " + status}
-                          role="img"
-                          aria-label={label}
-                          title={label}
-                        >
-                          {content}
-                        </span>
                       );
                     })}
                   </div>
@@ -167,7 +185,10 @@ export function SeatMap({
         })}
       </div>
       {selection && (
-        <p role="status">
+        <p
+          role="status"
+          className="rounded-lg bg-brand-soft p-3 text-sm font-semibold text-brand-deep"
+        >
           {selection.numbers
             .map(
               (n, i) => "Passenger " + (i + 1) + " · " + (n || "Choose seat"),
@@ -175,6 +196,6 @@ export function SeatMap({
             .join(" / ")}
         </p>
       )}
-    </section>
+    </Card>
   );
 }
