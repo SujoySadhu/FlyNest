@@ -13,6 +13,7 @@ import { Search, Results, FlightPage } from "./pages/Search";
 import { Account } from "./pages/Accounts";
 import { Passengers, BookingPage, Payment, Trips } from "./pages/Booking";
 import { Admin } from "./pages/Admin";
+import { Button } from "./components/ui/index";
 function Guard({
   children,
   admin = false,
@@ -49,30 +50,39 @@ function Layout() {
   }, []);
   return (
     <>
-      <header>
-        <Link className="brand" to="/">
-          FlyNest
-        </Link>
-        <nav>
-          <NavLink to="/">Search</NavLink>
-          <NavLink to="/my-trips">My trips</NavLink>
-          {auth?.user.role === "admin" && (
-            <>
-              <NavLink to="/admin/flights">Admin flights</NavLink>
-              <NavLink to="/admin/bookings">Admin bookings</NavLink>
-            </>
-          )}
-          {auth ? (
-            <>
-              <span>{auth.user.full_name}</span>
-              <button onClick={() => save(null)}>Log out</button>
-            </>
-          ) : (
-            <NavLink to="/login">Log in</NavLink>
-          )}
-        </nav>
+      <header className="border-b border-line bg-surface">
+        <div className="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 sm:py-4">
+          <Link className="brand" to="/">
+            Fly<span>Nest</span>
+          </Link>
+          <nav className="site-nav" aria-label="Main navigation">
+            <NavLink to="/">Search</NavLink>
+            <NavLink to="/my-trips">My trips</NavLink>
+            {auth?.user.role === "admin" && (
+              <>
+                <NavLink to="/admin/flights">Admin flights</NavLink>
+                <NavLink to="/admin/bookings">Admin bookings</NavLink>
+              </>
+            )}
+            {auth ? (
+              <>
+                <span className="max-w-48 truncate text-secondary">
+                  {auth.user.full_name}
+                </span>
+                <Button onClick={() => save(null)}>Log out</Button>
+              </>
+            ) : (
+              <NavLink
+                className="rounded-lg border border-control px-4"
+                to="/login"
+              >
+                Log in
+              </NavLink>
+            )}
+          </nav>
+        </div>
       </header>
-      <main>
+      <main className="shell flex-1 py-6 sm:py-10">
         <Routes>
           <Route path="/" element={<Search />} />
           <Route path="/search" element={<Results />} />
@@ -141,13 +151,15 @@ function Layout() {
           />
         </Routes>
       </main>
-      <footer>
-        <b>FlyNest demo — no real tickets</b>
-        <span>
-          Web {import.meta.env.VITE_APP_VERSION || "0.1.0"} ·{" "}
-          {import.meta.env.VITE_GIT_COMMIT || "local"}
-          {v && " · Booking " + v}
-        </span>
+      <footer className="border-t border-line bg-surface">
+        <div className="shell flex flex-wrap items-center justify-between gap-2 py-5 text-xs text-secondary">
+          <b>FlyNest demo — no real tickets</b>
+          <span>
+            Web {import.meta.env.VITE_APP_VERSION || "0.1.0"} ·{" "}
+            {import.meta.env.VITE_GIT_COMMIT || "local"}
+            {v && " · Booking " + v}
+          </span>
+        </div>
       </footer>
     </>
   );

@@ -19,9 +19,18 @@ import {
   Paging,
 } from "../components/UI";
 import { money, dateTime, dhakaDate } from "../utils/format";
+import {
+  Badge,
+  BookingSteps,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+} from "../components/ui/index";
 export function Passengers() {
   const { flightId = "" } = useParams();
   const [q] = useSearchParams();
+  const { state } = useLocation();
   const count = Math.max(
     1,
     Math.min(9, Math.trunc(Number(q.get("passengers"))) || 1),
@@ -33,6 +42,7 @@ export function Passengers() {
       flightId={flightId}
       count={count}
       cls={cls}
+      preferredSeat={state?.seatNumber ?? ""}
     />
   );
 }
@@ -40,10 +50,12 @@ function PassengerForm({
   flightId,
   count,
   cls,
+  preferredSeat,
 }: {
   flightId: string;
   count: number;
   cls: string;
+  preferredSeat: string;
 }) {
   const nav = useNavigate();
   const {
@@ -56,7 +68,9 @@ function PassengerForm({
     "/flights/" + flightId + "/seats",
     revision,
   );
-  const [numbers, setNumbers] = useState<string[]>(() => Array(count).fill(""));
+  const [numbers, setNumbers] = useState<string[]>(() =>
+    Array.from({ length: count }, (_, i) => (i === 0 ? preferredSeat : "")),
+  );
   const available = new Set(
     map.data?.seats
       .filter((s) => s.available && s.class === cls)
@@ -109,87 +123,112 @@ function PassengerForm({
   const fare = f.fares.find((c) => c.class === cls);
   return (
     <>
-      <h1>Passenger details</h1>
-      <p>
+      <BookingSteps current="Passengers" />
+      <PageHeader title="Passenger details">
         {f.flight_no} · {f.origin} → {f.destination} · {cls} ·{" "}
         {fare && money(fare.fare_bdt)} per seat
-      </p>
+      </PageHeader>
       <form className="stack" onSubmit={submit}>
         <ErrorBanner error={err} />
         <ErrorBanner error={map.error} />
-        {map.busy ? (
-          <Spinner />
-        ) : (
-          map.data && (
-            <SeatMap
-              seats={map.data.seats}
-              selection={{ cabin: cls, numbers: selected, change: setNumbers }}
-            />
-          )
-        )}
-        {map.error && (
-          <button type="button" onClick={() => refresh((r) => r + 1)}>
-            Retry seat map
-          </button>
-        )}
-        {Array.from({ length: count }, (_, i) => (
-          <fieldset className="card grid" key={i}>
-            <legend>Passenger {i + 1}</legend>
-            <label>
-              Full name
-              <input
-                name={"full_name" + i}
-                required
-                minLength={2}
-                maxLength={80}
-              />
-              <FieldError field={`passengers[${i}].full_name`} error={err} />
-            </label>
-            <label>
-              Date of birth
-              <input
-                type="date"
-                required
-                name={"date_of_birth" + i}
-                min="1900-01-01"
-                max={dhakaDate(-1)}
-              />
-              <FieldError
-                field={`passengers[${i}].date_of_birth`}
-                error={err}
-              />
-            </label>
-            <label>
-              Mobile number
-              <input
-                type="tel"
-                required
-                pattern="[+]8801[3-9][0-9]{8}"
-                placeholder="+8801712345678"
-                name={"phone" + i}
-              />
-              <FieldError field={`passengers[${i}].phone`} error={err} />
-            </label>
-          </fieldset>
-        ))}
-        <label>
-          Contact email
-          <input
-            required
-            type="email"
-            name="contact_email"
-            defaultValue={session()?.user.email}
-          />
-          <FieldError field="contact_email" error={err} />
-        </label>
-        {fare && (
-          <p>
-            Total <b>{money(fare.fare_bdt, count)}</b>
-          </p>
-        )}
-        <button className="primary" disabled={busy || !complete}>
-          {busy ? "Holding…" : "Hold seats"}
-        </button>
+        {map.data &&
+          preferredSeat &&
+          numbers[0] === preferredSeat &&
+          !available.has(preferredSeat) && (
+            <p role="status">
+              Seat {preferredSeat} is no longer available. Choose another seat
+              for passenger 1.
+            </p>
+          )}
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div>
+            {map.busy ? (
+              <Spinner />
+            ) : (
+              map.data && (
+                <SeatMap
+                  seats={map.data.seats}
+                  selection={{
+                    cabin: cls,
+                    numbers: selected,
+                    change: setNumbers,
+                  }}
+                />
+              )
+            )}
+            {map.error && (
+              <Button type="button" onClick={() => refresh((r) => r + 1)}>
+                Retry seat map
+              </Button>
+            )}
+          </div>
+          <div className="stack">
+            {Array.from({ length: count }, (_, i) => (
+              <fieldset className="card form-grid" key={i}>
+                <legend className="px-2 text-lg">Passenger {i + 1}</legend>
+                <label>
+                  Full name
+                  <Input
+                    name={"full_name" + i}
+                    required
+                    minLength={2}
+                    maxLength={80}
+                  />
+                  <FieldError
+                    field={`passengers[${i}].full_name`}
+                    error={err}
+                  />
+                </label>
+                <label>
+                  Date of birth
+                  <Input
+                    type="date"
+                    required
+                    name={"date_of_birth" + i}
+                    min="1900-01-01"
+                    max={dhakaDate(-1)}
+                  />
+                  <FieldError
+                    field={`passengers[${i}].date_of_birth`}
+                    error={err}
+                  />
+                </label>
+                <label>
+                  Mobile number
+                  <Input
+                    type="tel"
+                    required
+                    pattern="[+]8801[3-9][0-9]{8}"
+                    placeholder="+8801712345678"
+                    name={"phone" + i}
+                  />
+                  <FieldError field={`passengers[${i}].phone`} error={err} />
+                </label>
+              </fieldset>
+            ))}
+            <Card className="stack">
+              <label>
+                Contact email
+                <Input
+                  required
+                  type="email"
+                  name="contact_email"
+                  defaultValue={session()?.user.email}
+                />
+                <FieldError field="contact_email" error={err} />
+              </label>
+              {fare && (
+                <p>
+                  <span className="meta block">Total fare</span>
+                  <b className="price">{money(fare.fare_bdt, count)}</b>
+                </p>
+              )}
+              <Button variant="primary" disabled={busy || !complete}>
+                {busy ? "Holding…" : "Hold seats"}
+              </Button>
+            </Card>
+          </div>
+        </div>
       </form>
     </>
   );
@@ -197,18 +236,24 @@ function PassengerForm({
 function Summary({ b }: { b: Booking }) {
   return (
     <>
-      <small>
-        {b.pnr} · {b.status}
-      </small>
-      <h2>
-        {b.flight.origin} → {b.flight.destination}
-      </h2>
-      <p>
-        {b.flight.flight_no} · {dateTime(b.flight.departs_at)}
-      </p>
-      <p>
-        {b.seats} seat(s) · {b.fare_class} · <b>{money(b.total_bdt)}</b>
-      </p>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span className="eyebrow text-secondary">Booking reference</span>
+        <Badge status={b.status} reference={b.pnr} />
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2>
+            {b.flight.origin} → {b.flight.destination}
+          </h2>
+          <p className="meta">
+            {b.flight.flight_no} · {dateTime(b.flight.departs_at)}
+          </p>
+          <p className="meta">
+            {b.seats} seat(s) · {b.fare_class}
+          </p>
+        </div>
+        <p className="price">{money(b.total_bdt)}</p>
+      </div>
       {b.passengers?.some((p) => p.seat_number) && (
         <p>Seats · {b.passengers.map((p) => p.seat_number).join(", ")}</p>
       )}
@@ -257,93 +302,108 @@ export function Payment() {
   }
   if (loading) return <Spinner />;
   if (!b) return <ErrorBanner error={error} />;
+  const paymentFinished = b.status === "CONFIRMED" || b.status === "CANCELLED";
   const expired =
     b.status === "EXPIRED" ||
     now >= Date.parse(b.hold_expires_at) ||
     err?.type.endsWith("/hold-expired");
   return (
     <>
-      <h1>Payment</h1>
-      <div className="card">
-        <Summary b={b} />
+      <BookingSteps
+        current={b.status === "CONFIRMED" ? "Confirmed" : "Payment"}
+      />
+      <PageHeader title="Payment" />
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
+        <Card>
+          <Summary b={b} />
+          {!paymentFinished && !expired && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <span className="font-semibold">Time remaining</span>
+              <Countdown until={b.hold_expires_at} />
+            </div>
+          )}
+        </Card>
+        <div>
+          <ErrorBanner error={err} />
+          {paymentFinished ? (
+            <Link to={"/bookings/" + pnr}>View booking</Link>
+          ) : expired ? (
+            <p>
+              Hold ended. <Link to="/">Search again</Link>
+            </p>
+          ) : (
+            <form className="card stack" onSubmit={submit}>
+              <h2>Payment details</h2>
+              <details
+                open
+                className="rounded-lg bg-canvas p-4 text-sm leading-6 text-secondary"
+              >
+                <summary className="font-semibold text-ink">Test cards</summary>
+                <ul>
+                  <li>4242 4242 4242 4242 · Approved</li>
+                  <li>4000 0000 0000 0002 · Declined</li>
+                  <li>4000 0000 0000 9995 · Insufficient funds</li>
+                  <li>4000 0000 0000 0259 · Slow approval</li>
+                </ul>
+              </details>
+              <label>
+                Test card number
+                <Input
+                  autoComplete="off"
+                  name="card_number"
+                  required
+                  inputMode="numeric"
+                  maxLength={23}
+                />
+                <FieldError error={err} field="card.number" />
+              </label>
+              <label>
+                Cardholder name
+                <Input
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  name="cardholder_name"
+                />
+                <FieldError error={err} field="card.holder_name" />
+              </label>
+              <div className="form-grid">
+                <label>
+                  Expiry month
+                  <Input
+                    type="number"
+                    min="1"
+                    max="12"
+                    required
+                    name="expiry_month"
+                  />
+                  <FieldError error={err} field="card.expiry_month" />
+                </label>
+                <label>
+                  Expiry year
+                  <Input type="number" min="2000" required name="expiry_year" />
+                  <FieldError error={err} field="card.expiry_year" />
+                </label>
+                <label>
+                  CVC
+                  <Input
+                    name="cvc"
+                    required
+                    type="password"
+                    inputMode="numeric"
+                    pattern="[0-9]{3}"
+                    autoComplete="off"
+                  />
+                  <FieldError error={err} field="card.cvc" />
+                </label>
+              </div>
+              <Button variant="primary" disabled={busy}>
+                {busy ? "Processing…" : "Pay " + money(b.total_bdt)}
+              </Button>
+            </form>
+          )}
+        </div>
       </div>
-      <ErrorBanner error={err} />
-      {b.status === "CONFIRMED" || b.status === "CANCELLED" ? (
-        <Link to={"/bookings/" + pnr}>View booking</Link>
-      ) : expired ? (
-        <p>
-          Hold ended. <Link to="/">Search again</Link>
-        </p>
-      ) : (
-        <form className="card stack" onSubmit={submit}>
-          <p>
-            Time remaining <Countdown until={b.hold_expires_at} />
-          </p>
-          <details open>
-            <summary>Test cards</summary>
-            <ul>
-              <li>4242 4242 4242 4242 · Approved</li>
-              <li>4000 0000 0000 0002 · Declined</li>
-              <li>4000 0000 0000 9995 · Insufficient funds</li>
-              <li>4000 0000 0000 0259 · Slow approval</li>
-            </ul>
-          </details>
-          <label>
-            Test card number
-            <input
-              autoComplete="off"
-              name="card_number"
-              required
-              inputMode="numeric"
-              maxLength={23}
-            />
-            <FieldError error={err} field="card.number" />
-          </label>
-          <label>
-            Cardholder name
-            <input
-              required
-              minLength={2}
-              maxLength={80}
-              name="cardholder_name"
-            />
-            <FieldError error={err} field="card.holder_name" />
-          </label>
-          <div className="grid">
-            <label>
-              Expiry month
-              <input
-                type="number"
-                min="1"
-                max="12"
-                required
-                name="expiry_month"
-              />
-              <FieldError error={err} field="card.expiry_month" />
-            </label>
-            <label>
-              Expiry year
-              <input type="number" min="2000" required name="expiry_year" />
-              <FieldError error={err} field="card.expiry_year" />
-            </label>
-            <label>
-              CVC
-              <input
-                name="cvc"
-                required
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]{3}"
-                autoComplete="off"
-              />
-              <FieldError error={err} field="card.cvc" />
-            </label>
-          </div>
-          <button className="primary" disabled={busy}>
-            {busy ? "Processing…" : "Pay " + money(b.total_bdt)}
-          </button>
-        </form>
-      )}
     </>
   );
 }
@@ -375,43 +435,56 @@ export function BookingPage() {
   }
   return (
     <>
-      <h1>Your booking</h1>
-      <div className="card">
-        <Summary b={b} />
+      {b.status === "CONFIRMED" && <BookingSteps current="Confirmed" />}
+      <PageHeader
+        title={b.status === "CONFIRMED" ? "Booking confirmed" : "Your booking"}
+      />
+      <div className="stack mx-auto max-w-3xl">
+        <Card>
+          <Summary b={b} />
+        </Card>
+        <ErrorBanner error={err} />
+        <Card className="space-y-3">
+          <h2>Passengers</h2>
+          {b.passengers.map((p, i) => (
+            <p className="border-b border-line pb-3" key={i}>
+              {p.full_name} · {p.date_of_birth} · {p.phone}
+              {p.seat_number && " · Seat " + p.seat_number}
+            </p>
+          ))}
+          <p>{b.contact_email}</p>
+          {b.payment_ref && <p>Payment reference {b.payment_ref}</p>}
+          {b.refund_bdt && <p>Refund {money(b.refund_bdt)}</p>}
+        </Card>
+        {b.status === "HELD" && (
+          <Link
+            className="btn btn-primary justify-self-start"
+            to={"/bookings/" + pnr + "/pay"}
+          >
+            Continue to payment
+          </Link>
+        )}
+        {canCancel && !confirm && (
+          <Button onClick={() => ask(true)}>Cancel booking</Button>
+        )}
+        {canCancel && confirm && (
+          <dialog open aria-label="Confirm cancellation">
+            <h2>Cancel booking {b.pnr}?</h2>
+            <p>Your refund is {money(b.refund_preview_bdt || "0.00")}.</p>
+            <Button disabled={pending} onClick={() => ask(false)}>
+              Keep booking
+            </Button>
+            <Button
+              variant="danger"
+              className="ms-2"
+              disabled={pending}
+              onClick={cancel}
+            >
+              Confirm cancellation
+            </Button>
+          </dialog>
+        )}
       </div>
-      <ErrorBanner error={err} />
-      <div className="card">
-        <h2>Passengers</h2>
-        {b.passengers.map((p, i) => (
-          <p key={i}>
-            {p.full_name} · {p.date_of_birth} · {p.phone}
-            {p.seat_number && " · Seat " + p.seat_number}
-          </p>
-        ))}
-        <p>{b.contact_email}</p>
-        {b.payment_ref && <p>Payment reference {b.payment_ref}</p>}
-        {b.refund_bdt && <p>Refund {money(b.refund_bdt)}</p>}
-      </div>
-      {b.status === "HELD" && (
-        <Link className="button" to={"/bookings/" + pnr + "/pay"}>
-          Continue to payment
-        </Link>
-      )}
-      {canCancel && !confirm && (
-        <button onClick={() => ask(true)}>Cancel booking</button>
-      )}
-      {canCancel && confirm && (
-        <dialog open aria-label="Confirm cancellation">
-          <h2>Cancel booking {b.pnr}?</h2>
-          <p>Your refund is {money(b.refund_preview_bdt || "0.00")}.</p>
-          <button disabled={pending} onClick={() => ask(false)}>
-            Keep booking
-          </button>
-          <button disabled={pending} onClick={cancel}>
-            Confirm cancellation
-          </button>
-        </dialog>
-      )}
     </>
   );
 }
@@ -464,8 +537,8 @@ export function Trips() {
   const items = data?.slice((page - 1) * 20, page * 20);
   return (
     <>
-      <h1>My trips</h1>
-      <nav className="filters">
+      <PageHeader title="My trips" />
+      <nav aria-label="Trip categories" className="tabs">
         {["Upcoming", "Past and cancelled", "Holds"].map((t) => (
           <button
             aria-pressed={t === tab}
@@ -484,23 +557,29 @@ export function Trips() {
         <Spinner />
       ) : items?.length ? (
         items.map((b) => (
-          <article className="card" key={b.pnr}>
-            <Link className="trip-details" to={"/bookings/" + b.pnr}>
-              <Summary b={b} />
-            </Link>
-            {tab === "Upcoming" && (
+          <article className="mb-4" key={b.pnr}>
+            <Card>
               <Link
+                className="block text-ink hover:no-underline focus-visible:rounded-lg"
                 to={"/bookings/" + b.pnr}
-                state={{ cancelPnr: b.pnr }}
-                aria-label={"Cancel booking " + b.pnr}
               >
-                Cancel booking
+                <Summary b={b} />
               </Link>
-            )}
+              {tab === "Upcoming" && (
+                <Link
+                  className="mt-4 inline-block text-sm font-semibold underline underline-offset-4"
+                  to={"/bookings/" + b.pnr}
+                  state={{ cancelPnr: b.pnr }}
+                  aria-label={"Cancel booking " + b.pnr}
+                >
+                  Cancel booking
+                </Link>
+              )}
+            </Card>
           </article>
         ))
       ) : (
-        <p>No bookings in this view.</p>
+        <p className="empty">No bookings in this view.</p>
       )}
       {data && (
         <Paging total={data.length} page={page} size={20} onChange={setPage} />

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { SeatPreview } from "../components/SeatMap";
+import { FlightSeatMap } from "../components/SeatMap";
 import {
   useNavigate,
   useLocation,
@@ -17,6 +17,7 @@ import {
 import { dhakaDate, dateTime, money } from "../utils/format";
 import { session } from "../api/client";
 import type { Airport, Flight, Page } from "../api/types";
+import { Badge, Button, Card, Input, PageHeader } from "../components/ui/index";
 export function Search() {
   const { data, error, busy } = useGet<{ items: Airport[] }>("/airports");
   const nav = useNavigate();
@@ -40,17 +41,38 @@ export function Search() {
   }
   return (
     <>
-      <div className="mast">
-        <p className="eyebrow">Bangladesh domestic flights</p>
-        <h1>Where are you flying?</h1>
+      <div className="hero">
+        <img
+          aria-hidden="true"
+          alt=""
+          src="/images/bengal-delta.webp"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-deep via-brand-deep/75 to-transparent"
+        />
+        <p className="eyebrow text-surface">Bangladesh domestic flights</p>
+        <h1>
+          Where are you
+          <br />
+          flying?
+        </h1>
       </div>
-      <form className="card searchform" onSubmit={submit}>
+      <form className="search-card" onSubmit={submit}>
         <ErrorBanner error={error} />
         {busy ? (
           <Spinner />
         ) : (
           <>
-            <div className="grid">
+            <div className="mb-5 flex items-center gap-3 border-b border-line pb-4">
+              <span
+                aria-hidden="true"
+                className="h-1 w-6 rounded-full bg-accent"
+              />
+              <h2 className="text-lg">One-way flight</h2>
+            </div>
+            <div className="search-fields">
               {["origin", "destination"].map((name, i) => (
                 <label key={name}>
                   {i ? "To" : "From"}
@@ -65,7 +87,7 @@ export function Search() {
               ))}
               <label>
                 Departure
-                <input
+                <Input
                   type="date"
                   name="date"
                   required
@@ -76,7 +98,7 @@ export function Search() {
               </label>
               <label>
                 Passengers
-                <input
+                <Input
                   type="number"
                   required
                   min="1"
@@ -94,9 +116,16 @@ export function Search() {
                 </select>
               </label>
             </div>
-            <button className="primary" disabled={!data}>
-              Search flights →
-            </button>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+              <p className="meta">Fares in BDT · Times in Dhaka</p>
+              <Button
+                variant="primary"
+                className="w-full sm:w-auto"
+                disabled={!data}
+              >
+                Search flights <span aria-hidden="true">→</span>
+              </Button>
+            </div>
           </>
         )}
       </form>
@@ -116,13 +145,18 @@ export function Results() {
   }
   return (
     <>
-      <Link to="/">← Change search</Link>
-      <h1>
-        {q.get("origin")} → {q.get("destination")}
-      </h1>
-      <p>
-        {q.get("date")} · {q.get("passengers") || 1} passenger(s)
-      </p>
+      <Link className="mb-4 inline-block text-sm font-semibold" to="/">
+        ← Change search
+      </Link>
+      <PageHeader
+        title={
+          <>
+            {q.get("origin")} → {q.get("destination")}
+          </>
+        }
+      >
+        {q.get("date")} · {q.get("passengers") || 1} passenger(s) · Dhaka time
+      </PageHeader>
       <div className="filters">
         <label>
           Departure time
@@ -161,7 +195,9 @@ export function Results() {
           />
         ))
       ) : (
-        <p>No flights match this search.</p>
+        <p className="empty">
+          No flights match this search. Try another date or departure time.
+        </p>
       )}
       {data && <Paging {...data} onChange={(n) => change("page", String(n))} />}
     </>
@@ -169,6 +205,7 @@ export function Results() {
 }
 export function FlightPage() {
   const [showSeats, setShowSeats] = useState(false);
+  const navigate = useNavigate();
   const { flightId } = useParams();
   const [q, set] = useSearchParams();
   const loc = useLocation();
@@ -182,29 +219,29 @@ export function FlightPage() {
     flightId +
     "?" +
     new URLSearchParams({ class: cls, passengers: n });
+  const bookingPath = session()
+    ? next
+    : "/login?next=" + encodeURIComponent(next);
   return (
     <>
-      <h1>
-        {f.origin} → {f.destination}
-      </h1>
-      <div className="card">
-        <h2>
-          {f.flight_no} · {f.aircraft}
-        </h2>
+      <PageHeader
+        title={
+          <>
+            {f.origin} → {f.destination}
+          </>
+        }
+      >
+        {f.flight_no} · {f.aircraft}
+      </PageHeader>
+      <Card className="stack">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2>Flight details</h2>
+          <Badge status={f.status} />
+        </div>
         <p>
           {dateTime(f.departs_at)} – {dateTime(f.arrives_at)}
         </p>
-        <p>
-          {f.duration_minutes} minutes · {f.status}
-        </p>
-        <button
-          type="button"
-          aria-expanded={showSeats}
-          onClick={() => setShowSeats(!showSeats)}
-        >
-          {showSeats ? "Hide seat map" : "View seat map"}
-        </button>
-        {showSeats && <SeatPreview key={f.flight_id} flightId={f.flight_id} />}
+        <p>{f.duration_minutes} minutes · Dhaka time</p>
         <label>
           Cabin class
           <select
@@ -218,14 +255,33 @@ export function FlightPage() {
             ))}
           </select>
         </label>
-        <Link
-          className="button"
-          state={loc.state}
-          to={session() ? next : "/login?next=" + encodeURIComponent(next)}
-        >
-          Continue
-        </Link>
-      </div>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            className="btn btn-primary justify-self-start"
+            state={loc.state}
+            to={bookingPath}
+          >
+            Continue to passenger details
+          </Link>
+          <Button
+            type="button"
+            aria-expanded={showSeats}
+            onClick={() => setShowSeats(!showSeats)}
+          >
+            {showSeats ? "Hide seat map" : "Choose a seat"}
+          </Button>
+        </div>
+        {showSeats && (
+          <FlightSeatMap
+            key={f.flight_id}
+            flightId={f.flight_id}
+            cabin={cls}
+            onBookSeat={(seatNumber) =>
+              navigate(bookingPath, { state: { ...loc.state, seatNumber } })
+            }
+          />
+        )}
+      </Card>
     </>
   );
 }

@@ -10,6 +10,7 @@ import {
   Paging,
 } from "../components/UI";
 import { dateTime, money } from "../utils/format";
+import { Badge, Button, Input, PageHeader } from "../components/ui/index";
 function values(form: HTMLFormElement) {
   return Object.fromEntries(
     Array.from(new FormData(form), ([k, v]) => [k, String(v)]).filter(
@@ -76,32 +77,37 @@ export function Admin({ bookings = false }: { bookings?: boolean }) {
   }
   return (
     <>
-      <h1>{bookings ? "Manage bookings" : "Manage flights"}</h1>
-      <form className="card grid" onSubmit={filters}>
+      <PageHeader title={bookings ? "Manage bookings" : "Manage flights"} />
+      <form
+        className="card mb-4 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        onSubmit={filters}
+      >
         {(bookings
           ? ["pnr", "status", "flight_no", "date"]
           : ["origin", "destination", "status", "date"]
         ).map((k) => (
-          <label key={k}>
+          <label className="capitalize" key={k}>
             {k.replace("_", " ")}
-            <input name={k} type={k === "date" ? "date" : "text"} />
+            <Input name={k} type={k === "date" ? "date" : "text"} />
           </label>
         ))}
-        <button>Filter</button>
+        <Button>Filter</Button>
       </form>
       <ErrorBanner error={err || error} />
       {!bookings && (
-        <button
+        <Button
+          className="mb-4"
+          variant="primary"
           onClick={() => {
             create(true);
             setEdit(null);
           }}
         >
           Create flight
-        </button>
+        </Button>
       )}
       {(creating || edit) && (
-        <form className="card stack" onSubmit={save}>
+        <form className="card stack mb-5" onSubmit={save}>
           <h2>{edit ? "Edit " + edit.flight_no : "Create flight"}</h2>
           {edit ? (
             <>
@@ -118,7 +124,7 @@ export function Admin({ bookings = false }: { bookings?: boolean }) {
               {edit.fares.map((f) => (
                 <label key={f.class}>
                   {f.class} fare (BDT)
-                  <input
+                  <Input
                     name={"fare_bdt_" + f.class.toLowerCase()}
                     defaultValue={f.fare_bdt}
                     pattern="[0-9]+[.][0-9]{2}"
@@ -130,15 +136,15 @@ export function Admin({ bookings = false }: { bookings?: boolean }) {
             <>
               {["flight_no", "origin", "destination", "aircraft"].map((k) => (
                 <label key={k}>
-                  {k}
-                  <input name={k} required />
+                  {k.replace("_", " ")}
+                  <Input name={k} required />
                 </label>
               ))}
               {["ECONOMY", "BUSINESS"].map((c) => (
-                <div className="grid" key={c}>
+                <div className="grid gap-4 sm:grid-cols-2" key={c}>
                   <label>
                     {c} fare (BDT)
-                    <input
+                    <Input
                       name={c + "_fare"}
                       required={c === "ECONOMY"}
                       pattern="[0-9]+[.][0-9]{2}"
@@ -146,7 +152,7 @@ export function Admin({ bookings = false }: { bookings?: boolean }) {
                   </label>
                   <label>
                     {c} seats
-                    <input
+                    <Input
                       type="number"
                       min="1"
                       name={c + "_seats"}
@@ -159,12 +165,12 @@ export function Admin({ bookings = false }: { bookings?: boolean }) {
           )}
           <label>
             Departure (Dhaka time)
-            <input type="datetime-local" name="departs_at" required={!edit} />
+            <Input type="datetime-local" name="departs_at" required={!edit} />
           </label>
-          <button className="primary" disabled={pending}>
+          <Button variant="primary" disabled={pending}>
             Save flight
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => {
               create(false);
@@ -172,39 +178,79 @@ export function Admin({ bookings = false }: { bookings?: boolean }) {
             }}
           >
             Close
-          </button>
+          </Button>
         </form>
       )}
       {busy ? (
         <Spinner />
       ) : data?.items.length ? (
-        data.items.map((item) =>
-          "pnr" in item ? (
-            <article className="card" key={item.pnr}>
-              <Link to={"/bookings/" + item.pnr}>{item.pnr}</Link> ·{" "}
-              {item.flight.flight_no} · {item.status} · {money(item.total_bdt)}
-            </article>
-          ) : (
-            <article className="card" key={item.flight_id}>
-              <h2>
-                {item.flight_no} · {item.origin} → {item.destination}
-              </h2>
-              <p>
-                {dateTime(item.departs_at)} · {item.status}
-              </p>
-              <button
-                onClick={() => {
-                  setEdit(item);
-                  create(false);
-                }}
-              >
-                Edit flight
-              </button>
-            </article>
-          ),
-        )
+        <div
+          className="admin-scroll"
+          role="region"
+          aria-label={bookings ? "Booking records" : "Flight records"}
+          tabIndex={0}
+        >
+          <table>
+            <thead>
+              <tr>
+                {(bookings
+                  ? ["PNR", "Flight", "Status", "Total fare"]
+                  : ["Flight", "Route", "Departure (Dhaka)", "Status", "Action"]
+                ).map((column) => (
+                  <th key={column} scope="col">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((item) =>
+                "pnr" in item ? (
+                  <tr key={item.pnr}>
+                    <th scope="row">
+                      <Link
+                        className="font-mono text-base underline underline-offset-4"
+                        to={"/bookings/" + item.pnr}
+                      >
+                        {item.pnr}
+                      </Link>
+                    </th>
+                    <td>{item.flight.flight_no}</td>
+                    <td>
+                      <Badge status={item.status} />
+                    </td>
+                    <td className="font-semibold tabular-nums text-accent">
+                      {money(item.total_bdt)}
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={item.flight_id}>
+                    <th scope="row">{item.flight_no}</th>
+                    <td>
+                      {item.origin} → {item.destination}
+                    </td>
+                    <td>{dateTime(item.departs_at)}</td>
+                    <td>
+                      <Badge status={item.status} />
+                    </td>
+                    <td>
+                      <Button
+                        onClick={() => {
+                          setEdit(item);
+                          create(false);
+                        }}
+                      >
+                        Edit flight
+                      </Button>
+                    </td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <p>No matching records.</p>
+        <p className="empty">No matching records.</p>
       )}
       {data && (
         <Paging
