@@ -14,7 +14,7 @@
 | 005 | DEV as Vagrant multi-machine (dev 4 GB, ops 5 GB) | T1.4.1 → T2.2.2 | Planned |
 | 006 | GitOps with Argo CD app-of-apps and Kustomize | T1.4.1 → T2.3.3 | Planned |
 | 007 | Session Manager instead of SSH | T2.1.3 | Planned |
-| 008 | Secrets in Parameter Store via External Secrets Operator | T2.3.3 | Planned |
+| 008 | Secrets in Parameter Store (values set outside Terraform), one-command teardown; External Secrets Operator later | T1.4.1 → T2.3.3 | Planned |
 | 009 | RabbitMQ for booking events and email | T1.4.1 | Planned |
 | 010 | One PostgreSQL instance, one database per service | T1.4.1 | Planned |
 | 011 | Images tagged by commit, promoted by digest | T2.3.2 | Planned |
