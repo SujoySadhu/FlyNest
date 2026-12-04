@@ -1,0 +1,134 @@
+# FlyNest — Technical Specification v1
+
+| Version | Date | Author | Status |
+| --- | --- | --- | --- |
+| 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | Design, for approval at Checkpoint 1 |
+
+## 1. Introduction
+
+**Purpose.** This document describes the technical design of the FlyNest platform: its environments, components, connections, security, delivery, monitoring and data flow.
+
+**Scope.** This is the design version. An as-built version follows before handover.
+
+## 2. System overview
+
+| Area | Design |
+| --- | --- |
+| Application | A web front end, five services and background jobs |
+| Environments | DEV on a laptop virtual machine; PROD on one AWS server; both run k3s |
+| Infrastructure | Terraform for AWS; Vagrant for the laptop machines; one bootstrap script installs k3s and Argo CD |
+| Delivery | Jenkins builds and checks; Argo CD deploys from Git |
+| Secrets | AWS Parameter Store, copied into Kubernetes by External Secrets |
+| Monitoring | Prometheus and Alertmanager in each cluster; Grafana on the laptop; CloudWatch from outside |
+| Data | Daily export to S3 and Databricks, which builds the business report |
+
+The architecture diagram (v1) accompanies this document.
+
+## 3. Environments
+
+| | DEV | PROD | Tools |
+| --- | --- | --- | --- |
+| Location | Laptop virtual machine | AWS us-east-1 | Laptop virtual machine |
+| Size | 2 vCPU, 4 GB | t3a.medium: 2 vCPU, 4 GiB, 30 GB disk | 4 GB + 2 GB swap |
+| Runs | k3s, FlyNest, Argo CD Core, monitoring | k3s, FlyNest, Argo CD Core and Rollouts, External Secrets, monitoring, log shipping, scheduled jobs | Jenkins, Grafana |
+| Built by | Vagrant + bootstrap script | Terraform + bootstrap script | Vagrant |
+| Hours | While the laptop is on | Started each working morning, stopped each evening | While the laptop is on |
+
+## 4. Application components
+
+| Component | Language | Port | Data |
+| --- | --- | --- | --- |
+| web | React (served by nginx) | 8080 | — |
+| auth-service | Node.js | 8001 | PostgreSQL `auth` |
+| flight-service | Python | 8002 | PostgreSQL `flights`, Redis cache |
+| booking-service + hold-expiry worker | Go | 8003 | PostgreSQL `bookings`; publishes events |
+| payment-service (simulated gateway) | Node.js | 8004 | PostgreSQL `payments` |
+| notification-service | Python | 8005 | PostgreSQL `notifications`; sends email |
+| PostgreSQL 16 | — | 5432 | One database and user per service |
+| Redis 7 | — | 6379 | Seat holds and cache |
+| RabbitMQ 3.13 | — | 5672 | Booking events |
+
+**How the services connect**
+- Customer → Ingress (HTTPS) → web → services through the REST API.
+- booking → flight to hold seats; booking → payment to take payment.
+- booking → RabbitMQ (event) → notification → email (e-ticket).
+- Each service uses only its own database.
+
+Every service exposes health, readiness, metrics and version endpoints, writes JSON logs and reads its settings from environment variables.
+
+## 5. Network and access
+
+- One VPC with a public subnet and an internet gateway; no NAT gateway, Elastic IP or load balancer. Network range: to be assigned by the client.
+- Security group: inbound 80 (redirected to HTTPS) and 443 only. No SSH and no monitoring port.
+- Administrative access only through AWS Session Manager.
+- The public IP changes daily because the server stops every night; a morning check reports the new address.
+- Inside the cluster, network policies allow only the expected service-to-service paths.
+
+## 6. Identity and secrets
+
+| Identity | Permissions |
+| --- | --- |
+| PROD server role | Pull images from ECR; Session Manager; read FlyNest parameters; publish alerts to SNS; write backups and raw data to S3 |
+| Jenkins image-push role | Push images to FlyNest ECR repositories only, with access lasting one hour |
+| Databricks token | Upload files and run jobs; expires after 30 days |
+
+- All roles use the permissions boundary the client requires.
+- Secrets are stored only in Parameter Store as encrypted values. Terraform creates each entry with a placeholder; the real value is set once by hand, so it never appears in code or Terraform state.
+- One command deletes every project resource, including the secrets.
+
+## 7. Delivery pipeline
+
+1. Jenkins checks the Git repository every two minutes.
+2. For each changed service: unit tests → secret scan → build image → vulnerability scan → software bill of materials → image signing → push to ECR.
+3. Jenkins records the new image version for DEV in Git; Argo CD deploys it to DEV and a smoke test runs.
+4. After manual approval, the same image version is recorded for PROD.
+5. Argo CD deploys it to PROD as a canary release; a failing release rolls back automatically.
+
+Our own services use Kustomize (one base, DEV and PROD overlays). Third-party tools are installed from their official Helm charts.
+
+## 8. Monitoring and alerting
+
+- Each cluster runs Prometheus, Alertmanager, node-exporter and kube-state-metrics. PROD keeps seven days of metrics.
+- PROD alerts go to SNS, which sends email. CloudWatch alarms watch the server from outside: status check, CPU credits and heartbeat.
+- Container logs go to CloudWatch Logs and are kept for seven days.
+- Grafana on the laptop shows DEV directly and PROD through a Session Manager tunnel.
+- Service level: measured in PROD, for example 99% of booking requests succeed over seven days.
+
+## 9. Data flow
+
+1. A daily job exports the bookings and payments changed that day as JSON lines.
+2. The files are stored in S3 by date, one new file per run; raw files are never overwritten.
+3. The same files are uploaded to Databricks, where a daily job cleans and checks the data and builds the business report.
+4. Re-running a day produces the same numbers.
+
+## 10. Backup and recovery
+
+- Database backup every four hours and before the evening stop, stored in S3.
+- Nightly disk snapshot.
+- A timed restore test measures the recovery time and the possible data loss.
+
+## 11. Naming and tagging
+
+- Resource names: `trainee-30259-flynest-<type>-<role>`, for example `trainee-30259-flynest-s3-data-raw`.
+- Five tags on every resource: Name, Owner, Project, Environment and CostCenter.
+- Secrets are stored under `/trainee-30259/flynest/`.
+
+## 12. Design decisions
+
+| ID | Decision |
+| --- | --- |
+| DR-001 | Build our own application |
+| DR-002 | k3s in DEV and PROD |
+| DR-003 | Terraform with remote state in S3 |
+| DR-005 | DEV as Vagrant virtual machines (dev 4 GB, ops 4 GB) |
+| DR-006 | GitOps with Argo CD Core; Kustomize for our services, Helm for third-party tools |
+| DR-008 | Secrets in Parameter Store and one-command teardown |
+| DR-009 | RabbitMQ for booking events and email |
+| DR-010 | One PostgreSQL instance, one database per service |
+| DR-015 | Monitoring in each cluster, Grafana on the laptop, CloudWatch from outside |
+| DR-019 | Jenkins on the laptop tools machine |
+
+## 13. Open items
+
+- Network range for the VPC, from the client.
+- How Jenkins and the DEV cluster get AWS access from the laptop, to be confirmed with the client.
