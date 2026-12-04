@@ -1,0 +1,502 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="FlyNest detailed" id="mAMmxddhb0vgzRgUwOMu">
+    <mxGraphModel dx="1747" dy="224" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-259" parent="1" style="text;align=left;verticalAlign=middle;spacing=0;fontSize=36;fontStyle=1;fontColor=#203744;" value="FlyNest architecture" vertex="1">
+          <mxGeometry height="42" width="2400" x="1443" y="1240" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-260" parent="1" style="text;align=left;verticalAlign=middle;spacing=0;fontSize=19;fontStyle=1;fontColor=#4F6477;" value="Blue · Requests     Green · Releases     Orange · Monitoring     Purple · Data     Dashed · Access" vertex="1">
+          <mxGeometry height="30" width="2640" x="1448" y="2646" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-261" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#4F6477;fillColor=#F9FBFC;strokeColor=#4F6477;strokeWidth=1;container=0;" value="Laptop" vertex="1">
+          <mxGeometry height="1058" width="903" x="1440" y="1521" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-262" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#76648E;fillColor=#F5F3FA;strokeColor=#76648E;strokeWidth=1;container=0;" value="OPS VM" vertex="1">
+          <mxGeometry height="294" width="833" x="1476" y="1596" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-263" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#146843;fillColor=#F0F9F4;strokeColor=#146843;strokeWidth=1;container=0;" value="DEV VM" vertex="1">
+          <mxGeometry height="484" width="833" x="1476" y="1967" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-264" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#475D71;fillColor=#FFFFFF;strokeColor=#475D71;strokeWidth=1;container=0;" value="AWS · us-east-1" vertex="1">
+          <mxGeometry height="1140" width="1380" x="2385" y="1510" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-265" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#8873A0;fillColor=#F9F8FE;strokeColor=#8873A0;strokeWidth=1;container=0;" value="CIDR: pending" vertex="1">
+          <mxGeometry height="1074" width="1052" x="2400" y="1557" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-266" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#66805A;fillColor=#FAFCF5;strokeColor=#66805A;strokeWidth=1;container=0;" value="80, 443 · no SSH" vertex="1">
+          <mxGeometry height="977" width="989" x="2420" y="1605.5" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-267" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=16;align=left;verticalAlign=top;spacingLeft=14;spacingTop=9;fontStyle=1;fontSize=20;fontColor=#B85A39;fillColor=#FFF8F5;strokeColor=#B85A39;strokeWidth=1;container=0;" value="Databricks" vertex="1">
+          <mxGeometry height="390" width="306" x="3793" y="2262" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-268" parent="1" style="html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;container=0;pointerEvents=0;verticalAlign=top;align=left;spacingLeft=30;spacingTop=4;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_ec2_instance_contents;strokeColor=#D86613;fillColor=#FFFFFF;fontColor=#D86613;dashed=0;" value="EC2 · k3s" vertex="1">
+          <mxGeometry height="940" width="910" x="2508" y="1667" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-269" parent="1" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#8C4FFF;strokeColor=none;dashed=0;aspect=fixed;shape=mxgraph.aws4.internet_gateway;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Internet gateway" vertex="1">
+          <mxGeometry height="60" width="60" x="2600" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-270" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjRDE0RTMxIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+QXJnbzwvdGl0bGU+PHBhdGggZD0iTTEyLjU4MSAwYy40MzYuMDM3Ljg3MS4xIDEuMjk5LjE4NiAxLjY3OS4zODMgMy4xMjEgMS4yMTMgNC4zODIgMi4zNjUgMS4xNjEgMS4wNiAxLjkxNyAyLjM3MiAyLjMzNSAzLjg4MS4wODkuMzIxLjIxNi41Ni41ODYuNjI0LjIwNS4wMzUuMjM4LjI0NS4yMzkuNDMuMDAzLjY0Ni4wMDIgMS4yOTQuMDAyIDEuOTRsLS4wMDIgMS4yMWMtLjAwMS4zNTYtLjExNi40NzktLjQ2Ni40NzQtLjIxMS0uMDAzLS4yOTMuMTE5LS4zNDQuMjkxLS4xNDYuNDg5LS4zMy45NjYtLjU1MiAxLjQyNi0uODE4IDEuNjgyLTIuMDg0IDIuOTM4LTMuNjg4IDMuODctLjA3Ny4wNDUtLjE1NS4wODgtLjIzMy4xMzEtLjI1Mi4xMzctLjI1OC4xNDYtLjE1NS40MTUuMTE0LjI5OS4zNTguNTI5LjY2NC42MjUuMjY5LjA5Ni41NTMuMTM0LjgyNy4yMWEuNjcyLjY3MiAwIDAgMSAuMjM2LjA5NGMtLjA2Ni4wODItLjE1Ni4wNjctLjIzMS4wODItLjM2LjA3My0uNzEzLjE4NC0xLjA4Ni4xN2ExLjI3NSAxLjI3NSAwIDAgMS0uNDM4LS4wNjRjLS4xMTQtLjA0NS0uMTUyLS4wMDYtLjE3Ni4xMDlhNS4zNTQgNS4zNTQgMCAwIDAtLjA4NC45MmMtLjAxNS42MTctLjA3MSAxLjIzLS4xMTIgMS44NDQtLjA0Mi41OTgtLjAxOC42NTEuNTU4Ljg0Mi4yODEuMDk0LjU2My4xODcuODQyLjI4Ni4wNjkuMDI0LjE1LjAzOC4xOTIuMTE3LS4wNC4wNTctLjA5OC4wMzUtLjE0Ni4wMzUtLjQ5My4wMDMtLjk4NS4wMDUtMS40NzguMDAxLS41MjQtLjAwNS0uODA2LS4yODItLjg0NS0uODAzLS4wNTUtLjc2Mi0uMTItMS41MjQtLjE4Mi0yLjI4NmEuOTQ3Ljk0NyAwIDAgMC0uMDI2LS4xMmMtLjA3OS40NTUtLjA2NS44NzktLjA4NCAxLjI5OC0uMDIzLjUyOC0uMDA4IDEuMDU3LS4wMDcgMS41ODQgMCAuMjcuMDg2LjM4OC4zMzUuNDgzLjM1OS4xMzUuNzExLjI5NSAxLjExNC4yNjIuMTQxLS4wMTIuMjc2LjA2Mi40MDIuMTI5LjAzMi4wMTcuMDczLjAzMy4wNjkuMDczLS4wMDQuMDQzLS4wNDkuMDQ3LS4wODQuMDQ1LS42NTctLjAxOS0xLjMxNy4wNjUtMS45NzItLjAyOC0uMzIzLS4wNDYtLjUzMy0uMjM2LS42MzEtLjU1Mi0uMDk0LS4zMDMtLjExNC0uNjE3LS4xMzctLjkzLS4wNDYtLjYyNi0uMDc4LTEuMjUzLS4xMTYtMS44OGEuMjIyLjIyMiAwIDAgMC0uMDYxLS4xNzEuMjgyLjI4MiAwIDAgMC0uMDMxLjE5M2MtLjAwMi45NTYtLjAwMiAxLjkxMS0uMDAxIDIuODY2IDAgLjM4OC4xMjMuNTc1LjQ5NC43MDguNDgxLjE3Mi45NzYuMjk4IDEuNDcuNDIzLjExLjAyOC4yMjUuMDQ3LjI0Mi4xOTJoLTEuODUyYy0uMDUxLS4wMS0uMTAzLS4wMjItLjE1NS0uMDMtLjcwMS0uMS0xLjAwMS0uMzcyLTEuMTQzLTEuMDQybC0uMDY3LS4zMzEtLjIyNi0xLjEwM2MtLjA2OS4xMi0uMTE4LjI1LS4xNDQuMzg2LS4wODMuMzk5LS4xNTEuODAyLS4yNDMgMS4yLS4xMTMuNDkzLS40NDQuNzYzLS45MzIuODU3bC0uMzMuMDYzSDguNTU4Yy4wNTctLjE3MS4yMTYtLjE4NS4zNTUtLjIyMS40NzYtLjEyNy45Ni0uMjIzIDEuNDE3LS40MDlhLjYwMy42MDMgMCAwIDAgLjM5Ny0uNTIxYy4wNTgtLjQzNS4wMDItLjg2NS0uMDEzLTEuMjk2YTEuNTI4IDEuNTI4IDAgMCAwLS4wNzgtLjMxNS40MDUuNDA1IDAgMCAwLS4wNzEuMjA3Yy0uMDI2LjI5Ni0uMDQ5LjU5MS0uMDc1Ljg4Ni0uMDM4LjQzMi0uMjczLjcxNi0uNjc5LjgxYTEuNzAyIDEuNzAyIDAgMCAxLS4zNy4wNDVjLS41NTcuMDAzLTEuMTE1LS4wMDEtMS42NzMtLjAwNS0uMDQ4IDAtLjEwOS4wMTktLjE0OC0uMDY1LjE3OC0uMTAzLjM3Ny0uMTY4LjU4Mi0uMTg3YTUuNjcgNS42NyAwIDAgMCAuOTM5LS4xOTNjLjQyLS4xMTQuNTIyLS4yNDkuNTEyLS42ODctLjAyMy0uOTMxLS4wOTEtMS44Ni0uMDY5LTIuNzkxLjAwNC0uMTg0LjAwMS0uMzY4LjAwMS0uNTUxYTIuMzg3IDIuMzg3IDAgMCAwLS4wNS4zODUgNDAuMjk5IDQwLjI5OSAwIDAgMS0uMTg2IDIuNjIzYy0uMDUyLjUxMy0uMjk2Ljc0OC0uODA0LjgwNS0uNDQ2LjA1MS0uODg5LjAwMi0xLjMzMi0uMDItLjEwOC0uMDA2LS4yMzQuMDEyLS4zMzktLjA2NC4wNDMtLjA2Ni4xMDYtLjA3LjE2LS4wODcuMzYyLS4xMTUuNzI1LS4yMjQgMS4wODYtLjM0NC4yNDYtLjA4MS4zNS0uMjM1LjM1NS0uNDkyYTIuMjQxIDIuMjQxIDAgMCAwLS4wMDMtLjIzMiA0NS4zMTUgNDUuMzE1IDAgMCAxLS4xMDUtMi4xNDkgNS40ODcgNS40ODcgMCAwIDAtLjAzNS0uNDc4Yy0uMDI0LS4xODgtLjEzMS0uMjg3LS4yOTUtLjI1OC0uNTA1LjA5Mi0uOTktLjAwNi0xLjQ3My0uMTM5LS4wNTktLjAxNi0uMTM0LS4wMDctLjE3OC0uMDg4YS45ODYuOTg2IDAgMCAxIC4yODUtLjA5Yy4yNTUtLjA1Mi41MDctLjEyMS43NTMtLjIwOC4zMTItLjExMi41NjQtLjM0Ny42OTUtLjY1MS4wODktLjIwMy4wNTYtLjMxNy0uMTEyLS4zOTgtMS40MTgtLjY4My0yLjUxMi0xLjczLTMuMzkxLTMuMDE3YTguMTUyIDguMTUyIDAgMCAxLTEuMTIzLTIuNDQ3Yy0uMDY3LS4yNDYtLjE1Ni0uMy0uMzgzLS4yNi0uMzA2LjA1My0uNDAxLjAwNi0uNTM1LS4yNzN2LTMuNDljLjE0NC0uMzAzLjIwNS0uMzQxLjUzNC0uMzI5LjIzNS4wMS4yNDctLjAwNC4zMDktLjI0Mi4zOTYtMS41MDggMS4wODItMi44NjEgMi4xNzEtMy45ODhDNi45IDEuNDIgOC41MjMuNjMxIDEwLjM0LjIwM2MuNDU2LS4xMDguOTIyLS4xNSAxLjM4Ny0uMjAzaC44NTRabTcuOTc0IDguOTQ4YTcuMzQgNy4zNCAwIDAgMC0uMDQ4LS45MzggOC4zNTMgOC4zNTMgMCAwIDAtLjA5OS0uNjVjLS41OTgtMi45NjQtMi4zNDQtNS4wMi01LjA1MS02LjI2OC0xLjU1My0uNzE1LTMuMjEtLjgzNS00Ljg3OC0uNTExLTMuMjQ4LjYzMy01LjM5NiAyLjU4My02LjUzOSA1LjY1Mi0uNDM2IDEuMTczLS40OTUgMi40MDYtLjM3IDMuNjUuMDg3LjkzNS4zMzkgMS44NDYuNzQ1IDIuNjk0LjU4NSAxLjIxMyAxLjQ0NCAyLjIwNyAyLjQ3NyAzLjA1OC4zNDMuMjg2LjcxOS41MjggMS4xMjEuNzE5LjIzNS4xMTEuMjQ3LjEwNS4yNDUtLjE0Ni4wMDYtLjE2LjAwMy0uMzItLjAwOS0uNDgtLjEyNS0xLjAyLS4xNDItMi4wNDUtLjE2OS0zLjA2OWEuMzkyLjM5MiAwIDAgMC0uMTg0LS4zNTNjLS4zODUtLjI2OC0uNzEzLS41OTItLjkyMS0xLjAxOS0uNDc0LS45Ny0uMzcyLTIuMzYxLjgxMy0zLjIxNS4xMzYtLjA5Ny4yMTctLjE5LjE5OC0uMzczYTEuNzI0IDEuNzI0IDAgMCAxIC4wMzEtLjQ0MmMuMTc3LTEuMTg3Ljc0OC0yLjEzOCAxLjcyMi0yLjg0LjY4LS40OTIgMS40NDItLjc3MiAyLjI4Ni0uNzgyLjQ4My0uMDA3Ljk1My4xMSAxLjQxNC4yNDQgMS42MDkuNDY3IDIuODQ2IDIuMDcgMi44NDUgMy42OTdhLjY0LjY0IDAgMCAwIC4yNjguNTY1Yy40NjMuMzcxLjgyMS44My45NDMgMS40MjYuMjIgMS4wNzctLjA4MyAxLjk4Mi0uOTc5IDIuNjM0LS4yNjYuMTk0LS4zNDcuNDA2LS4zMzMuNjk4LjAwMi4wNDcgMCAuMDk1LS4wMDIuMTQybC0uMDYyIDEuNDM5Yy0uMDI1LjU4Ni0uMTM4IDEuMTY1LS4xMTcgMS43NTQuMDA4LjIyMy4wMDYuMjI2LjIwMS4xMjhhNy40NiA3LjQ2IDAgMCAwIDIuMzkzLTEuOTAzYzEuMzItMS41NzcgMi4wNzQtMy4zNzIgMi4wNTktNS41MTFaTTkuMTE3IDEyLjEwMmMxLjQ4OS4wMjEgMi40NDMtMS41NzggMS43MTYtMi44NzlhMS45MzcgMS45MzcgMCAwIDAtMS42OTktLjk5MWMtMS4wOTQtLjAwNC0xLjk1NC44MjItMS45NTggMS44ODEtLjAwNSAxLjE0OC44MTMgMS45ODUgMS45NDEgMS45ODlabTUuNzk0IDBjMS4xMDEuMDAyIDEuOTM1LS44MjMgMS45MzUtMS45MTcgMC0xLjA5MS0uODQ2LTEuOTQ5LTEuOTItMS45NDctMS4wNjQuMDAzLTEuOTQuODY2LTEuOTQzIDEuOTE1LS4wMDMgMS4xMDUuODMxIDEuOTQ4IDEuOTI4IDEuOTQ5Wm0tMS40NzIgMS45MzdjLS4yMDguMTI4LS40MDcuMjc3LS42My4zODQtLjUzNi4yNTctMS4wNjMuMjU3LTEuNTc5LS4wNDgtLjE1OC0uMDk0LS4zMDgtLjIwMS0uNDY0LS4yOTgtLjA0Ny0uMDI4LS4wOTItLjEwMy0uMTUtLjA2Mi0uMDQ0LjAzLS4wMS4xLS4wMDEuMTUxLjAzNy4xNzkuMDY0LjM2Mi4wODIuNTQ0LjAyNy41NjUuMjkzLjk5Mi43NDIgMS4zMWEuOTg0Ljk4NCAwIDAgMCAuNzkxLjE4NmMuNTY1LS4xMTkgMS4wMjUtLjYxNCAxLjEyNC0xLjIxOC4wNDMtLjI2Ni4wMDUtLjU0NC4xMDktLjgwM2EuMTMzLjEzMyAwIDAgMC0uMDI0LS4xNDZabS04Ljc4LTQuOTJjLS4wMTItMS4xMDIuMTQzLTIuMDU1LjU0LTIuOTYxLjYzMy0xLjQ0MyAxLjY0Mi0yLjU1MyAyLjk4LTMuMzc0YS4zNzguMzc4IDAgMCAxIC40NTkuMDY3Yy4wNi4wNi4wMzYuMTE4LjAxLjE3OGExLjA5IDEuMDkgMCAwIDEtLjQ4LjUxYy0xLjA3OS42MzktMS44MjkgMS41NzEtMi4zNTcgMi42ODhhNi4zMjUgNi4zMjUgMCAwIDAtLjYxOCAyLjk4NmMuMDU1IDEuMzA5LjQzOSAyLjUxNiAxLjIxMyAzLjU4OC4wODguMTA0LjE0OC4yMy4xNzMuMzY1LjAxLjA4LjA1OS4xNjgtLjAzMS4yMjhhLjMxMi4zMTIgMCAwIDEtLjI4OC4wNDEuNTAyLjUwMiAwIDAgMS0uMjM0LS4xODVjLS43Mi0uOTc5LTEuMTkzLTIuMDU2LTEuMzMxLTMuMjczLS4wMzYtLjMyNi0uMDA0LS42NTMtLjAzNi0uODU4Wk04Ljk0IDIuMzRhLjM3My4zNzMgMCAwIDEgLjM3OC0uMzgyYy4yMTEuMDAxLjQwOS4yMjYuNDE2LjQ3My4wMDQuMTM4LS4zMDkuMzktLjQ3Ni4zODYtLjE4OS0uMDA1LS4zMTgtLjItLjMxOC0uNDc3Wm0tLjQ2NSA3LjQ4YS42MDkuNjA5IDAgMCAxIC41ODYtLjYzMWMuMzgtLjAwMy42NzEuMjcxLjY3NS42MzMuMDA0LjM1Ni0uMjcuNjIyLS42MzkuNjIxLS4zOC0uMDAyLS42MjEtLjI0MS0uNjIyLS42MjNabTYuNDk2LjYyM2MtLjM4MS0uMDAyLS42MjUtLjI1NS0uNjIxLS42NDZhLjYzNS42MzUgMCAwIDEgLjU5Ni0uNjEzLjY1Ni42NTYgMCAwIDEgLjY2OS42NDNjLjAwMS4zNTQtLjI3NS42MTgtLjY0NC42MTZaIi8+PC9zdmc+;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Argo CD&amp;nbsp;" vertex="1">
+          <mxGeometry height="56" width="56" x="2692" y="1701" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-271" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=secret;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="External Secrets" vertex="1">
+          <mxGeometry height="56" width="56" x="3012" y="1701" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-272" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=ing;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Ingress" vertex="1">
+          <mxGeometry height="56" width="56" x="2558" y="1941" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-273" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjMDg3RUE0IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UmVhY3Q8L3RpdGxlPjxwYXRoIGQ9Ik0xNC4yMyAxMi4wMDRhMi4yMzYgMi4yMzYgMCAwIDEtMi4yMzUgMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEtMi4yMzYtMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEgMi4yMzUtMi4yMzYgMi4yMzYgMi4yMzYgMCAwIDEgMi4yMzYgMi4yMzZ6bTIuNjQ4LTEwLjY5Yy0xLjM0NiAwLTMuMTA3Ljk2LTQuODg4IDIuNjIyLTEuNzgtMS42NTMtMy41NDItMi42MDItNC44ODctMi42MDItLjQxIDAtLjc4My4wOTMtMS4xMDYuMjc4LTEuMzc1Ljc5My0xLjY4MyAzLjI2NC0uOTczIDYuMzY1QzEuOTggOC45MTcgMCAxMC40MiAwIDEyLjAwNGMwIDEuNTkgMS45OSAzLjA5NyA1LjA0MyA0LjAzLS43MDQgMy4xMTMtLjM5IDUuNTg4Ljk4OCA2LjM4LjMyLjE4Ny42OS4yNzUgMS4xMDIuMjc1IDEuMzQ1IDAgMy4xMDctLjk2IDQuODg4LTIuNjI0IDEuNzggMS42NTQgMy41NDIgMi42MDMgNC44ODcgMi42MDMuNDEgMCAuNzgzLS4wOSAxLjEwNi0uMjc1IDEuMzc0LS43OTIgMS42ODMtMy4yNjMuOTczLTYuMzY1QzIyLjAyIDE1LjA5NiAyNCAxMy41OSAyNCAxMi4wMDRjMC0xLjU5LTEuOTktMy4wOTctNS4wNDMtNC4wMzIuNzA0LTMuMTEuMzktNS41ODctLjk4OC02LjM4LS4zMTgtLjE4NC0uNjg4LS4yNzctMS4wOTItLjI3OHptLS4wMDUgMS4wOXYuMDA2Yy4yMjUgMCAuNDA2LjA0NC41NTguMTI3LjY2Ni4zODIuOTU1IDEuODM1LjczIDMuNzA0LS4wNTQuNDYtLjE0Mi45NDUtLjI1IDEuNDQtLjk2LS4yMzYtMi4wMDYtLjQxNy0zLjEwNy0uNTM0LS42Ni0uOTA1LTEuMzQ1LTEuNzI3LTIuMDM1LTIuNDQ3IDEuNTkyLTEuNDggMy4wODctMi4yOTIgNC4xMDUtMi4yOTV6bS05Ljc3LjAyYzEuMDEyIDAgMi41MTQuODA4IDQuMTEgMi4yOC0uNjg2LjcyLTEuMzcgMS41MzctMi4wMiAyLjQ0Mi0xLjEwNy4xMTctMi4xNTQuMjk4LTMuMTEzLjUzOC0uMTEyLS40OS0uMTk1LS45NjQtLjI1NC0xLjQyLS4yMy0xLjg2OC4wNTQtMy4zMi43MTQtMy43MDcuMTktLjA5LjQtLjEyNy41NjMtLjEzMnptNC44ODIgMy4wNWMuNDU1LjQ2OC45MS45OTIgMS4zNiAxLjU2NC0uNDQtLjAyLS44OS0uMDM0LTEuMzQ1LS4wMzQtLjQ2IDAtLjkxNS4wMS0xLjM2LjAzNC40NC0uNTcyLjg5NS0xLjA5NiAxLjM0NS0xLjU2NXpNMTIgOC4xYy43NCAwIDEuNDc3LjAzNCAyLjIwMi4wOTMuNDA2LjU4Mi44MDIgMS4yMDMgMS4xODMgMS44Ni4zNzIuNjQuNzEgMS4yOSAxLjAxOCAxLjk0Ni0uMzA4LjY1NS0uNjQ2IDEuMzEtMS4wMTMgMS45NS0uMzguNjYtLjc3MyAxLjI4OC0xLjE4IDEuODctLjcyOC4wNjMtMS40NjYuMDk4LTIuMjEuMDk4LS43NCAwLTEuNDc3LS4wMzUtMi4yMDItLjA5My0uNDA2LS41ODItLjgwMi0xLjIwNC0xLjE4My0xLjg2LS4zNzItLjY0LS43MS0xLjI5LTEuMDE4LTEuOTQ2LjMwMy0uNjU3LjY0Ni0xLjMxMyAxLjAxMy0xLjk1NC4zOC0uNjYuNzczLTEuMjg2IDEuMTgtMS44NjguNzI4LS4wNjQgMS40NjYtLjA5OCAyLjIxLS4wOTh6bS0zLjYzNS4yNTRjLS4yNC4zNzctLjQ4Ljc2My0uNzA0IDEuMTYtLjIyNS4zOS0uNDM1Ljc4Mi0uNjM1IDEuMTc0LS4yNjUtLjY1Ni0uNDktMS4zMS0uNjc2LTEuOTQ3LjY0LS4xNSAxLjMxNS0uMjgzIDIuMDE1LS4zODZ6bTcuMjYgMGMuNjk1LjEwMyAxLjM2NS4yMyAyLjAwNi4zODctLjE4LjYzMi0uNDA1IDEuMjgyLS42NiAxLjkzMy0uMi0uMzktLjQxLS43ODMtLjY0LTEuMTc0LS4yMjUtLjM5Mi0uNDY1LS43NzQtLjcwNS0xLjE0NnptMy4wNjMuNjc1Yy40ODQuMTUuOTQ0LjMxNyAxLjM3NS40OTggMS43MzIuNzQgMi44NTIgMS43MDggMi44NTIgMi40NzYtLjAwNS43NjgtMS4xMjUgMS43NC0yLjg1NyAyLjQ3NS0uNDIuMTgtLjg4LjM0Mi0xLjM1NS40OTMtLjI4LS45NTgtLjY0Ni0xLjk1Ni0xLjEtMi45OC40NS0xLjAxNy44MS0yLjAxIDEuMDg1LTIuOTY0em0tMTMuMzk1LjAwNGMuMjc4Ljk2LjY0NSAxLjk1NyAxLjEgMi45OC0uNDUgMS4wMTctLjgxMiAyLjAxLTEuMDg2IDIuOTY0LS40ODQtLjE1LS45NDQtLjMxOC0xLjM3LS41LTEuNzMyLS43MzctMi44NTItMS43MDYtMi44NTItMi40NzQgMC0uNzY4IDEuMTItMS43NDIgMi44NTItMi40NzYuNDItLjE4Ljg4LS4zNDIgMS4zNTYtLjQ5NHptMTEuNjc4IDQuMjhjLjI2NS42NTcuNDkgMS4zMTIuNjc2IDEuOTQ4LS42NC4xNTctMS4zMTYuMjktMi4wMTYuMzkuMjQtLjM3NS40OC0uNzYyLjcwNS0xLjE1OC4yMjUtLjM5LjQzNS0uNzg4LjYzNi0xLjE4em0tOS45NDUuMDJjLjIuMzkyLjQxLjc4My42NCAxLjE3NS4yMy4zOS40NjUuNzcyLjcwNSAxLjE0My0uNjk1LS4xMDItMS4zNjUtLjIzLTIuMDA2LS4zODYuMTgtLjYzLjQwNi0xLjI4Mi42Ni0xLjkzM3pNMTcuOTIgMTYuMzJjLjExMi40OTMuMi45NjguMjU0IDEuNDIzLjIzIDEuODY4LS4wNTQgMy4zMi0uNzE0IDMuNzA4LS4xNDcuMDktLjMzOC4xMjgtLjU2My4xMjgtMS4wMTIgMC0yLjUxNC0uODA3LTQuMTEtMi4yOC42ODYtLjcyIDEuMzctMS41MzYgMi4wMi0yLjQ0IDEuMTA3LS4xMTggMi4xNTQtLjMgMy4xMTMtLjU0em0tMTEuODMuMDFjLjk2LjIzNCAyLjAwNi40MTUgMy4xMDcuNTMyLjY2LjkwNSAxLjM0NSAxLjcyNyAyLjAzNSAyLjQ0Ni0xLjU5NSAxLjQ4My0zLjA5MiAyLjI5NS00LjExIDIuMjk1LS4yMi0uMDA1LS40MDYtLjA1LS41NTMtLjEzMi0uNjY2LS4zOC0uOTU1LTEuODM0LS43My0zLjcwMy4wNTQtLjQ2LjE0Mi0uOTQ0LjI1LTEuNDM4em00LjU2LjY0Yy40NC4wMi44OS4wMzQgMS4zNDUuMDM0LjQ2IDAgLjkxNS0uMDEgMS4zNi0uMDM0LS40NC41NzItLjg5NSAxLjA5NS0xLjM0NSAxLjU2NS0uNDU1LS40Ny0uOTEtLjk5My0xLjM2LTEuNTY1eiIvPjwvc3ZnPg==;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="React web" vertex="1">
+          <mxGeometry height="56" width="56" x="2672" y="1941" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-274" parent="1" style="rounded=1;arcSize=4;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;strokeColor=#1A73E8;fillColor=#EEF4FE;dashed=0;fontColor=#1A73E8;" value="FlyNest services" vertex="1">
+          <mxGeometry height="390" width="300" x="2798" y="1787" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-275" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Auth" vertex="1">
+          <mxGeometry height="56" width="56" x="2832" y="1821" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-276" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Flight" vertex="1">
+          <mxGeometry height="56" width="56" x="2992" y="1821" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-277" parent="1" style="aspect=fixed;sketch=0;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;labelWidth=122;horizontal=1;textShadow=1;" value="Booking + expiry" vertex="1">
+          <mxGeometry height="56" width="56" x="2832" y="1961" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-278" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Payment" vertex="1">
+          <mxGeometry height="56" width="56" x="2992" y="1961" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-279" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Notification" vertex="1">
+          <mxGeometry height="56" width="56" x="2992" y="2091" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-280" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjQ0MzMDMwIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UmVkaXM8L3RpdGxlPjxwYXRoIGQ9Ik0yMi43MSAxMy4xNDVjLTEuNjYgMi4wOTItMy40NTIgNC40ODMtNy4wMzggNC40ODMtMy4yMDMgMC00LjM5Ny0yLjgyNS00LjQ4LTUuMTIuNzAxIDEuNDg0IDIuMDczIDIuNjg1IDQuMjE0IDIuNjMgNC4xMTctLjEzMyA2Ljk0LTMuODUyIDYuOTQtNy4yMzkgMC00LjA1LTMuMDIyLTYuOTcyLTguMjY4LTYuOTcyLTMuNzUyIDAtOC40IDEuNDI4LTExLjQ1NSAzLjY4NUMyLjU5IDYuOTM3IDMuODg1IDkuOTU4IDQuMzUgOS42MjZjMi42NDgtMS45MDQgNC43NDgtMy4xMyA2Ljc4NC0zLjc0NEM4LjEyIDkuMjQ0Ljg4NiAxNy4wNSAwIDE4LjQyNWMuMSAxLjI2MSAxLjY2IDQuNjQ4IDIuNDI0IDQuNjQ4LjIzMiAwIC40MzEtLjEzMy42NjQtLjM2NWExMDAuNDkgMTAwLjQ5IDAgMCAwIDUuNTQtNi43NjVjLjIyMiAzLjEwNCAxLjc0OCA2Ljg5OCA2LjAxNCA2Ljg5OCAzLjgxOSAwIDcuNjA0LTIuNzU2IDkuMzMtOC45NjUuMi0uNzY0LS43My0xLjM2MS0xLjI2MS0uNzN6bS00LjM0OS01LjAxM2MwIDEuOTU5LTEuOTI2IDIuOTIyLTMuNjg1IDIuOTIyLS45NDEgMC0xLjY2NC0uMjQ3LTIuMjM1LS41NjggMS4wNTEtMS41OTIgMi4wOTItMy4yMjUgMy4yMS00Ljk3MyAxLjk3Mi4zMzQgMi43MSAxLjQzIDIuNzEgMi42MTl6Ii8+PC9zdmc+;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Redis" vertex="1">
+          <mxGeometry height="56" width="56" x="3252" y="1821" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-281" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjMzM2NzkxIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UG9zdGdyZVNRTDwvdGl0bGU+PHBhdGggZD0iTTIzLjU1OTQgMTQuNzIyOGEuNTI2OS41MjY5IDAgMCAwLS4wNTYzLS4xMTkxYy0uMTM5LS4yNjMyLS40NzY4LS4zNDE4LTEuMDA3NC0uMjMyMS0xLjY1MzMuMzQxMS0yLjI5MzUuMTMxMi0yLjUyNTYtLjAxOTEgMS4zNDItMi4wNDgyIDIuNDQ1LTQuNTIyIDMuMDQxMS02LjgyOTcuMjcxNC0xLjA1MDcuNzk4Mi0zLjUyMzcuMTIyMi00LjczMTZhMS41NjQxIDEuNTY0MSAwIDAgMC0uMTUwOS0uMjM1QzIxLjY5MzEuOTA4NiAxOS44MDA3LjAyNDggMTcuNTA5OS4wMDA1Yy0xLjQ5NDctLjAxNTgtMi43NzA1LjM0NjEtMy4xMTYxLjQ3OTRhOS40NDkgOS40NDkgMCAwIDAtLjUxNTktLjA4MTYgOC4wNDQgOC4wNDQgMCAwIDAtMS4zMTE0LS4xMjc4Yy0xLjE4MjItLjAxODQtMi4yMDM4LjI2NDItMy4wNDk4Ljg0MDYtLjg1NzMtLjMyMTEtNC43ODg4LTEuNjQ1LTcuMjIxOS4wNzg4Qy45MzU5IDIuMTUyNi4zMDg2IDMuODczMy40MzAyIDYuMzA0M2MuMDQwOS44MTguNTA2OSAzLjMzNCAxLjI0MjMgNS43NDM2LjQ1OTggMS41MDY1LjkzODcgMi43MDE5IDEuNDMzNCAzLjU4Mi41NTMuOTk0MiAxLjEyNTkgMS41OTMzIDEuNzE0MyAxLjc4OTUuNDQ3NC4xNDkxIDEuMTMyNy4xNDQxIDEuODU4MS0uNzI3OS44MDEyLS45NjM1IDEuNTkwMy0xLjgyNTggMS45NDQ2LTIuMjA2OS40MzUxLjIzNTUuOTA2NC4zNjI1IDEuMzkuMzc3MmEuMDU2OS4wNTY5IDAgMCAwIC4wMDA0LjAwNDEgMTEuMDMxMiAxMS4wMzEyIDAgMCAwLS4yNDcyLjMwNTRjLS4zMzg5LjQzMDItLjQwOTQuNTE5Ny0xLjUwMDIuNzQ0My0uMzEwMi4wNjQtMS4xMzQ0LjIzMzktMS4xNDY0LjgxMTUtLjAwMjUuMTIyNC4wMzI5LjIzMDkuMDkxOS4zMjY4LjIyNjkuNDIzMS45MjE2LjYwOTcgMS4wMTUuNjMzMSAxLjMzNDUuMzMzNSAyLjUwNDQuMDkyIDMuMzcxNC0uNjc4Ny0uMDE3IDIuMjMxLjA3NzUgNC40MTc0LjM0NTQgNS4wODc0LjIyMTIuNTUyOS43NjE4IDEuOTA0NSAyLjQ2OTIgMS45MDQzLjI1MDUgMCAuNTI2My0uMDI5MS44Mjk2LS4wOTQxIDEuNzgxOS0uMzgyMSAyLjU1NTctMS4xNjk2IDIuODU1LTIuOTA1OS4xNTAzLS44NzA3LjQwMTYtMi44NzUzLjUzODgtNC4xMDEyLjAxNjktLjA3MDMuMDM1Ny0uMTIwNy4wNTctLjEzNjIuMDAwNy0uMDAwNS4wNjk3LS4wNDcxLjQyNzIuMDMwN2EuMzY3My4zNjczIDAgMCAwIC4wNDQzLjAwNjhsLjI1MzkuMDIyMy4wMTQ5LjAwMWMuODQ2OC4wMzg0IDEuOTExNC0uMTQyNiAyLjUzMTItLjQzMDguNjQzOC0uMjk4OCAxLjgwNTctMS4wMzIzIDEuNTk1MS0xLjY2OTh6TTIuMzcxIDExLjg3NjVjLS43NDM1LTIuNDM1OC0xLjE3NzktNC44ODUxLTEuMjEyMy01LjU3MTktLjEwODYtMi4xNzE0LjQxNzEtMy42ODI5IDEuNTYyMy00LjQ5MjcgMS44MzY3LTEuMjk4NiA0LjgzOTgtLjU0MDggNi4xMDgtLjEzLS4wMDMyLjAwMzItLjAwNjYuMDA2MS0uMDA5OC4wMDk0LTIuMDIzOCAyLjA0NC0xLjk3NTggNS41MzYtMS45NzA4IDUuNzQ5NS0uMDAwMi4wODIzLjAwNjYuMTk4OS4wMTYyLjM1OTMuMDM0OC41ODczLjA5OTYgMS42ODA0LS4wNzM1IDIuOTE4NC0uMTYwOSAxLjE1MDQuMTkzNyAyLjI3NjQuOTcyOCAzLjA4OTIuMDgwNi4wODQxLjE2NDguMTYzMS4yNTE4LjIzNzQtLjM0NjguMzcxNC0xLjEwMDQgMS4xOTI2LTEuOTAyNSAyLjE1NzYtLjU2NzcuNjgyNS0uOTU5Ny41NTE3LTEuMDg4Ni41MDg3LS4zOTE5LS4xMzA3LS44MTMtLjU4NzEtMS4yMzgxLTEuMzIyMy0uNDc5Ni0uODM5LS45NjM1LTIuMDMxNy0xLjQxNTUtMy41MTI2em02LjAwNzIgNS4wODcxYy0uMTcxMS0uMDQyOC0uMzI3MS0uMTEzMi0uNDMyMi0uMTc3Mi4wODg5LS4wMzk0LjIzNzQtLjA5MDIuNDgzMy0uMTQwOSAxLjI4MzMtLjI2NDEgMS40ODE1LS40NTA2IDEuOTE0My0xLjAwMDIuMDk5Mi0uMTI2LjIxMTYtLjI2ODcuMzY3My0uNDQyNmEuMzU0OS4zNTQ5IDAgMCAwIC4wNzM3LS4xMjk4Yy4xNzA4LS4xNTEzLjI3MjQtLjEwOTkuNDM2OS0uMDQxNy4xNTYuMDY0Ni4zMDc4LjI2LjM2OTUuNDc1Mi4wMjkxLjEwMTYuMDYxOS4yOTQ1LS4wNDUyLjQ0NDQtLjkwNDMgMS4yNjU4LTIuMjIxNiAxLjI0OTQtMy4xNjc2IDEuMDEyOHptMi4wOTQtMy45ODgtLjA1MjUuMTQxYy0uMTMzLjM1NjYtLjI1NjcuNjg4MS0uMzMzNCAxLjAwMy0uNjY3NC0uMDAyMS0xLjMxNjgtLjI4NzItMS44MTA1LS44MDI0LS42Mjc5LS42NTUxLS45MTMxLTEuNTY2NC0uNzgyNS0yLjUwMDQuMTgyOC0xLjMwNzkuMTE1My0yLjQ0NjguMDc5LTMuMDU4Ni0uMDA1LS4wODU3LS4wMDk1LS4xNjA3LS4wMTIyLS4yMTk5LjI5NTctLjI2MjEgMS42NjU5LS45OTYyIDIuNjQyOS0uNzcyNC40NDU5LjEwMjIuNzE3Ni40MDU3LjgzMDUuOTI4LjU4NDYgMi43MDM4LjA3NzQgMy44MzA3LS4zMzAyIDQuNzM2My0uMDg0LjE4NjYtLjE2MzMuMzYyOS0uMjMxMS41NDU0em03LjM2MzcgNC41NzI1Yy0uMDE2OS4xNzY4LS4wMzU4LjM3Ni0uMDYxOC41OTU5bC0uMTQ2LjQzODNhLjM1NDcuMzU0NyAwIDAgMC0uMDE4Mi4xMDc3Yy0uMDA1OS40NzQ3LS4wNTQuNjQ4OS0uMTE1Ljg2OTMtLjA2MzQuMjI5Mi0uMTM1My40ODkxLS4xNzk0IDEuMDU3NS0uMTEgMS40MTQzLS44NzgyIDIuMjI2Ny0yLjQxNzIgMi41NTY1LTEuNTE1NS4zMjUxLTEuNzg0My0uNDk2OC0yLjAyMTItMS4yMjE3YTYuNTgyNCA2LjU4MjQgMCAwIDAtLjA3NjktLjIyNjZjLS4yMTU0LS41ODU4LS4xOTExLTEuNDExOS0uMTU3NC0yLjU1NTEuMDE2NS0uNTYxMi0uMDI0OS0xLjkwMTMtLjMzMDItMi42NDYyLjAwNDQtLjI5MzIuMDEwNi0uNTkwOS4wMTktLjg5MThhLjM1MjkuMzUyOSAwIDAgMC0uMDE1My0uMTEyNiAxLjQ5MjcgMS40OTI3IDAgMCAwLS4wNDM5LS4yMDhjLS4xMjI2LS40MjgzLS40MjEzLS43ODY2LS43Nzk3LS45MzUxLS4xNDI0LS4wNTktLjQwMzgtLjE2NzItLjcxNzgtLjA4NjkuMDY3LS4yNzYuMTgzMS0uNTg3NS4zMDktLjkyNDlsLjA1MjktLjE0MmMuMDU5NS0uMTYuMTM0LS4zMjU3LjIxMy0uNTAxMi40MjY1LS45NDc2IDEuMDEwNi0yLjI0NTMuMzc2Ni01LjE3NzItLjIzNzQtMS4wOTgxLTEuMDMwNC0xLjYzNDMtMi4yMzI0LTEuNTA5OC0uNzIwNy4wNzQ2LTEuMzc5OS4zNjU0LTEuNzA4OC41MzIxYTUuNjcxNiA1LjY3MTYgMCAwIDAtLjE5NTguMTA0MWMuMDkxOC0xLjEwNjQuNDM4Ni0zLjE3NDEgMS43MzU3LTQuNDgyM2E0LjAzMDYgNC4wMzA2IDAgMCAxIC4zMDMzLS4yNzYuMzUzMi4zNTMyIDAgMCAwIC4xNDQ3LS4wNjQ0Yy43NTI0LS41NzA2IDEuNjk0NS0uODUwNiAyLjgwMi0uODMyNS40MDkxLjAwNjcuODAxNy4wMzM5IDEuMTc0Mi4wODEgMS45MzkuMzU0NCAzLjI0MzkgMS40NDY4IDQuMDM1OSAyLjM4MjcuODE0My45NjIzIDEuMjU1MiAxLjkzMTUgMS40MzEyIDIuNDU0My0xLjMyMzItLjEzNDYtMi4yMjM0LjEyNjgtMi42Nzk3Ljc3OS0uOTkyNiAxLjQxODkuNTQzIDQuMTcyOSAxLjI4MTEgNS40OTY0LjEzNTMuMjQyNi4yNTIyLjQ1MjIuMjg4OS41NDEzLjI0MDMuNTgyNS41NTE1Ljk3MTMuNzc4NyAxLjI1NTIuMDY5Ni4wODcuMTM3Mi4xNzE0LjE4ODUuMjQ1LS40MDA4LjExNTUtMS4xMjA4LjM4MjUtMS4wNTUyIDEuNzE3LS4wMTIzLjE1NjMtLjA0MjMuNDQ2OS0uMDgzNC44MTQ4LS4wNDYxLjIwNzctLjA3MDIuNDYwMy0uMDk5NC43NjYyem0uODkwNS0xLjYyMTFjLS4wNDA1LS44MzE2LjI2OTEtLjkxODUuNTk2Ny0xLjAxMDVhMi44NTY2IDIuODU2NiAwIDAgMCAuMTM1LS4wNDA2IDEuMjAyIDEuMjAyIDAgMCAwIC4xMzQyLjEwM2MuNTcwMy4zNzY1IDEuNTgyMy40MjEzIDMuMDA2OC4xMzQ0LS4yMDE2LjE3NjktLjUxODkuMzk5NC0uOTUzMy42MDExLS40MDk4LjE5MDMtMS4wOTU3LjMzMy0xLjc0NzMuMzYzNi0uNzE5Ny4wMzM2LTEuMDg1OS0uMDgwNy0xLjE3MjEtLjE1MXptLjU2OTUtOS4yNzEyYy0uMDA1OS4zNTA4LS4wNTQyLjY2OTItLjEwNTQgMS4wMDE3LS4wNTUuMzU3Ni0uMTEyLjcyNzQtLjEyNjQgMS4xNzYyLS4wMTQyLjQzNjguMDQwNC44OTA5LjA5MzIgMS4zMzAxLjEwNjYuODg3LjIxNiAxLjgwMDMtLjIwNzUgMi43MDE0YTMuNTI3MiAzLjUyNzIgMCAwIDEtLjE4NzYtLjM4NTZjLS4wNTI3LS4xMjc2LS4xNjY5LS4zMzI2LS4zMjUxLS42MTYyLS42MTU2LTEuMTA0MS0yLjA1NzQtMy42ODk2LTEuMzE5My00Ljc0NDYuMzc5NS0uNTQyNyAxLjM0MDgtLjU2NjEgMi4xNzgxLS40NjN6bS4yMjg0IDcuMDEzN2ExMi4zNzYyIDEyLjM3NjIgMCAwIDAtLjA4NTMtLjEwNzRsLS4wMzU1LS4wNDQ0Yy43MjYyLTEuMTk5NS41ODQyLTIuMzg2Mi40NTc4LTMuNDM4NS0uMDUxOS0uNDMxOC0uMTAwOS0uODM5Ni0uMDg4NS0xLjIyMjYuMDEyOS0uNDA2MS4wNjY2LS43NTQzLjExODUtMS4wOTExLjA2MzktLjQxNS4xMjg4LS44NDQzLjExMDktMS4zNTA1LjAxMzQtLjA1MzEuMDE4OC0uMTE1OC4wMTE4LS4xOTAyLS4wNDU3LS40ODU1LS41OTk5LTEuOTM4LTEuNzI5NC0zLjI1My0uNjA3Ni0uNzA3My0xLjQ4OTYtMS40OTcyLTIuNjg4OS0yLjAzOTUuNTI1MS0uMTA2NiAxLjIzMjgtLjIwMzUgMi4wMjQ0LS4xODU5IDIuMDUxNS4wNDU2IDMuNjc0Ni44MTM1IDQuODI0MiAyLjI4MjRhLjkwOC45MDggMCAwIDEgLjA2NjcuMTAwMmMuNzIzMSAxLjM1NTYtLjI3NjIgNi4yNzUxLTIuOTg2NyAxMC41NDA1em0tOC44MTY2LTYuMTE2MmMtLjAyNS4xNzk0LS4zMDg5LjQyMjUtLjYyMTEuNDIyNWEuNTgyMS41ODIxIDAgMCAxLS4wODA5LS4wMDU2Yy0uMTg3My0uMDI2LS4zNzY1LS4xNDQtLjUwNTktLjMxNTYtLjA0NTgtLjA2MDUtLjEyMDMtLjE3OC0uMTA1NS0uMjg0NC4wMDU1LS4wNDAxLjAyNjEtLjA5ODUuMDkyNS0uMTQ4OC4xMTgyLS4wODk0LjM1MTgtLjEyMjYuNjA5Ni0uMDg2Ny4zMTYzLjA0NDEuNjQyNi4xOTM4LjYxMTMuNDE4NnptNy45MzA1LS40MTE0Yy4wMTExLjA3OTItLjA0OS4yMDEtLjE1MzEuMzEwMi0uMDY4My4wNzE3LS4yMTIuMTk2MS0uNDA3OS4yMjMyYS41NDU2LjU0NTYgMCAwIDEtLjA3NS4wMDUyYy0uMjkzNSAwLS41NDE0LS4yMzQ0LS41NjA3LS4zNzE3LS4wMjQtLjE3NjUuMjY0MS0uMzEwNi41NjExLS4zNTIuMjk3LS4wNDE0LjYxMTEuMDA4OC42MzU2LjE4NTF6Ii8+PC9zdmc+;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="PostgreSQL" vertex="1">
+          <mxGeometry height="56" width="56" x="3252" y="1961" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-282" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjRDk1RjBCIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UmFiYml0TVE8L3RpdGxlPjxwYXRoIGQ9Ik0yMy4wMzUgOS42MDFoLTcuNjc3YS45NTYuOTU2IDAgMDEtLjk2Mi0uOTYyVi45NjJhLjk1Ni45NTYgMCAwMC0uOTYyLS45NTZIMTAuNTZhLjk1Ni45NTYgMCAwMC0uOTYyLjk1NlY4LjY0YS45NTYuOTU2IDAgMDEtLjk2Mi45NjJINS43NjJhLjk1Ni45NTYgMCAwMS0uOTYxLS45NjJWLjk2MkEuOTU2Ljk1NiAwIDAwMy44MzkgMEguOTU5YS45NTYuOTU2IDAgMDAtLjk1Ni45NjJ2MjIuMDc2QS45NTYuOTU2IDAgMDAuOTY1IDI0aDIyLjA3YS45NTYuOTU2IDAgMDAuOTYyLS45NjJWMTAuNThhLjk1Ni45NTYgMCAwMC0uOTYyLS45OHptLTMuODYgOC4xNTJhMS40MzcgMS40MzcgMCAwMS0xLjQzNyAxLjQ0M2gtMS45MjRhMS40MzcgMS40MzcgMCAwMS0xLjQzNi0xLjQ0M3YtMS45MTdhMS40MzcgMS40MzcgMCAwMTEuNDM2LTEuNDQzaDEuOTI0YTEuNDM3IDEuNDM3IDAgMDExLjQzNyAxLjQ0M3oiLz48L3N2Zz4=;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="RabbitMQ" vertex="1">
+          <mxGeometry height="52" width="52" x="2834" y="2186" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-283" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Mailpit" vertex="1">
+          <mxGeometry height="56" width="56" x="3252" y="2091" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-284" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjQ0U0NjJGIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UHJvbWV0aGV1czwvdGl0bGU+PHBhdGggZD0iTTEyIDBDNS4zNzMgMCAwIDUuMzcyIDAgMTJjMCA2LjYyNyA1LjM3MyAxMiAxMiAxMnMxMi01LjM3MyAxMi0xMmMwLTYuNjI4LTUuMzczLTEyLTEyLTEyem0wIDIyLjQ2Yy0xLjg4NSAwLTMuNDE0LTEuMjYtMy40MTQtMi44MTRoNi44MjhjMCAxLjU1My0xLjUyOCAyLjgxMy0zLjQxNCAyLjgxM3ptNS42NC0zLjc0NUg2LjM2di0yLjA0NmgxMS4yOHYyLjA0NnptLS4wNC0zLjA5OEg2LjM5MWMtLjAzNy0uMDQzLS4wNzUtLjA4Ni0uMTExLS4xMy0xLjE1NS0xLjQwMS0xLjQyNy0yLjEzMy0xLjY5LTIuODc5LS4wMDUtLjAyNSAxLjQuMjg3IDIuMzk1LjUxMSAwIDAgLjUxMy4xMTkgMS4yNjIuMjU1LS43Mi0uODQzLTEuMTQ3LTEuOTE1LTEuMTQ3LTMuMDEgMC0yLjQwNiAxLjg0NS00LjUwOCAxLjE4LTYuMjA3LjY0OC4wNTMgMS4zNCAxLjM2NyAxLjM4NyAzLjQyMi42ODktLjk1MS45NzctMi42OS45NzctMy43NTUgMC0xLjEwMy43MjctMi4zODUgMS40NTQtMi40MjktLjY0OCAxLjA2OS4xNjggMS45ODQuODk0IDQuMjU2LjI3Mi44NTQuMjM3IDIuMjkuNDQ3IDMuMjAxLjA3LTEuODkyLjM5NS00LjY1MiAxLjU5NS01LjYwNS0uNTI5IDEuMi4wNzkgMi43MDIuNDk0IDMuNDI0LjY3MSAxLjE2NCAxLjA3OCAyLjA0NyAxLjA3OCAzLjcxNmE0LjY0MiA0LjY0MiAwIDAxLTEuMTEgMi45OTZjLjc5Mi0uMTQ5IDEuMzQtLjI4MyAxLjM0LS4yODNsMi41NzMtLjUwMnMtLjM3NCAxLjUzOC0xLjgxIDMuMDE5eiIvPjwvc3ZnPg==;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Prometheus&lt;br&gt;Alertmanager" vertex="1">
+          <mxGeometry height="56" width="56" x="2572" y="2281" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-285" parent="1" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjMTk3NkE1IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+Rmx1ZW50IEJpdDwvdGl0bGU+PHBhdGggZD0iTTAgNC4wMlptLjQxMi0uNTAzYy0uMDM4IDAtLjA3MiAwLS4xMDIuMDFhLjMzNi4zMzYgMCAwIDAtLjA4Ny4wMzVILjIxNWEuMzI1LjMyNSAwIDAgMC0uMTEzLjExMy40MTYuNDE2IDAgMCAwLS4wNTMuMWMtLjAwOC4wMjEtLjAxOS4wMzYtLjAyMy4wNjdhLjQyMy40MjMgMCAwIDAtLjAxNS4wNzF2LS4wMUguMDA0di4wMThMMCAzLjkzNmwuMDA3LS4wMjN2LjA0NkwwIDQuMDA0di4wMTVoLjAwNGwuMDAzLS4wMDR2LS4wMDNhMS4zMjMgMS4zMjMgMCAwIDAgLjA5NS40NzJsLjAxOS4wNDZ2LjAwN2wuMDYuMTQ0LjAyMy4wNi4wNjQuMTYzYTE5LjczNiAxOS43MzYgMCAwIDAgMS43MjQgMy4yNTRMMiA4LjE3M2wuMDIzLjAzOGMuOTIyIDEuNDQgMi4wMzcgMi44ODUgMy4yMDIgNC4wOTVsLjAzNy4wNGMuODMyLjg1OSAxLjY4NiAxLjYgMi41MTQgMi4xMjlhNCA0IDAgMCAwIC4zNy4yMTZsLjAzOC4wMTktLjAyNi4wMTljLTEuMTI3IDEuNjQtMi40MiAyLjgzNC0zLjc0MiAzLjcwNEMyLjUxIDE5Ljc2My45MSAyMC4xNzIuOTEgMjAuMTcyczQuMjM3IDEuMTY0IDguODg3LTEuMDEzYzMuNTM0LTEuNjY0IDUuMzY4LTQuOTAzIDUuNzg3LTUuNjIxbDIuMTI0LTMuNjFjLjMzMy0uNDU4LjUyMi0uNjQ3LjU0LS42OC4wNjUtLjA2NS41MzgtLjYxNCAxLjUyNC0uOTQ2IDEuNDYtLjQ4OCAzLjY2Ny0uNzgzIDQuMTg4LS44MzJhLjExMy4xMTMgMCAwIDAgLjAzLS4xMzIuMDc2LjA3NiAwIDAgMC0uMDU2LS4wNSA0LjE3NyA0LjE3NyAwIDAgMC0uNTQ0LS4wMzcgOS4yMzQgOS4yMzQgMCAwIDAtMS4zOTkuMDY4IDE4LjM5IDE4LjM5IDAgMCAwLTEuMzgzLjIwNCAyOS43OCAyOS43OCAwIDAgMC0xLjA2Ni4yMDRsLS4wNTMuMDEyaC0uMDIzYTMuNDkzIDMuNDkzIDAgMCAxLS41NzQuMDM3IDIuNzM3IDIuNzM3IDAgMCAxLS40NzMtLjA3NSA3LjMgNy4zIDAgMCAxLS40NjUtLjEyOSA2Ljc5IDYuNzkgMCAwIDAtLjQ4NC0uMTQzIDQuNjQ1IDQuNjQ1IDAgMCAwLTEuNDYzLS4xNTIgMi43OTcgMi43OTcgMCAwIDAtLjY1Ny4xMzNsLS4xNjcuMDZhMi43NjcgMi43NjcgMCAwIDAtMS4yMi45NzJjLS40MDEuNTM2LTEuMjMzIDIuMTc4LTIuMzc0IDIuNjEzbC0uMDIzLS4wMjNoLjAxYTc3LjIxNCA3Ny4yMTQgMCAwIDAtLjktLjgyOWwtLjAyMS0uMDE1LS4yLS4xODktLjA1My0uMDQyYTYwLjczIDYwLjczIDAgMCAwLTIuMzA3LTIuMDE0IDI4LjQxMSAyOC40MTEgMCAwIDAtMS41MDQtMS4xM2wtLjIyNy0uMTYzYTMwLjcyNSAzMC43MjUgMCAwIDAtMy45My0yLjMzMmMtLjExNC0uMDY0LS4yMy0uMTAyLS4zNi0uMTY2LS4wMzgtLjAxNi0uMDc2LS4wMzgtLjEwMi0uMDM4bC4xOTYuMTEtLjA3OS0uMDM4aC0uMDFWNC4xOGExLjAxMyAxLjAxMyAwIDAgMC0uMDU0LS4wMjNsLS4wMjMtLjAxNS0uMDMtLjAxNWExLjAxIDEuMDEgMCAwIDEtLjEwMi0uMDVsLS4wNzItLjAzM2ExLjUxMiAxLjUxMiAwIDAgMS0uMDk4LS4wNDZjLS4wMy0uMDEtLjA1Ny0uMDIyLS4wNzYtLjAyMmExLjI5NiAxLjI5NiAwIDAgMC0uMjItLjA4bC0uMDA3LS4wMDQtLjAxNS0uMDA3aC0uMDA3bC0uMDEyLS4wMDR2LS4wMDRoLS4wMjJhLjM3LjM3IDAgMCAxLS4wMzgtLjAxOWwtLjAzOC0uMDE4YS4xMTMuMTEzIDAgMCAwLS4wMzQtLjAxMmgtLjAwNGwtLjIzNC0uMDk0YTIuODU0IDIuODU0IDAgMCAwLS4yNDItLjA4Ny42MDEuNjAxIDAgMCAwLS4xNTEtLjAzWk0wIDMuODkxWm0uMDk0LjU5My4wMTIuMDI3Wm0uMDEyLjAzYy4wMjIuMDYuMDQxLjExOC4wNjguMTd6bS4wNjguMTc0LjAwMy4wMTJ6TTE2Ljc1NyA4LjNhLjM4Ni4zODYgMCAwIDEgLjExMy4wMTUuMzg2LjM4NiAwIDAgMSAuMjY5LjQ3My4zODYuMzg2IDAgMCAxLS40NzMuMjY0LjM4Ni4zODYgMCAwIDEtLjI2NC0uNDY4LjM4Ni4zODYgMCAwIDEgLjM1NS0uMjg0eiIvPjwvc3ZnPg==;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="Fluent Bit" vertex="1">
+          <mxGeometry height="56" width="56" x="2572" y="2439" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-286" parent="1" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=cronjob;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=15;whiteSpace=wrap;labelWidth=122;" value="CronJobs" vertex="1">
+          <mxGeometry height="56" width="56" x="3132" y="2333" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-287" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;GitHub&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="211" x="1628" y="1367" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-288" parent="yoAcVIqQ0wjIi8k9OaFS-287" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjMjAyNjJCIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R2l0SHViPC90aXRsZT48cGF0aCBkPSJNMTIgLjI5N2MtNi42MyAwLTEyIDUuMzczLTEyIDEyIDAgNS4zMDMgMy40MzggOS44IDguMjA1IDExLjM4NS42LjExMy44Mi0uMjU4LjgyLS41NzcgMC0uMjg1LS4wMS0xLjA0LS4wMTUtMi4wNC0zLjMzOC43MjQtNC4wNDItMS42MS00LjA0Mi0xLjYxQzQuNDIyIDE4LjA3IDMuNjMzIDE3LjcgMy42MzMgMTcuN2MtMS4wODctLjc0NC4wODQtLjcyOS4wODQtLjcyOSAxLjIwNS4wODQgMS44MzggMS4yMzYgMS44MzggMS4yMzYgMS4wNyAxLjgzNSAyLjgwOSAxLjMwNSAzLjQ5NS45OTguMTA4LS43NzYuNDE3LTEuMzA1Ljc2LTEuNjA1LTIuNjY1LS4zLTUuNDY2LTEuMzMyLTUuNDY2LTUuOTMgMC0xLjMxLjQ2NS0yLjM4IDEuMjM1LTMuMjItLjEzNS0uMzAzLS41NC0xLjUyMy4xMDUtMy4xNzYgMCAwIDEuMDA1LS4zMjIgMy4zIDEuMjMuOTYtLjI2NyAxLjk4LS4zOTkgMy0uNDA1IDEuMDIuMDA2IDIuMDQuMTM4IDMgLjQwNSAyLjI4LTEuNTUyIDMuMjg1LTEuMjMgMy4yODUtMS4yMy42NDUgMS42NTMuMjQgMi44NzMuMTIgMy4xNzYuNzY1Ljg0IDEuMjMgMS45MSAxLjIzIDMuMjIgMCA0LjYxLTIuODA1IDUuNjI1LTUuNDc1IDUuOTIuNDIuMzYuODEgMS4wOTYuODEgMi4yMiAwIDEuNjA2LS4wMTUgMi44OTYtLjAxNSAzLjI4NiAwIC4zMTUuMjEuNjkuODI1LjU3QzIwLjU2NSAyMi4wOTIgMjQgMTcuNTkyIDI0IDEyLjI5N2MwLTYuNjI3LTUuMzczLTEyLTEyLTEyIi8+PC9zdmc+;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-289" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Engineer&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="198" x="3018" y="1367" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-290" parent="yoAcVIqQ0wjIi8k9OaFS-289" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#232F3D;strokeColor=none;dashed=0;aspect=fixed;shape=mxgraph.aws4.user;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-291" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Customer&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="197" x="2508" y="1320" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-292" parent="yoAcVIqQ0wjIi8k9OaFS-291" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#232F3D;strokeColor=none;dashed=0;aspect=fixed;shape=mxgraph.aws4.users;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-293" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Jenkins&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="211" x="1628" y="1697" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-294" parent="yoAcVIqQ0wjIi8k9OaFS-293" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjQzUzNjM0IiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+SmVua2luczwvdGl0bGU+PHBhdGggZD0iTTIuODcyIDI0aC0uOTc1YTMuODY2IDMuODY2IDAgMDEtLjA3LS4xOTdjLS4yMTUtLjY2Ni0uNTk0LTEuNDktLjY5Mi0yLjE1NC0uMTQ2LS45ODQuNzgtMS4wMzkgMS4zNzQtMS40NjUuOTE1LS42NiAxLjYzNS0xLjAyNSAyLjYyNy0xLjYyLjI5NS0uMTc5IDEuMTgyLS42MjQgMS4yODEtLjgyOS4yMDEtLjQwOC0uMzQ1LS45ODItLjQ5LTEuMy0uMjI1LS41MDctLjM0NS0uOTM3LS4zNzYtMS40MzUtLjgyNC0uMTMtMS40NTUtLjYyNy0xLjg0NC0xLjE4NS0uNjMtLjkyNS0xLjA2Ni0yLjYzNS0uNTI1LTMuOTM2LjA0NS0uMTAzLjI1NC0uMzA1LjI4NS0uNDYzLjA2LS4zMDgtLjEwNS0uNzItLjEyLTEuMDQ4LS4wNi0xLjY5Mi4yODQtMy4xNSAxLjQyNS0zLjY2LjQ2My0xLjg0IDIuMTEzLTIuNDUzIDMuNjczLTMuMzY3LjU4LS4zNDIgMS4yMjQtLjU2MiAxLjg5LS44MDcgMi4zNzItLjg3NyA2LjAyNy0uNzEyIDcuOTk0Ljc4My44MzYuNjMzIDIuMTc2IDEuOTcgMi42NTYgMi45MzkgMS4yNjIgMi41NTUgMS4xNyA2LjgyNS4yODcgOS45MzQtLjEyLjQyMS0uMjkgMS4wMzItLjUzMyAxLjUzMy0uMTY4LjM1LS42ODkgMS4wNS0uNjI1IDEuMzYuMDY0LjMxNCAxLjE5IDEuMTcgMS40MzIgMS4zOTUuNDM0LjQyMiAxLjI2Ljk3NSAxLjMyNCAxLjUuMDcuNTU3LS4yNDggMS4zMzYtLjQxIDEuODc1LS4yMTcuNzIxLS40MzYgMS40NDEtLjY1NCAyLjEzMUgyLjg3em0xMS4xMDQtMy41NGMtLjU0NS0uMy0xLjM2MS0uNjIyLTIuMDY1LS43NTctLjg3LS4xNjQtLjc4IDEuMTg4LS43NSAxLjk5NC4wMy42NDMuMzYgMS4zMTYuNTEgMS43NDQuMDc2LjE5Ny4wOS40MS4yNTYuNDQ5LjMuMDY4IDEuMjktLjMyNiAxLjU3NS0uNDc5LjYtLjMyOCAxLjA2NC0uODQ0IDEuNTc0LTEuMTg5LjAxNi0uMTcuMDE2LS4zNC4wMy0uNTA4YTIuNjQ4IDIuNjQ4IDAgMDAtMS4wOTUtLjI3N2MuMzE0LS4xNS43NS0uMTUgMS4wMzUtLjMzMmwuMDE2LS4xOTNjLS40OTYtLjAzLS42OS0uMjU0LTEuMDIxLS40MzZ6bTcuNDU0IDIuOTM1YTE3Ljc4IDE3Ljc4IDAgMDAuNDY1LTEuNzUyYy4wNi0uMjg3LjIxNS0uOTE4LjE3OC0xLjE3Ni0uMDU5LS40NTktLjY4NC0uNzk5LTEuMDA0LTEuMDg2LS41ODQtLjUyNS0uOTUtLjk3NS0xLjU2LTEuNDY5LS4yNDkuMzc1LS43OC42MTUtLjk4My45MTQgMS40NDctLjY4OSAxLjcxIDIuNjI1IDEuMTQxIDMuNjkuMDkuMzI5LjM5MS40NS41MTQuNzM1bC0uMDg2LjE2NmgxLjI5Yy4wMTMgMCAuMDMgMCAuMDQ0LjAxNHptLTYuNjM0LS4wMTJjLS4wNS0uMDc0LS4xLS4xMzUtLjE1LS4yMDlsLS4zMDEuMTk1aC40NXptMi43NyAwYy4wMDgtLjIwOS4wMTgtLjQwNC4wMy0uNTk4LS41My4wMjktLjgyNS0uNDgtMS4xOTYtLjUyNy0uMzI0LS4wNDUtLjYuMzYxLTEuMDIuMTk1LS4wOTUuMTA1LS4xODMuMjI3LS4yODQuMzE2LjE1NC4xOC4yOTUuMzc1LjQyNC41ODRoLjgxNWMuMDE0LS4xNjQuMTM1LS4yODUuMy0uMjg1LjE2NSAwIC4yODQuMTIxLjI4NC4yN2guNjZ6bTIuMTE2IDBjLS4zMTQtLjQ3OS0uOTQ3LS44OTgtMS42OC0uNTU1bC0uMDMuNTQxaDEuNzF6bS04LjUxIDBsLS4xMDQtLjM0NGMtLjIyNS0uNzItLjM2LTEuMjYtLjQwNS0xLjY4LS45MTQtLjQzNi0xLjg3NS0uODctMi42NTQtMS40MjYtLjE1LS4xMDUtMS4xMDktMS4zNS0xLjIzLTEuMzA1LTEuNzM5LjY3Ni0zLjM1OSAxLjg2LTQuODE0IDIuOTg0LjI1Ni41NTcuNDggMS4xNDEuNjkgMS43NGg4LjUwNXptOC4yNjUtMi4xMTNjLS4wMjktLjUxMi0uMTY0LTEuNTYtLjQ4LTEuNzQtLjY2LS4zOS0xLjg0Ni43OC0yLjM0Ljk0My4wNDUuMTUuMTM1LjI3MS4xNS40OC4yODUtLjA3NC42NDUtLjAyOS44OTguMDkyLS4yOTkuMDMtLjYyOS4wMy0uODI0LjE2NC0uMDc0LjE5NS4wMTYuNDgtLjAyOS43NjQuNjkuMTk3IDEuNS4zMDMgMi4zODUuMzMyLjE2NC0uMjI3LjIyNS0uNjQ1LjIxMS0xLjA4MnptLTQuMDgtLjM2Yy0uMDQ0LjM3NS4wNDYuNTEuMTIuOTQzIDEuMjYuMzkxIDEuMDM0LTEuNzQtLjEzNS0uOTU5ek04Ljc2IDE5LjVjLS40NS40NTcgMS4yNyAxLjA4MiAxLjgxNCAxLjExNSAwLS4yOS4xNjUtLjU2NC4xMzUtLjc3LS42NS0uMTE4LTEuNTAyLS4wNDItMS45NDUtLjM0N3ptNS41NjUuMjE1YzAgLjA0My0uMDYxLjAzLS4wNjguMDY0LjU4LjQ1MSAxLjAxNC41NDUgMS44MDIuNTEuMzU0LS4yNjIuNjctLjU2MyAxLjA0My0uODA3LS44NTUuMDc0LTEuOTMxLjYwNy0yLjc3NC4yM3ptMy40Mi0xNy43MjZjLTEuNjA2LS45MDYtNC4zNS0xLjU5MS02LjA3Ni0uNzMxLTEuMzguNjkyLTMuMjcgMS44NC0zLjg5OSAzLjI5Mi42IDEuNDAyLS4xNjYgMi42ODYtLjIyNiA0LjEwOS0uMDE4Ljc1Ny4zNiAxLjQyLjM5MSAyLjI0Mi0uMi4zMzgtLjgyNS4zOC0xLjI2LjM1Ni0uMTQ2LS43MjktLjQtMS41NDktMS4xNTUtMS42My0xLjA2NC0uMTE2LTEuODQ1Ljc2NC0xLjg5IDEuNjgzLS4wNiAxLjA4LjgzMyAyLjg2NCAyLjA4NSAyLjc0NS40ODgtLjA0Ni42MDgtLjU0IDEuMTM5LS41NC4yODUuNTctLjQ0NS43NS0uNTIzIDEuMTU0LS4wMTYuMTA1LjA2LjUxMS4xMDQuNzA1LjIzMy45NDQuNzQ0IDIuMTYgMS4yNDUgMi44OC42MzUuOSAxLjg4NCAxLjA1MSAzLjIyOSAxLjE0MS4yNC0uNTI1IDEuMTI1LS40OCAxLjcwNi0uMzQ2LS42OTEtLjI3LTEuMzM2LS45NDUtMS44NzUtMS41MjktLjYxNS0uNjc2LTEuMjMtMS40MS0xLjI2MS0yLjI4IDEuMTU1IDEuNjA0IDIuMSAzIDQuMiAzLjcwNCAxLjU5LjUyNSAzLjQ1LS4yNTQgNC42NjQtMS4xMDkuNTEtLjM1OS44MTEtLjkzIDEuMTctMS40MzkgMS4zNS0xLjkzNiAxLjk4LTQuNzEgMS44NDYtNy4zOTQtLjA2LTEuMTExLS4wNi0yLjIyMS0uNDM2LTIuOTU1LS4zODktLjc4MS0xLjY5NS0xLjQ3MS0yLjQ3NS0uNzgxLS4xNS0uNzY0LjYzLTEuMjMgMS41NDUtLjk2LS42Ni0uODU0LTEuMzM2LTEuODU4LTIuMjY2LTIuMzg0ek0xMy41OCAxNC44OTZjLjYxNSAxLjU0NCAyLjcyNCAxLjM2MyA0LjUwNSAxLjMyMy0uMDg0LjE5NC0uMjU2LjQzNS0uNDY1LjUxNS0uNTcuMjMyLTIuMTQ1LjQwOC0yLjkzNy0uMDEyLS41MDYtLjI3LS44MjQtLjg3My0xLjEwMi0xLjIyNy0uMTM3LS4xNzItLjc5NS0uNjA4LS4wMTItLjYwOXptLjE2NC0uODdjLjg5My40NjQgMi41Mi41MTcgMy43MzEuNDguMDY2LjI2Ny4wNjYuNTkzLjA2OC45MTMtMS41NS4wOC0zLjM4Ni0uMzA0LTMuNzk0LTEuMzk1aC0uMDA1em02LjY3NS0uNTg2Yy0uNDczLjktMS4xNDUgMS44OTctMi41MzkgMS45MjgtLjAyMy0uMjg0LS4wNDUtLjczNSAwLS45MDQgMS4wNjQtLjEwMyAxLjcyNy0uNjQ2IDIuNTQzLTEuMDE3em0tLjY0OS0uNjY3Yy0xLjAyLjY2LTIuMTU0IDEuMzc1LTMuODI0IDEuMjEtLjM1MS0uMzEtLjQ4NS0xLS4xNC0xLjQ1OC4xODEuMzEzLjA2Ljg4NS41Ny45Ny45NDQuMTY1IDIuMDM4LS41NzkgMi43My0uODQuNDItLjcxMy0uMDQ2LS45NzYtLjQyLTEuNDMzLS43ODItLjkzLTEuODMtMi4xLTEuODAyLTMuNTEuMzE0LS4yMjQuMzQ2LjM0Ni4zOTEuNDUuNDA0Ljk2IDEuNDI0IDIuMTc1IDIuMTc0IDMgLjE4LjIxLjQ4LjM5LjUxLjUyNC4wOTIuMzktLjI1NC44NTQtLjIwOSAxLjExem0tMTMuNDM5LS42NzVjLS4zMTQtLjE4NC0uMzkzLS45OS0uNzY4LTEuMDEtLjUzNS0uMDMtLjQzOCAxLjA1LS40MzYgMS42OC0uMzctLjMzLS40MzUtMS4zNjUtLjE2NC0xLjg5LS4zMDgtLjE1LS40NDUuMTY0LS42MTguMjg0LjIyLTEuNTkgMi4zNC0uNzM0IDEuOTkuOTZ6TTQuNzEzIDUuOTk1Yy0uNjg1Ljc1Ni0uNTQgMi4xNzQtLjQ1OSAzLjE4OCAxLjI0NC0uNzg1IDIuODk4LjA2IDIuODgzIDEuMzk0LjU5NS0uMDE2LjIyMy0uNzQ0LjExNS0xLjIxNS0uMzUzLTEuNTI4LjU5Mi0zLjE4Ny4wNDEtNC41OS0xLjA2NC4wODQtMS45MzkuNTItMi41NzggMS4yMTV6bTkuMTIgMS4xMTNjLjMwNy41NjIuNDA0IDEuMTQ4Ljg0IDEuNTcuMTk1LjE5LjU3NC40MjQuMzg3Ljk1LS4wNDUuMTIxLS4zNjUuMzkxLS41NTEuNDUtLjY3NC4xOTUtMi4yNTQuMDMtMS43MjEtLjgxLjU2My4wMTUgMS4zMTQuMzYgMS43MzItLjA0NS0uMzE0LS41MjQtLjg4NS0xLjUzLS42NzQtMi4xM3ptNi4xOTgtLjAxM2guMDY4Yy4zMy42NjguNiAxLjM3NSAxLjAwNCAxLjk2NS0uMjcuNjI4LTIuMDUzIDEuMTktMi4wMjMuMDU3LjM5LS4xNyAxLjA1LS4wMzUgMS4zOTUtLjI1LS4xOTMtLjU1Ni0uNDgtMS4wMDYtLjQzNC0xLjc3MXptLTYuOTI3LTEuNjE3Yy0xLjQyMi0uMzMtMi4xMzEuNTkyLTIuNTYgMS41NTMtLjM4NC0uMDk0LS4yMzEtLjYxNS0uMTM1LS44ODMuMjU1LS43MDEgMS4yOC0xLjYzMyAyLjExOS0xLjUwNi4zNTkuMDU3Ljg0OC4zODYuNTc2LjgzNHpNOS42NDIgMS41OTNjLTEuNTYuNDQtMy41NiAxLjU3NC00LjIgMi45NzQuNDk1LS4wNy44NC0uMzIxIDEuMzMtLjM1MS4xODYtLjAxNi40MjguMDc0LjY0MS4wMTUuNDI0LS4xMDQuNzgtMS4wNjUgMS4xMDItMS40MS4zMS0uMzQ1LjY4NS0uNDk2Ljk0LS44MS4xNjctLjA5LjQwOS0uMDc0LjQyLS4zMy0uMDczLS4wNzUtLjE1LS4xMzUtLjIzMi0uMTA1di4wMTd6Ii8+PC9zdmc+;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-295" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Grafana&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="226" x="2038" y="1697" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-296" parent="yoAcVIqQ0wjIi8k9OaFS-295" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjQzE1MzBDIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R3JhZmFuYTwvdGl0bGU+PHBhdGggZD0iTTIzLjAyIDEwLjU5YTguNTc4IDguNTc4IDAgMCAwLS44NjItMy4wMzQgOC45MTEgOC45MTEgMCAwIDAtMS43ODktMi40NDVjLjMzNy0xLjM0Mi0uNDEzLTIuNTA1LS40MTMtMi41MDUtMS4yOTItLjA4LTIuMTEzLjQtMi40MTYuNjItLjA1Mi0uMDItLjEwMi0uMDQ0LS4xNTQtLjA2NC0uMjItLjA4OS0uNDQ2LS4xNzItLjY3Ny0uMjQ3LS4yMzEtLjA3My0uNDctLjE0LS43MTEtLjE5N2E5Ljg2NyA5Ljg2NyAwIDAgMC0uODc1LS4xNjFDMTQuNTU3Ljc1MyAxMi45NCAwIDEyLjk0IDBjLTEuODA0IDEuMTQ1LTIuMTQ3IDIuNzQ0LTIuMTQ3IDIuNzQ0bC0uMDE4LjA5M2MtLjA5OC4wMjktLjIuMDU3LS4yOTguMDg4LS4xMzguMDQyLS4yNzUuMDk0LS40MTMuMTQzLS4xMzguMDU1LS4yNzUuMTA3LS40MS4xNjZhOC44NjkgOC44NjkgMCAwIDAtMS41NTcuODdsLS4wNjMtLjAyOWMtMi40OTctLjk1NS00LjcxNi4xOTUtNC43MTYuMTk1LS4yMDMgMi42NTguOTk2IDQuMzMgMS4yMzUgNC42MzZhMTEuNjA4IDExLjYwOCAwIDAgMC0uNjA3IDIuNjM1QzEuNjM2IDEyLjY3Ny45NTMgMTUuMDE0Ljk1MyAxNS4wMTRjMS45MjYgMi4yMTQgNC4xNzEgMi4zNTEgNC4xNzEgMi4zNTEuMDAzLS4wMDIuMDA2LS4wMDIuMDA2LS4wMDUuMjg1LjUwOS42MTUuOTk0Ljk4NiAxLjQ0Ni4xNTYuMTkuMzIuMzcxLjQ4OC41NDgtLjcwNCAyLjAwOS4wOTkgMy42OC4wOTkgMy42OCAyLjE0NC4wOCAzLjU1My0uOTM3IDMuODQ5LTEuMTczYTkuNzg0IDkuNzg0IDAgMCAwIDMuMTY0LjUwMWguMDhsLjA1NS0uMDAzLjEwNy0uMDAyLjEwMy0uMDA1LjAwMy4wMDJjMS4wMSAxLjQ0IDIuNzg4IDEuNjQ2IDIuNzg4IDEuNjQ2IDEuMjY0LTEuMzMyIDEuMzM3LTIuNjUzIDEuMzM3LTIuOTR2LS4wNThjMC0uMDItLjAwMy0uMDM5LS4wMDMtLjA2LjI2NS0uMTg3LjUyLS4zODcuNzU4LS42YTcuODc1IDcuODc1IDAgMCAwIDEuNDE1LTEuN2MxLjQzLjA4MyAyLjQzNy0uODg1IDIuNDM3LS44ODUtLjIzNi0xLjQ5LTEuMDg1LTIuMjE2LTEuMjY0LTIuMzU0bC0uMDE4LS4wMTMtLjAxNi0uMDEzYS4yMTcuMjE3IDAgMCAxLS4wMzEtLjAyYy4wMDgtLjA5Mi4wMTYtLjE4LjAyLS4yNy4wMTEtLjE2Mi4wMTYtLjMyMy4wMTYtLjQ4di0uMjUzbC0uMDA1LS4wOTgtLjAwOC0uMTM1YTEuODkxIDEuODkxIDAgMCAwLS4wMS0uMTNjLS4wMDMtLjA0Mi0uMDA4LS4wODMtLjAxMy0uMTI1bC0uMDE2LS4xMjQtLjAxOC0uMTIyYTYuMjE1IDYuMjE1IDAgMCAwLTIuMDMyLTMuNzMgNi4wMTUgNi4wMTUgMCAwIDAtMy4yMjItMS40NiA2LjI5MiA2LjI5MiAwIDAgMC0uODUtLjA0OGwtLjEwNy4wMDJoLS4wNjNsLS4wNDQuMDAzLS4xMDQuMDA4YTQuNzc3IDQuNzc3IDAgMCAwLTMuMzM1IDEuNjk1Yy0uMzMyLjQtLjU5Mi44NC0uNzY4IDEuMjk3YTQuNTk0IDQuNTk0IDAgMCAwLS4zMTIgMS44MTdsLjAwMy4wOTFjLjAwNS4wNTUuMDA3LjExLjAxMy4xNjRhMy42MTUgMy42MTUgMCAwIDAgLjY5OCAxLjgyIDMuNTMgMy41MyAwIDAgMCAxLjgyNyAxLjI4MmMuMzMuMDk4LjY2LjE0Ljk3MS4xMzcuMDM5IDAgLjA3OCAwIC4xMTQtLjAwMmwuMDYzLS4wMDNjLjAyIDAgLjA0MS0uMDAzLjA2Mi0uMDAzLjAzNC0uMDAyLjA2NS0uMDA3LjA5OS0uMDEuMDA3IDAgLjAxOC0uMDAzLjAyOC0uMDAzbC4wMzEtLjAwNS4wNi0uMDA4YTEuMTggMS4xOCAwIDAgMCAuMTEyLS4wMmMuMDM2LS4wMDguMDcyLS4wMTMuMTA5LS4wMjRhMi42MzQgMi42MzQgMCAwIDAgLjkxNC0uNDE1Yy4wMjgtLjAyLjA1Ni0uMDQxLjA4NS0uMDY1YS4yNDguMjQ4IDAgMCAwIC4wMzktLjM1LjI0NC4yNDQgMCAwIDAtLjMwOS0uMDZsLS4wNzguMDQyYy0uMDkuMDQ0LS4xODQuMDgzLS4yODMuMTE2YTIuNDc2IDIuNDc2IDAgMCAxLS40NzUuMDk2Yy0uMDI4LjAwMy0uMDU0LjAwNi0uMDgzLjAwNmwtLjA4My4wMDJjLS4wMjYgMC0uMDU0IDAtLjA4LS4wMDJsLS4xMDItLjAwNmgtLjAxMmwtLjAyNC4wMDZjLS4wMTYtLjAwMy0uMDMxLS4wMDMtLjA0NC0uMDA2LS4wMzEtLjAwMi0uMDYtLjAwNy0uMDkxLS4wMWEyLjU5IDIuNTkgMCAwIDEtLjcyNC0uMjEzIDIuNTU3IDIuNTU3IDAgMCAxLS42NjctLjQzOCAyLjUyIDIuNTIgMCAwIDEtLjgwNS0xLjQ3NSAyLjMwNiAyLjMwNiAwIDAgMS0uMDI5LS40NDRsLjAwNi0uMTIydi0uMDIzbC4wMDItLjAzMWMuMDAzLS4wMjEuMDAzLS4wNC4wMDUtLjA2YTMuMTYzIDMuMTYzIDAgMCAxIDEuMzUyLTIuMjkgMy4xMiAzLjEyIDAgMCAxIC45MzctLjQzIDIuOTQ2IDIuOTQ2IDAgMCAxIC43NzYtLjEwMWguMDZsLjA3LjAwMi4wNDUuMDAzaC4wMjZsLjA3LjAwNWE0LjA0MSA0LjA0MSAwIDAgMSAxLjYzNS40OSAzLjk0IDMuOTQgMCAwIDEgMS42MDIgMS42NjIgMy43NyAzLjc3IDAgMCAxIC4zOTcgMS40MTRsLjAwNS4wNzYuMDAzLjA3NWMuMDAyLjAyNi4wMDIuMDUuMDAyLjA3NSAwIC4wMjQuMDAzLjA1MiAwIC4wN3YuMDY1bC0uMDAyLjA3My0uMDA4LjE3NGE2LjE5NSA2LjE5NSAwIDAgMS0uMDguNjM5IDUuMSA1LjEgMCAwIDEtLjI2Ny45MjcgNS4zMSA1LjMxIDAgMCAxLS42MjQgMS4xMyA1LjA1MiA1LjA1MiAwIDAgMS0zLjIzNyAyLjAxNCA0LjgyIDQuODIgMCAwIDEtLjY0OS4wNjZsLS4wMzkuMDAzaC0uMjg3YTYuNjA3IDYuNjA3IDAgMCAxLTEuNzE2LS4yNjUgNi43NzYgNi43NzYgMCAwIDEtMy40LTIuMjc0IDYuNzUgNi43NSAwIDAgMS0uNzQ2LTEuMTUgNi42MTYgNi42MTYgMCAwIDEtLjcxNC0yLjU5NmwtLjAwNS0uMDgzLS4wMDItLjAydi0uMDU2bC0uMDAzLS4wNzN2LS4wOTZsLS4wMDMtLjEwNHYtLjA3bC4wMDMtLjE2M2MuMDA4LS4yMi4wMjYtLjQ1LjA1NC0uNjc4YTguNzA3IDguNzA3IDAgMCAxIC4yOC0xLjM1NWMuMTI4LS40NDQuMjg2LS44NzIuNDczLTEuMjc3YTcuMDQgNy4wNCAwIDAgMSAxLjQ1Ni0yLjEgNS45MjUgNS45MjUgMCAwIDEgLjk1My0uNzYzYy4xNjktLjExMS4zNDMtLjIxMy41MjQtLjMwNi4wODktLjA1LjE4Mi0uMDkxLjI3My0uMTM1LjA0Ny0uMDIuMDkzLS4wNDIuMTM4LS4wNjJhNy4xNzcgNy4xNzcgMCAwIDEgLjcxNC0uMjY3bC4xNDUtLjA0NWMuMDQ5LS4wMTUuMDk4LS4wMjYuMTQ4LS4wNDEuMDk4LS4wMjkuMTk3LS4wNTIuMjk2LS4wNzYuMDQ5LS4wMTMuMS0uMDIuMTUtLjAzM2wuMTUtLjAzMi4xNTEtLjAyOC4wNzYtLjAxMy4wNzUtLjAxLjE1My0uMDI0Yy4wNTctLjAxLjExNC0uMDEzLjE3MS0uMDIzbC4xNjktLjAyMWMuMDM2LS4wMDMuMDczLS4wMDguMTA2LS4wMWwuMDczLS4wMDguMDM2LS4wMDMuMDQyLS4wMDJjLjA1Ny0uMDAzLjExNC0uMDA4LjE3MS0uMDFsLjA4Ni0uMDA2aC4wMjNsLjAzNy0uMDAzLjE0NS0uMDA3YTcuOTk5IDcuOTk5IDAgMCAxIDEuNzA4LjEyNSA3LjkxNyA3LjkxNyAwIDAgMSAyLjA0OC42OCA4LjI1MyA4LjI1MyAwIDAgMSAxLjY3MiAxLjA5bC4wOS4wNzcuMDg5LjA3OGMuMDYuMDUyLjExNC4xMDcuMTcxLjE1OS4wNTcuMDUyLjExMi4xMDYuMTY2LjE2LjA1Mi4wNTUuMTA3LjEwNy4xNTkuMTY0YTguNjcxIDguNjcxIDAgMCAxIDEuNDEgMS45NzhjLjAxMi4wMjYuMDI4LjA1Mi4wNC4wNzhsLjA0LjA3OC4wNzUuMTU2Yy4wMjMuMDUxLjA1LjEuMDcuMTUzbC4wNjUuMTVhOC44NDggOC44NDggMCAwIDEgLjQ1IDEuMzQuMTkuMTkgMCAwIDAgLjIwMS4xNDIuMTg2LjE4NiAwIDAgMCAuMTcyLS4xODRjLjAxLS4yNDYuMDAyLS41MzItLjAyNC0uODU2eiIvPjwvc3ZnPg==;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-297" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Argo CD Core&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="217" x="1628" y="2072" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-298" parent="yoAcVIqQ0wjIi8k9OaFS-297" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjRDE0RTMxIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+QXJnbzwvdGl0bGU+PHBhdGggZD0iTTEyLjU4MSAwYy40MzYuMDM3Ljg3MS4xIDEuMjk5LjE4NiAxLjY3OS4zODMgMy4xMjEgMS4yMTMgNC4zODIgMi4zNjUgMS4xNjEgMS4wNiAxLjkxNyAyLjM3MiAyLjMzNSAzLjg4MS4wODkuMzIxLjIxNi41Ni41ODYuNjI0LjIwNS4wMzUuMjM4LjI0NS4yMzkuNDMuMDAzLjY0Ni4wMDIgMS4yOTQuMDAyIDEuOTRsLS4wMDIgMS4yMWMtLjAwMS4zNTYtLjExNi40NzktLjQ2Ni40NzQtLjIxMS0uMDAzLS4yOTMuMTE5LS4zNDQuMjkxLS4xNDYuNDg5LS4zMy45NjYtLjU1MiAxLjQyNi0uODE4IDEuNjgyLTIuMDg0IDIuOTM4LTMuNjg4IDMuODctLjA3Ny4wNDUtLjE1NS4wODgtLjIzMy4xMzEtLjI1Mi4xMzctLjI1OC4xNDYtLjE1NS40MTUuMTE0LjI5OS4zNTguNTI5LjY2NC42MjUuMjY5LjA5Ni41NTMuMTM0LjgyNy4yMWEuNjcyLjY3MiAwIDAgMSAuMjM2LjA5NGMtLjA2Ni4wODItLjE1Ni4wNjctLjIzMS4wODItLjM2LjA3My0uNzEzLjE4NC0xLjA4Ni4xN2ExLjI3NSAxLjI3NSAwIDAgMS0uNDM4LS4wNjRjLS4xMTQtLjA0NS0uMTUyLS4wMDYtLjE3Ni4xMDlhNS4zNTQgNS4zNTQgMCAwIDAtLjA4NC45MmMtLjAxNS42MTctLjA3MSAxLjIzLS4xMTIgMS44NDQtLjA0Mi41OTgtLjAxOC42NTEuNTU4Ljg0Mi4yODEuMDk0LjU2My4xODcuODQyLjI4Ni4wNjkuMDI0LjE1LjAzOC4xOTIuMTE3LS4wNC4wNTctLjA5OC4wMzUtLjE0Ni4wMzUtLjQ5My4wMDMtLjk4NS4wMDUtMS40NzguMDAxLS41MjQtLjAwNS0uODA2LS4yODItLjg0NS0uODAzLS4wNTUtLjc2Mi0uMTItMS41MjQtLjE4Mi0yLjI4NmEuOTQ3Ljk0NyAwIDAgMC0uMDI2LS4xMmMtLjA3OS40NTUtLjA2NS44NzktLjA4NCAxLjI5OC0uMDIzLjUyOC0uMDA4IDEuMDU3LS4wMDcgMS41ODQgMCAuMjcuMDg2LjM4OC4zMzUuNDgzLjM1OS4xMzUuNzExLjI5NSAxLjExNC4yNjIuMTQxLS4wMTIuMjc2LjA2Mi40MDIuMTI5LjAzMi4wMTcuMDczLjAzMy4wNjkuMDczLS4wMDQuMDQzLS4wNDkuMDQ3LS4wODQuMDQ1LS42NTctLjAxOS0xLjMxNy4wNjUtMS45NzItLjAyOC0uMzIzLS4wNDYtLjUzMy0uMjM2LS42MzEtLjU1Mi0uMDk0LS4zMDMtLjExNC0uNjE3LS4xMzctLjkzLS4wNDYtLjYyNi0uMDc4LTEuMjUzLS4xMTYtMS44OGEuMjIyLjIyMiAwIDAgMC0uMDYxLS4xNzEuMjgyLjI4MiAwIDAgMC0uMDMxLjE5M2MtLjAwMi45NTYtLjAwMiAxLjkxMS0uMDAxIDIuODY2IDAgLjM4OC4xMjMuNTc1LjQ5NC43MDguNDgxLjE3Mi45NzYuMjk4IDEuNDcuNDIzLjExLjAyOC4yMjUuMDQ3LjI0Mi4xOTJoLTEuODUyYy0uMDUxLS4wMS0uMTAzLS4wMjItLjE1NS0uMDMtLjcwMS0uMS0xLjAwMS0uMzcyLTEuMTQzLTEuMDQybC0uMDY3LS4zMzEtLjIyNi0xLjEwM2MtLjA2OS4xMi0uMTE4LjI1LS4xNDQuMzg2LS4wODMuMzk5LS4xNTEuODAyLS4yNDMgMS4yLS4xMTMuNDkzLS40NDQuNzYzLS45MzIuODU3bC0uMzMuMDYzSDguNTU4Yy4wNTctLjE3MS4yMTYtLjE4NS4zNTUtLjIyMS40NzYtLjEyNy45Ni0uMjIzIDEuNDE3LS40MDlhLjYwMy42MDMgMCAwIDAgLjM5Ny0uNTIxYy4wNTgtLjQzNS4wMDItLjg2NS0uMDEzLTEuMjk2YTEuNTI4IDEuNTI4IDAgMCAwLS4wNzgtLjMxNS40MDUuNDA1IDAgMCAwLS4wNzEuMjA3Yy0uMDI2LjI5Ni0uMDQ5LjU5MS0uMDc1Ljg4Ni0uMDM4LjQzMi0uMjczLjcxNi0uNjc5LjgxYTEuNzAyIDEuNzAyIDAgMCAxLS4zNy4wNDVjLS41NTcuMDAzLTEuMTE1LS4wMDEtMS42NzMtLjAwNS0uMDQ4IDAtLjEwOS4wMTktLjE0OC0uMDY1LjE3OC0uMTAzLjM3Ny0uMTY4LjU4Mi0uMTg3YTUuNjcgNS42NyAwIDAgMCAuOTM5LS4xOTNjLjQyLS4xMTQuNTIyLS4yNDkuNTEyLS42ODctLjAyMy0uOTMxLS4wOTEtMS44Ni0uMDY5LTIuNzkxLjAwNC0uMTg0LjAwMS0uMzY4LjAwMS0uNTUxYTIuMzg3IDIuMzg3IDAgMCAwLS4wNS4zODUgNDAuMjk5IDQwLjI5OSAwIDAgMS0uMTg2IDIuNjIzYy0uMDUyLjUxMy0uMjk2Ljc0OC0uODA0LjgwNS0uNDQ2LjA1MS0uODg5LjAwMi0xLjMzMi0uMDItLjEwOC0uMDA2LS4yMzQuMDEyLS4zMzktLjA2NC4wNDMtLjA2Ni4xMDYtLjA3LjE2LS4wODcuMzYyLS4xMTUuNzI1LS4yMjQgMS4wODYtLjM0NC4yNDYtLjA4MS4zNS0uMjM1LjM1NS0uNDkyYTIuMjQxIDIuMjQxIDAgMCAwLS4wMDMtLjIzMiA0NS4zMTUgNDUuMzE1IDAgMCAxLS4xMDUtMi4xNDkgNS40ODcgNS40ODcgMCAwIDAtLjAzNS0uNDc4Yy0uMDI0LS4xODgtLjEzMS0uMjg3LS4yOTUtLjI1OC0uNTA1LjA5Mi0uOTktLjAwNi0xLjQ3My0uMTM5LS4wNTktLjAxNi0uMTM0LS4wMDctLjE3OC0uMDg4YS45ODYuOTg2IDAgMCAxIC4yODUtLjA5Yy4yNTUtLjA1Mi41MDctLjEyMS43NTMtLjIwOC4zMTItLjExMi41NjQtLjM0Ny42OTUtLjY1MS4wODktLjIwMy4wNTYtLjMxNy0uMTEyLS4zOTgtMS40MTgtLjY4My0yLjUxMi0xLjczLTMuMzkxLTMuMDE3YTguMTUyIDguMTUyIDAgMCAxLTEuMTIzLTIuNDQ3Yy0uMDY3LS4yNDYtLjE1Ni0uMy0uMzgzLS4yNi0uMzA2LjA1My0uNDAxLjAwNi0uNTM1LS4yNzN2LTMuNDljLjE0NC0uMzAzLjIwNS0uMzQxLjUzNC0uMzI5LjIzNS4wMS4yNDctLjAwNC4zMDktLjI0Mi4zOTYtMS41MDggMS4wODItMi44NjEgMi4xNzEtMy45ODhDNi45IDEuNDIgOC41MjMuNjMxIDEwLjM0LjIwM2MuNDU2LS4xMDguOTIyLS4xNSAxLjM4Ny0uMjAzaC44NTRabTcuOTc0IDguOTQ4YTcuMzQgNy4zNCAwIDAgMC0uMDQ4LS45MzggOC4zNTMgOC4zNTMgMCAwIDAtLjA5OS0uNjVjLS41OTgtMi45NjQtMi4zNDQtNS4wMi01LjA1MS02LjI2OC0xLjU1My0uNzE1LTMuMjEtLjgzNS00Ljg3OC0uNTExLTMuMjQ4LjYzMy01LjM5NiAyLjU4My02LjUzOSA1LjY1Mi0uNDM2IDEuMTczLS40OTUgMi40MDYtLjM3IDMuNjUuMDg3LjkzNS4zMzkgMS44NDYuNzQ1IDIuNjk0LjU4NSAxLjIxMyAxLjQ0NCAyLjIwNyAyLjQ3NyAzLjA1OC4zNDMuMjg2LjcxOS41MjggMS4xMjEuNzE5LjIzNS4xMTEuMjQ3LjEwNS4yNDUtLjE0Ni4wMDYtLjE2LjAwMy0uMzItLjAwOS0uNDgtLjEyNS0xLjAyLS4xNDItMi4wNDUtLjE2OS0zLjA2OWEuMzkyLjM5MiAwIDAgMC0uMTg0LS4zNTNjLS4zODUtLjI2OC0uNzEzLS41OTItLjkyMS0xLjAxOS0uNDc0LS45Ny0uMzcyLTIuMzYxLjgxMy0zLjIxNS4xMzYtLjA5Ny4yMTctLjE5LjE5OC0uMzczYTEuNzI0IDEuNzI0IDAgMCAxIC4wMzEtLjQ0MmMuMTc3LTEuMTg3Ljc0OC0yLjEzOCAxLjcyMi0yLjg0LjY4LS40OTIgMS40NDItLjc3MiAyLjI4Ni0uNzgyLjQ4My0uMDA3Ljk1My4xMSAxLjQxNC4yNDQgMS42MDkuNDY3IDIuODQ2IDIuMDcgMi44NDUgMy42OTdhLjY0LjY0IDAgMCAwIC4yNjguNTY1Yy40NjMuMzcxLjgyMS44My45NDMgMS40MjYuMjIgMS4wNzctLjA4MyAxLjk4Mi0uOTc5IDIuNjM0LS4yNjYuMTk0LS4zNDcuNDA2LS4zMzMuNjk4LjAwMi4wNDcgMCAuMDk1LS4wMDIuMTQybC0uMDYyIDEuNDM5Yy0uMDI1LjU4Ni0uMTM4IDEuMTY1LS4xMTcgMS43NTQuMDA4LjIyMy4wMDYuMjI2LjIwMS4xMjhhNy40NiA3LjQ2IDAgMCAwIDIuMzkzLTEuOTAzYzEuMzItMS41NzcgMi4wNzQtMy4zNzIgMi4wNTktNS41MTFaTTkuMTE3IDEyLjEwMmMxLjQ4OS4wMjEgMi40NDMtMS41NzggMS43MTYtMi44NzlhMS45MzcgMS45MzcgMCAwIDAtMS42OTktLjk5MWMtMS4wOTQtLjAwNC0xLjk1NC44MjItMS45NTggMS44ODEtLjAwNSAxLjE0OC44MTMgMS45ODUgMS45NDEgMS45ODlabTUuNzk0IDBjMS4xMDEuMDAyIDEuOTM1LS44MjMgMS45MzUtMS45MTcgMC0xLjA5MS0uODQ2LTEuOTQ5LTEuOTItMS45NDctMS4wNjQuMDAzLTEuOTQuODY2LTEuOTQzIDEuOTE1LS4wMDMgMS4xMDUuODMxIDEuOTQ4IDEuOTI4IDEuOTQ5Wm0tMS40NzIgMS45MzdjLS4yMDguMTI4LS40MDcuMjc3LS42My4zODQtLjUzNi4yNTctMS4wNjMuMjU3LTEuNTc5LS4wNDgtLjE1OC0uMDk0LS4zMDgtLjIwMS0uNDY0LS4yOTgtLjA0Ny0uMDI4LS4wOTItLjEwMy0uMTUtLjA2Mi0uMDQ0LjAzLS4wMS4xLS4wMDEuMTUxLjAzNy4xNzkuMDY0LjM2Mi4wODIuNTQ0LjAyNy41NjUuMjkzLjk5Mi43NDIgMS4zMWEuOTg0Ljk4NCAwIDAgMCAuNzkxLjE4NmMuNTY1LS4xMTkgMS4wMjUtLjYxNCAxLjEyNC0xLjIxOC4wNDMtLjI2Ni4wMDUtLjU0NC4xMDktLjgwM2EuMTMzLjEzMyAwIDAgMC0uMDI0LS4xNDZabS04Ljc4LTQuOTJjLS4wMTItMS4xMDIuMTQzLTIuMDU1LjU0LTIuOTYxLjYzMy0xLjQ0MyAxLjY0Mi0yLjU1MyAyLjk4LTMuMzc0YS4zNzguMzc4IDAgMCAxIC40NTkuMDY3Yy4wNi4wNi4wMzYuMTE4LjAxLjE3OGExLjA5IDEuMDkgMCAwIDEtLjQ4LjUxYy0xLjA3OS42MzktMS44MjkgMS41NzEtMi4zNTcgMi42ODhhNi4zMjUgNi4zMjUgMCAwIDAtLjYxOCAyLjk4NmMuMDU1IDEuMzA5LjQzOSAyLjUxNiAxLjIxMyAzLjU4OC4wODguMTA0LjE0OC4yMy4xNzMuMzY1LjAxLjA4LjA1OS4xNjgtLjAzMS4yMjhhLjMxMi4zMTIgMCAwIDEtLjI4OC4wNDEuNTAyLjUwMiAwIDAgMS0uMjM0LS4xODVjLS43Mi0uOTc5LTEuMTkzLTIuMDU2LTEuMzMxLTMuMjczLS4wMzYtLjMyNi0uMDA0LS42NTMtLjAzNi0uODU4Wk04Ljk0IDIuMzRhLjM3My4zNzMgMCAwIDEgLjM3OC0uMzgyYy4yMTEuMDAxLjQwOS4yMjYuNDE2LjQ3My4wMDQuMTM4LS4zMDkuMzktLjQ3Ni4zODYtLjE4OS0uMDA1LS4zMTgtLjItLjMxOC0uNDc3Wm0tLjQ2NSA3LjQ4YS42MDkuNjA5IDAgMCAxIC41ODYtLjYzMWMuMzgtLjAwMy42NzEuMjcxLjY3NS42MzMuMDA0LjM1Ni0uMjcuNjIyLS42MzkuNjIxLS4zOC0uMDAyLS42MjEtLjI0MS0uNjIyLS42MjNabTYuNDk2LjYyM2MtLjM4MS0uMDAyLS42MjUtLjI1NS0uNjIxLS42NDZhLjYzNS42MzUgMCAwIDEgLjU5Ni0uNjEzLjY1Ni42NTYgMCAwIDEgLjY2OS42NDNjLjAwMS4zNTQtLjI3NS42MTgtLjY0NC42MTZaIi8+PC9zdmc+;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-299" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;FlyNest DEV&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="263" x="2001" y="2072" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-300" parent="yoAcVIqQ0wjIi8k9OaFS-299" style="aspect=fixed;sketch=0;html=1;dashed=0;fillColor=#326CE5;strokeColor=#ffffff;points=[];shape=mxgraph.kubernetes.icon;prIcon=pod;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-301" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;DEV Prometheus&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="263" x="2001" y="2297" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-302" parent="yoAcVIqQ0wjIi8k9OaFS-301" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjQ0U0NjJGIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+UHJvbWV0aGV1czwvdGl0bGU+PHBhdGggZD0iTTEyIDBDNS4zNzMgMCAwIDUuMzcyIDAgMTJjMCA2LjYyNyA1LjM3MyAxMiAxMiAxMnMxMi01LjM3MyAxMi0xMmMwLTYuNjI4LTUuMzczLTEyLTEyLTEyem0wIDIyLjQ2Yy0xLjg4NSAwLTMuNDE0LTEuMjYtMy40MTQtMi44MTRoNi44MjhjMCAxLjU1My0xLjUyOCAyLjgxMy0zLjQxNCAyLjgxM3ptNS42NC0zLjc0NUg2LjM2di0yLjA0NmgxMS4yOHYyLjA0NnptLS4wNC0zLjA5OEg2LjM5MWMtLjAzNy0uMDQzLS4wNzUtLjA4Ni0uMTExLS4xMy0xLjE1NS0xLjQwMS0xLjQyNy0yLjEzMy0xLjY5LTIuODc5LS4wMDUtLjAyNSAxLjQuMjg3IDIuMzk1LjUxMSAwIDAgLjUxMy4xMTkgMS4yNjIuMjU1LS43Mi0uODQzLTEuMTQ3LTEuOTE1LTEuMTQ3LTMuMDEgMC0yLjQwNiAxLjg0NS00LjUwOCAxLjE4LTYuMjA3LjY0OC4wNTMgMS4zNCAxLjM2NyAxLjM4NyAzLjQyMi42ODktLjk1MS45NzctMi42OS45NzctMy43NTUgMC0xLjEwMy43MjctMi4zODUgMS40NTQtMi40MjktLjY0OCAxLjA2OS4xNjggMS45ODQuODk0IDQuMjU2LjI3Mi44NTQuMjM3IDIuMjkuNDQ3IDMuMjAxLjA3LTEuODkyLjM5NS00LjY1MiAxLjU5NS01LjYwNS0uNTI5IDEuMi4wNzkgMi43MDIuNDk0IDMuNDI0LjY3MSAxLjE2NCAxLjA3OCAyLjA0NyAxLjA3OCAzLjcxNmE0LjY0MiA0LjY0MiAwIDAxLTEuMTEgMi45OTZjLjc5Mi0uMTQ5IDEuMzQtLjI4MyAxLjM0LS4yODNsMi41NzMtLjUwMnMtLjM3NCAxLjUzOC0xLjgxIDMuMDE5eiIvPjwvc3ZnPg==;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-303" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Amazon ECR&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="1597" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-304" parent="yoAcVIqQ0wjIi8k9OaFS-303" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#ED7100;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecr;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-305" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;IAM roles&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="1765" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-306" parent="yoAcVIqQ0wjIi8k9OaFS-305" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-307" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Systems Manager&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="1939" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-308" parent="yoAcVIqQ0wjIi8k9OaFS-307" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.systems_manager;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-309" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Amazon SNS&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="2162" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-310" parent="yoAcVIqQ0wjIi8k9OaFS-309" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sns;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-311" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;CloudWatch&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="2301" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-312" parent="yoAcVIqQ0wjIi8k9OaFS-311" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-313" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Amazon S3&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="2461" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-314" parent="yoAcVIqQ0wjIi8k9OaFS-313" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-315" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;EBS snapshots&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="227" x="3508" y="2559" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-316" parent="yoAcVIqQ0wjIi8k9OaFS-315" style="sketch=0;outlineConnect=0;fontColor=#232F3E;fillColor=#7AA116;strokeColor=#ffffff;dashed=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.elastic_block_store;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-317" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Operator inbox&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="245" x="3828" y="2162" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-318" parent="yoAcVIqQ0wjIi8k9OaFS-317" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjQkUzNTJDIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+R21haWw8L3RpdGxlPjxwYXRoIGQ9Ik0yNCA1LjQ1N3YxMy45MDljMCAuOTA0LS43MzIgMS42MzYtMS42MzYgMS42MzZoLTMuODE5VjExLjczTDEyIDE2LjY0bC02LjU0NS00LjkxdjkuMjczSDEuNjM2QTEuNjM2IDEuNjM2IDAgMCAxIDAgMTkuMzY2VjUuNDU3YzAtMi4wMjMgMi4zMDktMy4xNzggMy45MjctMS45NjRMNS40NTUgNC42NCAxMiA5LjU0OGw2LjU0NS00LjkxIDEuNTI4LTEuMTQ1QzIxLjY5IDIuMjggMjQgMy40MzQgMjQgNS40NTd6Ii8+PC9zdmc+;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-319" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Raw volume&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="257" x="3818" y="2312" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-320" parent="yoAcVIqQ0wjIi8k9OaFS-319" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjRDk0QTMyIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+RGF0YWJyaWNrczwvdGl0bGU+PHBhdGggZD0iTS45NSAxNC4xODRMMTIgMjAuNDAzbDkuOTE5LTUuNTV2Mi4yMUwxMiAyMi42NjJsLTEwLjQ4NC01Ljk2LS41NjUuMzA4di43N0wxMiAyNGwxMS4wNS02LjIxOHYtNC4zMTdsLS41MTUtLjMwOUwxMiAxOS4xMThsLTkuODY3LTUuNjUzdi0yLjIxTDEyIDE2LjgwNWwxMS4wNS02LjIxOFY2LjMybC0uNTE1LS4zMDhMMTIgMTEuOTc0IDIuNjQ3IDYuNjgxIDEyIDEuMzg4bDcuNzYgNC4zNjguNjY4LS40MTF2LS41NjZMMTIgMCAuOTUgNi4yN3YuNzJMMTIgMTMuMjA3bDkuOTE5LTUuNTV2Mi4yNkwxMiAxNS41MiAxLjUxNiA5LjU2bC0uNTY1LjMwOFoiLz48L3N2Zz4=;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-321" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Daily job&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="257" x="3818" y="2430" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-322" parent="yoAcVIqQ0wjIi8k9OaFS-321" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjRDk0QTMyIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+RGF0YWJyaWNrczwvdGl0bGU+PHBhdGggZD0iTS45NSAxNC4xODRMMTIgMjAuNDAzbDkuOTE5LTUuNTV2Mi4yMUwxMiAyMi42NjJsLTEwLjQ4NC01Ljk2LS41NjUuMzA4di43N0wxMiAyNGwxMS4wNS02LjIxOHYtNC4zMTdsLS41MTUtLjMwOUwxMiAxOS4xMThsLTkuODY3LTUuNjUzdi0yLjIxTDEyIDE2LjgwNWwxMS4wNS02LjIxOFY2LjMybC0uNTE1LS4zMDhMMTIgMTEuOTc0IDIuNjQ3IDYuNjgxIDEyIDEuMzg4bDcuNzYgNC4zNjguNjY4LS40MTF2LS41NjZMMTIgMCAuOTUgNi4yN3YuNzJMMTIgMTMuMjA3bDkuOTE5LTUuNTV2Mi4yNkwxMiAxNS41MiAxLjUxNiA5LjU2bC0uNTY1LjMwOFoiLz48L3N2Zz4=;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-323" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=14;html=1;align=left;verticalAlign=middle;spacingLeft=68;spacingRight=5;fontColor=#213947;fillColor=#FFFFFF;strokeColor=#B5C4CB;strokeWidth=1.4;" value="&lt;b style=&quot;font-size:20px&quot;&gt;Business report&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="257" x="3818" y="2549" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-324" parent="yoAcVIqQ0wjIi8k9OaFS-323" style="shape=image;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyBmaWxsPSIjRDk0QTMyIiByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+RGF0YWJyaWNrczwvdGl0bGU+PHBhdGggZD0iTS45NSAxNC4xODRMMTIgMjAuNDAzbDkuOTE5LTUuNTV2Mi4yMUwxMiAyMi42NjJsLTEwLjQ4NC01Ljk2LS41NjUuMzA4di43N0wxMiAyNGwxMS4wNS02LjIxOHYtNC4zMTdsLS41MTUtLjMwOUwxMiAxOS4xMThsLTkuODY3LTUuNjUzdi0yLjIxTDEyIDE2LjgwNWwxMS4wNS02LjIxOFY2LjMybC0uNTE1LS4zMDhMMTIgMTEuOTc0IDIuNjQ3IDYuNjgxIDEyIDEuMzg4bDcuNzYgNC4zNjguNjY4LS40MTF2LS41NjZMMTIgMCAuOTUgNi4yN3YuNzJMMTIgMTMuMjA3bDkuOTE5LTUuNTV2Mi4yNkwxMiAxNS41MiAxLjUxNiA5LjU2bC0uNTY1LjMwOFoiLz48L3N2Zz4=;connectable=0;movable=0;" value="" vertex="1">
+          <mxGeometry height="58" width="58" x="6" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-325" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-269" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;" target="yoAcVIqQ0wjIi8k9OaFS-272" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-326" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-272" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;" target="yoAcVIqQ0wjIi8k9OaFS-273" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-327" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-273" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.47;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-274" value="/api/v1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-328" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-277" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-276" value="hold seats">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2871" y="1902" />
+              <mxPoint x="3020" y="1902" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-329" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-277" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;" target="yoAcVIqQ0wjIi8k9OaFS-278" value="pay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-330" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-276" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;" target="yoAcVIqQ0wjIi8k9OaFS-280" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-331" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-278" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;" target="yoAcVIqQ0wjIi8k9OaFS-281" value="Write">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3170" y="1990" />
+              <mxPoint x="3170" y="1990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-332" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-277" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-282" value="event">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-333" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-282" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-279" value="consume">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3020" y="2212" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-334" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-279" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#1A73E8;fontColor=#1A73E8;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;" target="yoAcVIqQ0wjIi8k9OaFS-283" value="e-ticket">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-335" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-270" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#188038;fontColor=#188038;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.03;entryY=0;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-274" value="deploy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2808" y="1729" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-336" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-271" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#8E24AA;fontColor=#8E24AA;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.81;entryY=0;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-274" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-337" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-284" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#E37400;fontColor=#E37400;fontSize=10;fontStyle=1;labelBackgroundColor=#ffffff;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.07;entryY=1;entryDx=0;entryDy=0;" target="yoAcVIqQ0wjIi8k9OaFS-274" value="Scrape">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2600" y="2227" />
+              <mxPoint x="2819" y="2227" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-338" edge="1" parent="1" style="rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=5;strokeColor=#185D99;fontColor=#185D99;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-269" value="HTTPS">
+          <mxGeometry relative="1" x="0.3705" y="164" as="geometry">
+            <mxPoint y="-1" as="offset" />
+            <mxPoint x="2630" y="1398.2" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-339" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-289" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#146843;fontColor=#146843;fontSize=20;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-287" value="Push code">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="3117" y="1318" />
+              <mxPoint x="1733.5" y="1318" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-340" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-293" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0.85;exitY=0;exitPerimeter=0;entryX=0.85;entryY=1;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-287" value="2  Set DEV digest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="69.65" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-341" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-287" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.25;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-293" value="Fetch code">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-48" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-342" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-293" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=22;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;spacing=2;spacingLeft=999;" target="yoAcVIqQ0wjIi8k9OaFS-303" value="1  Build + push">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="326.75" y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="1910" y="1735" />
+              <mxPoint x="1910" y="1467" />
+              <mxPoint x="3621.5" y="1467" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-343" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-287" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-297" value="2  Sync DEV">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="58" y="294.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="1489" y="1405" />
+              <mxPoint x="1489" y="2110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-344" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-297" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-299" value="Deploy">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-345" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-287" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=20;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-270" value="4  Sync PROD">
+          <mxGeometry relative="1" x="-0.0762" as="geometry">
+            <mxPoint x="-126" y="-90.5" as="offset" />
+            <Array as="points">
+              <mxPoint x="2354" y="1405" />
+              <mxPoint x="2470" y="1405" />
+              <mxPoint x="2720" y="1400" />
+              <mxPoint x="2720" y="1480" />
+              <mxPoint x="2720" y="1503" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-346" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-303" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.08;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-268" value="pull image">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-5" y="15.4" as="offset" />
+            <Array as="points">
+              <mxPoint x="3477" y="1635" />
+              <mxPoint x="3477" y="1742.2" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-347" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-305" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#4F6477;fontColor=#4F6477;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-303" value="ECR push role">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="68" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-348" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-307" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#4F6477;fontColor=#4F6477;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0;exitY=0.25;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-271" value="Parameter Store">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-115" y="6" as="offset" />
+            <Array as="points">
+              <mxPoint x="3485" y="1958" />
+              <mxPoint x="3485" y="1654" />
+              <mxPoint x="3040" y="1654" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-349" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-284" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-309" value="Service alerts">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="2663" y="2309" />
+              <mxPoint x="2663" y="2273" />
+              <mxPoint x="3451" y="2273" />
+              <mxPoint x="3451" y="2200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-350" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-285" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-311" value="Ship logs">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="3426" y="2467" />
+              <mxPoint x="3426" y="2339" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-351" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-311" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-309" value="EC2 alarms">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="57" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-352" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-309" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-317" value="Email">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-353" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-301" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-299" value="Scrape">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="38" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-354" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-295" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-301" value="DEV metrics">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="1948" y="1735" />
+              <mxPoint x="1948" y="2335" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-355" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-295" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#994B16;fontColor=#994B16;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=1;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-284" value="SSM tunnel">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="125" as="offset" />
+            <Array as="points">
+              <mxPoint x="2326" y="1735" />
+              <mxPoint x="2326" y="2309" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-356" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-286" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#784493;fontColor=#784493;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-313" value="Archive">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="3359" y="2361" />
+              <mxPoint x="3359" y="2499" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-357" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-286" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#784493;fontColor=#784493;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-319" value="Upload raw file">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="3160" y="2286" />
+              <mxPoint x="3777" y="2286" />
+              <mxPoint x="3777" y="2350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-358" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-319" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#784493;fontColor=#784493;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-321" value="Ingest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="45" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-359" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-321" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#784493;fontColor=#784493;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-323" value="Publish">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="45" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-360" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-268" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#784493;fontColor=#784493;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=0;exitX=1;exitY=0.975;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-315" value="Snapshot">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="3463" y="2583.5" />
+              <mxPoint x="3463" y="2597" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-361" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-289" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#4F6477;fontColor=#4F6477;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=1;exitX=1;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-307" value="Admin session">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-13" as="offset" />
+            <Array as="points">
+              <mxPoint x="3750" y="1405" />
+              <mxPoint x="3750" y="1977" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-362" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-307" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;strokeColor=#4F6477;fontColor=#4F6477;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0;exitY=0.82;exitPerimeter=0;entryX=1;entryY=0.35;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-268" value="Private access">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-5" y="17" as="offset" />
+            <Array as="points">
+              <mxPoint x="3464" y="2001.3200000000002" />
+              <mxPoint x="3464" y="1996" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-363" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-303" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0.83;exitY=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-299" value="2  DEV pulls digest">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="525.3" y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="3696.41" y="1496" />
+              <mxPoint x="2290" y="1496" />
+              <mxPoint x="2290" y="2110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-364" parent="1" style="rounded=1;absoluteArcSize=1;arcSize=10;html=1;fillColor=#FFF6DB;strokeColor=#AA791D;fontColor=#674511;" value="&lt;b style=&quot;font-size:19px&quot;&gt;3  Approve in Jenkins&lt;/b&gt;" vertex="1">
+          <mxGeometry height="57" width="306" x="1521" y="1813" as="geometry" />
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-365" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-299" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-364" value="3  DEV passed">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="159.5" y="-14" as="offset" />
+            <Array as="points">
+              <mxPoint x="2132.5" y="2020" />
+              <mxPoint x="1897" y="2020" />
+              <mxPoint x="1897" y="1841.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-366" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-364" style="noEdgeStyle=1;rounded=1;endArrow=block;endFill=1;endSize=8;strokeWidth=2.4;strokeColor=#146843;fontColor=#146843;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitPerimeter=0;entryX=0.1;entryY=1;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-287" value="4  Set PROD digest">
+          <mxGeometry relative="1" x="0.6403" y="-8" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1456" y="1841.5" />
+              <mxPoint x="1456" y="1482" />
+              <mxPoint x="1649.1" y="1482" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="yoAcVIqQ0wjIi8k9OaFS-367" edge="1" parent="1" source="yoAcVIqQ0wjIi8k9OaFS-305" style="noEdgeStyle=1;endArrow=block;endFill=1;endSize=7;strokeWidth=2;dashed=1;strokeColor=#4F6477;fontColor=#4F6477;fontSize=16;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.14468085106382977;entryPerimeter=0;" target="yoAcVIqQ0wjIi8k9OaFS-268" value="server role">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
