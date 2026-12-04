@@ -52,6 +52,9 @@ New application features, real payments, real airline data, mobile apps and emai
 ### 2.4 Work breakdown
 The work is broken down in the Work Breakdown Structure (8 work areas, 61 work packages) and tracked in Redmine as one Epic per week, with Stories and Tasks.
 
+### 2.5 Architecture and tool choices
+The architecture, and every tool choice with the alternatives considered, are described in the Technical Specification v1 and the architecture diagram; each significant choice also has a decision record.
+
 ## 3. Project organization
 
 | Role | Person | Responsibilities |
@@ -116,6 +119,7 @@ Running all the time would cost about US$35–40 per month.
 
 | Area | Standard |
 | --- | --- |
+| Repository | One private GitHub repository (monorepo) for application, infrastructure, deployment and documents |
 | Source control | `main` always deployable; one short branch per task; changes merged by pull request; no force-push |
 | Traceability | Every commit references its Redmine ticket |
 | Releases | Images tagged with the commit and deployed by digest; semantic versions |
