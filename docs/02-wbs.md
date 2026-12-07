@@ -27,7 +27,7 @@ FlyNest platform (137.5 h)
 ├── W2 Put FlyNest live in DEV and PROD from code ............... 40.5 h
 ├── W3 Release safely and see the health of every service ....... 30 h
 ├── W4 Protect the data, secure the platform and document it .... 34 h
-└── W5 Freeze, hand over and clean up ........................... 9 h
+└── W5 Hand over and clean up ................................... 9 h
 ```
 
 ## 3. Work packages and tasks
@@ -173,7 +173,7 @@ FlyNest platform (137.5 h)
 | T4.4.6 | Make the presentation slides (8 at most) | #660071 | 2.5 h | 23 Dec |
 | T4.4.7 | Tag v1.0.0 and submit the release declaration and slides on Redmine | #660072 | 1.5 h | 24 Dec |
 
-### W5 · Freeze, hand over and clean up (9 h)
+### W5 · Hand over and clean up (9 h)
 
 **Milestone:** Final presentation — Mon 28 or Tue 29 Dec (live demo, live destroy, clean-up proof and reflection the same day)
 
