@@ -1,0 +1,29 @@
+# Architecture Decision Records (ADRs)
+
+> One file per decision: `NNNN-short-title.md`, written from `template.md`.
+> **Proposed** = written, not yet proven. **Accepted** = has at least one evidence link from the real system.
+> All records must be complete by **Checkpoint 4 (Thu 2026-12-24)**, ticket T4.4.3.
+> Planned list below. Check it matches the numbering in the Plan document before writing the files.
+
+| ADR | Decision | Written in ticket | Status |
+|---|---|---|---|
+| [0001](0001-own-application.md) | Build our own application (FlyNest, Flight Booking) | T1.1.1 | Proposed |
+| [0002](0002-k3s.md) | k3s as the Kubernetes distribution (DEV and PROD) | T1.4.1 | Proposed |
+| [0003](0003-terraform-remote-state.md) | Terraform with S3 remote state and native locking | T1.4.1 → T2.1.1 | Proposed |
+| 0004 | Network without NAT gateway or Elastic IP | T2.1.1 | Planned |
+| [0005](0005-vagrant-dev.md) | DEV as Vagrant multi-machine (dev 4 GB, ops 4 GB) | T1.4.1 → T2.2.2 | Proposed |
+| [0006](0006-gitops-argocd.md) | GitOps with Argo CD Core (app-of-apps) and Kustomize | T1.4.1 → T2.3.3 | Proposed |
+| 0007 | Session Manager instead of SSH | T2.1.3 | Planned |
+| [0008](0008-secrets-and-teardown.md) | Where we keep secrets, and how one command deletes everything | T1.4.1 → T2.3.3 | Proposed |
+| [0009](0009-rabbitmq.md) | RabbitMQ for booking events and email | T1.4.1 | Proposed |
+| [0010](0010-one-postgresql.md) | One PostgreSQL instance, one database per service | T1.4.1 | Proposed |
+| 0011 | Images tagged by commit, promoted by digest | T2.3.2 | Planned |
+| 0012 | Trivy gate rules and exceptions | T3.1.1 | Planned |
+| 0013 | Image signing with Cosign | T3.1.1 | Planned |
+| 0014 | Canary releases with Argo Rollouts | T3.1.4 | Planned |
+| [0015](0015-monitoring.md) | How we monitor DEV and PROD (each cluster monitors itself; one Grafana on ops; CloudWatch from outside) | T1.4.1 → T3.2.1 | Proposed |
+| 0016 | Daily export by `updated_at` to S3, then Databricks | T3.3.1 | Planned |
+| 0017 | Backup strategy (pg_dump every 4 h + EBS snapshots) | T4.1.1 | Planned |
+| 0018 | Databricks medallion pipeline with Asset Bundles | T4.3.3 | Planned |
+| [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Proposed |
+| 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |

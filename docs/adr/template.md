@@ -1,8 +1,8 @@
-# DR-NNN: <Decision title, for example "Use k3s as the Kubernetes distribution">
+# ADR-NNNN: <Decision title, for example "Use k3s as the Kubernetes distribution">
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed / Accepted / Superseded by DR-NNN | YYYY-MM-DD | [T<ref> #<id>](https://redmine.bjitgroup.com/issues/<id>) |
+| Proposed / Accepted / Superseded by ADR-NNNN | YYYY-MM-DD | [T<ref> #<id>](https://redmine.bjitgroup.com/issues/<id>) |
 
 ## Context
 - What problem needs a decision?

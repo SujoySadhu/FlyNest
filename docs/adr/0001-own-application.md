@@ -1,4 +1,4 @@
-# DR-001: Build our own application (FlyNest, Flight Booking)
+# ADR-0001: Build our own application (FlyNest, Flight Booking)
 
 | Status | Date | Ticket |
 |---|---|---|

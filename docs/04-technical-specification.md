@@ -1,8 +1,11 @@
-# FlyNest — Technical Specification v1
+# FlyNest — Technical Specification
 
-| Version | Date | Author | Status |
+## Document control
+
+| Version | Date | Author | Change |
 | --- | --- | --- | --- |
-| 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | Design, for approval at Checkpoint 1 |
+| 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | First issue, for approval at Checkpoint 1 |
+| 1.1 | 7 Dec 2026 | Sujoy (trainee 30259) | Promotion of one build from DEV to PROD; rollback that keeps booking and seat data |
 
 ## 1. Introduction
 
@@ -86,6 +89,25 @@ Every service exposes health, readiness, metrics and version endpoints, writes J
 
 Our own services use Kustomize (one base, DEV and PROD overlays). Third-party tools are installed from their official Helm charts.
 
+### 7.1 One build, promoted from DEV to PROD
+
+- Each image is built once, tagged with its Git commit and identified by its digest (`sha256:…`). A digest can never point to different content.
+- The DEV overlay records the digest. After approval, Jenkins writes the **same digest** into the PROD overlay; PROD never gets a rebuilt image.
+- The image signature is checked before PROD. An unsigned image, or one with a different digest, is refused.
+- DEV and PROD differ only in their overlays (replicas, memory, host names) and in their own secrets in Parameter Store. The image is identical.
+- Proof: the running image digest is the same in DEV and PROD.
+
+### 7.2 Rollback without losing bookings or seats
+
+- **The services keep nothing in memory.** Bookings, payments and seat holds live in PostgreSQL on a persistent volume. Replacing or rolling back a service's pods does not touch the data.
+- **Canary:** the new version first gets a small share of the traffic while Prometheus checks its error rate. If the check fails, Argo Rollouts scales the new version to zero and the old version keeps serving. Customers see no downtime.
+- **Seat holds:** each hold is a row in the database with an expiry time (15 minutes). Holds survive a rollback, and expired holds are released by the booking service's expiry job, whichever version runs.
+- **No double bookings or charges:** bookings, payments and refunds use idempotency keys, and every state change is a conditional update. A request retried during a rollback gives the same result, not a second booking.
+- **Messages:** RabbitMQ queues are durable, and failed messages go to a dead-letter queue, so no confirmation email is lost while a service restarts.
+- **Redis** only caches search results. Losing it slows search, but nothing is lost.
+- **Database changes:** every migration is backward compatible (add first, remove only in a later release), so the old and new versions can both run on the same schema. The database schema is never rolled back automatically.
+- **Manual rollback:** reverting the PROD overlay commit in Git makes Argo CD deploy the previous digest.
+
 ## 8. Monitoring and alerting
 
 - Each cluster runs Prometheus, Alertmanager, node-exporter and kube-state-metrics. PROD keeps seven days of metrics.
@@ -117,28 +139,28 @@ Our own services use Kustomize (one base, DEV and PROD overlays). Third-party to
 
 | Area | Tool | Alternatives considered | Why chosen | Decision record |
 | --- | --- | --- | --- | --- |
-| Kubernetes | k3s | kubeadm, EKS, MicroK8s, kind | Certified Kubernetes that fits one 4 GiB server; EKS not allowed | DR-002 |
-| Infrastructure as code | Terraform (S3 state, native locking) | CloudFormation, AWS CLI scripts | Plan before apply; tags set once; only allowed services | DR-003 |
-| Laptop machines | Vagrant + VirtualBox | Hand-made VMs, kind or k3d on the host | Machines defined as code and rebuilt with one command | DR-005 |
-| Deployment | Argo CD Core (GitOps) | Jenkins push with kubectl, Flux CD, full Argo CD | Git is the source of truth; no cluster credentials in CI; light and nothing exposed | DR-006 |
-| Manifests | Kustomize (own services), Helm (third-party tools) | Helm for everything | Plain YAML for small DEV/PROD differences; official charts for vendor tools | DR-006 |
-| CI | Jenkins on the laptop | Jenkins on the server, GitHub Actions | No load on PROD; taught in the training | DR-019 |
-| Release strategy | Argo Rollouts canary | Rolling update, blue-green | Automatic rollback without downtime on one server | DR-014 (planned) |
-| Messaging | RabbitMQ | Redis Streams, direct HTTP, Kafka | Reliable background delivery at low memory cost | DR-009 |
-| Database | PostgreSQL, one database per service | One instance per service, Amazon RDS | Data ownership at low cost; RDS not allowed | DR-010 |
-| Secrets | Parameter Store + External Secrets Operator | Secrets Manager, Sealed Secrets, SOPS | Allowed and free; no secret ever in Git | DR-008 |
-| Admin access | Session Manager | SSH with a bastion or open port 22 | No open admin port; required by the client | DR-007 (planned) |
-| Monitoring | Prometheus, Alertmanager, Grafana | CloudWatch only, hosted monitoring | Full detail at no cost; no open port | DR-015 |
+| Kubernetes | k3s | kubeadm, EKS, MicroK8s, kind | Certified Kubernetes that fits one 4 GiB server; EKS not allowed | ADR-0002 |
+| Infrastructure as code | Terraform (S3 state, native locking) | CloudFormation, AWS CLI scripts | Plan before apply; tags set once; only allowed services | ADR-0003 |
+| Laptop machines | Vagrant + VirtualBox | Hand-made VMs, kind or k3d on the host | Machines defined as code and rebuilt with one command | ADR-0005 |
+| Deployment | Argo CD Core (GitOps) | Jenkins push with kubectl, Flux CD, full Argo CD | Git is the source of truth; no cluster credentials in CI; light and nothing exposed | ADR-0006 |
+| Manifests | Kustomize (own services), Helm (third-party tools) | Helm for everything | Plain YAML for small DEV/PROD differences; official charts for vendor tools | ADR-0006 |
+| CI | Jenkins on the laptop | Jenkins on the server, GitHub Actions | No load on PROD; taught in the training | ADR-0019 |
+| Release strategy | Argo Rollouts canary | Rolling update, blue-green | Automatic rollback without downtime on one server | ADR-0014 (planned) |
+| Messaging | RabbitMQ | Redis Streams, direct HTTP, Kafka | Reliable background delivery at low memory cost | ADR-0009 |
+| Database | PostgreSQL, one database per service | One instance per service, Amazon RDS | Data ownership at low cost; RDS not allowed | ADR-0010 |
+| Secrets | Parameter Store + External Secrets Operator | Secrets Manager, Sealed Secrets, SOPS | Allowed and free; no secret ever in Git | ADR-0008 |
+| Admin access | Session Manager | SSH with a bastion or open port 22 | No open admin port; required by the client | ADR-0007 (planned) |
+| Monitoring | Prometheus, Alertmanager, Grafana | CloudWatch only, hosted monitoring | Full detail at no cost; no open port | ADR-0015 |
 | Logs | Fluent Bit → CloudWatch Logs | Loki, Elasticsearch | No storage load on the server; seven-day retention built in | — |
 | Ingress and TLS | Traefik (built into k3s), cert-manager with a self-signed authority | ingress-nginx, Let's Encrypt | No extra component; no public domain available | — |
-| Image scanning | Trivy | Grype, Snyk | Free; scans images, dependencies and configuration in one tool | DR-012 (planned) |
+| Image scanning | Trivy | Grype, Snyk | Free; scans images, dependencies and configuration in one tool | ADR-0012 (planned) |
 | Secret scanning | Gitleaks | TruffleHog | Fast, simple to run in the pipeline and before commits | — |
 | Software bill of materials | Syft | CycloneDX tools | Standard formats; pairs with image scanning | — |
-| Image signing | Cosign | Notary v2 | Simple key-based signing checked before PROD | DR-013 (planned) |
+| Image signing | Cosign | Notary v2 | Simple key-based signing checked before PROD | ADR-0013 (planned) |
 | Autoscaling | HPA + KEDA (queue length) | HPA only | Scales the email worker on queue length, not just CPU | — |
 | Load testing | k6 | JMeter, Locust | Scripted tests, small footprint | — |
 | Test email inbox | Mailpit | MailHog, real email service | Maintained, self-hosted, no outside service | — |
-| Data platform | Databricks Free Edition with Asset Bundles | Report job on the server, notebooks made by hand | Required by the client; jobs and dashboard as code; no load on the server | DR-018 (planned) |
+| Data platform | Databricks Free Edition with Asset Bundles | Report job on the server, notebooks made by hand | Required by the client; jobs and dashboard as code; no load on the server | ADR-0018 (planned) |
 
 ## 13. Open items
 

@@ -1,4 +1,4 @@
-# DR-010: One PostgreSQL instance, one database per service
+# ADR-0010: One PostgreSQL instance, one database per service
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -29,7 +29,7 @@ The databases are created by [`db/init/01-create-databases.sh`](../../db/init/01
 
 ## Consequences
 **Benefits**
-- One backup covers all databases (DR-017, planned).
+- One backup covers all databases (ADR-0017, planned).
 
 **Risks we accept**
 - PostgreSQL is a single point of failure. Mitigation: backups every 4 hours and a tested restore.

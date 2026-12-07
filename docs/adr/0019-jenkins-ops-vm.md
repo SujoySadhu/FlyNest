@@ -1,4 +1,4 @@
-# DR-019: Jenkins on the laptop ops VM
+# ADR-0019: Jenkins on the laptop ops VM
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -25,7 +25,7 @@ Why:
 
 How it fits:
 - Jenkins builds, tests and scans the images, pushes them to ECR, and records the new image version in Git.
-- Argo CD deploys it ([DR-006](006-gitops-argocd.md)).
+- Argo CD deploys it ([ADR-0006](0006-gitops-argocd.md)).
 
 ## Consequences
 **Benefits**
@@ -34,7 +34,7 @@ How it fits:
 
 **Risks we accept**
 - CI is down when the laptop is off. Acceptable, because development happens on the same laptop.
-- Jenkins runs outside AWS, so it cannot get a server role. Plan: our own role that can only push images to ECR (with the required permissions boundary). Jenkins switches into it with my access key, kept only in Jenkins's protected credential store, and each build's access expires after one hour (see [DR-008](008-secrets-and-teardown.md)). To be confirmed with the trainer.
+- Jenkins runs outside AWS, so it cannot get a server role. Plan: our own role that can only push images to ECR (with the required permissions boundary). Jenkins switches into it with my access key, kept only in Jenkins's protected credential store, and each build's access expires after one hour (see [ADR-0008](0008-secrets-and-teardown.md)). To be confirmed with the trainer.
 
 **Revisit if**
 - The trainer does not allow an access key for the laptop.

@@ -1,4 +1,4 @@
-# DR-006: GitOps with Argo CD Core (app-of-apps) and Kustomize
+# ADR-0006: GitOps with Argo CD Core (app-of-apps) and Kustomize
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -41,7 +41,7 @@ Kustomize and Helm, each where it fits:
 - No always-on UI: it is started locally when needed (checkpoints, debugging).
 - No Argo CD notifications: alerts come from Prometheus and Alertmanager instead.
 - Jenkins needs write access to the Git repository to record new image versions. It uses a deploy key limited to this one repository.
-- Rollback without downtime also needs canary releases (DR-014, planned).
+- Rollback without downtime also needs canary releases (ADR-0014, planned).
 
 **Revisit if**
 - More people need access with their own logins and permissions. Then switch to the full install (option A).

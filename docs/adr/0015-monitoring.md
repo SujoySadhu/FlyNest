@@ -1,4 +1,4 @@
-# DR-015: How we monitor DEV and PROD
+# ADR-0015: How we monitor DEV and PROD
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -12,7 +12,7 @@ What the client needs:
 
 Our limits:
 - PROD is one server with 4 GiB of memory, shared with the whole application.
-- The `ops` VM on the laptop has 4 GB, shared with Jenkins ([DR-005](005-vagrant-dev.md)).
+- The `ops` VM on the laptop has 4 GB, shared with Jenkins ([ADR-0005](0005-vagrant-dev.md)).
 - The laptop cannot be reached from the internet.
 
 The earlier plan copied PROD's metrics to a central store on the `ops` VM through an open port (9443). That opened a port on PROD and needed too much memory on `ops`.
@@ -29,7 +29,7 @@ The earlier plan copied PROD's metrics to a central store on the `ops` VM throug
 **We chose B: each cluster monitors itself, CloudWatch watches from outside, and one Grafana on `ops` shows both.**
 
 How it works:
-1. **Inside each cluster (DEV and PROD):** a trimmed monitoring stack, installed by Argo CD from its official chart ([DR-006](006-gitops-argocd.md)):
+1. **Inside each cluster (DEV and PROD):** a trimmed monitoring stack, installed by Argo CD from its official chart ([ADR-0006](0006-gitops-argocd.md)):
    - **Prometheus** collects the numbers every 30 seconds. PROD keeps 7 days, capped at 2 GB of disk.
    - **node-exporter** reports the server's CPU, memory and disk.
    - **kube-state-metrics** reports whether each service is running and healthy.
@@ -61,7 +61,7 @@ How it works:
 - Prometheus in PROD uses too much memory. Then collect fewer metrics or keep fewer days.
 - The client wants long-term history. Then store older metrics in S3.
 
-This record replaces the earlier plan for DR-020 (copying metrics through port 9443).
+This record replaces the earlier plan for ADR-0020 (copying metrics through port 9443).
 
 ## Evidence
 | Evidence | Proves | State |
