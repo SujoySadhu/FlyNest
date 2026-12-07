@@ -5,6 +5,7 @@
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
 | 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | First issue, for approval at Checkpoint 1 |
+| 1.1 | 7 Dec 2026 | Sujoy (trainee 30259) | Promotion of one build from DEV to PROD; rollback that keeps booking and seat data |
 
 ## 1. Introduction
 
@@ -87,6 +88,25 @@ Every service exposes health, readiness, metrics and version endpoints, writes J
 5. Argo CD deploys it to PROD as a canary release; a failing release rolls back automatically.
 
 Our own services use Kustomize (one base, DEV and PROD overlays). Third-party tools are installed from their official Helm charts.
+
+### 7.1 One build, promoted from DEV to PROD
+
+- Each image is built once, tagged with its Git commit and identified by its digest (`sha256:…`). A digest can never point to different content.
+- The DEV overlay records the digest. After approval, Jenkins writes the **same digest** into the PROD overlay; PROD never gets a rebuilt image.
+- The image signature is checked before PROD. An unsigned image, or one with a different digest, is refused.
+- DEV and PROD differ only in their overlays (replicas, memory, host names) and in their own secrets in Parameter Store. The image is identical.
+- Proof: the running image digest is the same in DEV and PROD.
+
+### 7.2 Rollback without losing bookings or seats
+
+- **The services keep nothing in memory.** Bookings, payments and seat holds live in PostgreSQL on a persistent volume. Replacing or rolling back a service's pods does not touch the data.
+- **Canary:** the new version first gets a small share of the traffic while Prometheus checks its error rate. If the check fails, Argo Rollouts scales the new version to zero and the old version keeps serving. Customers see no downtime.
+- **Seat holds:** each hold is a row in the database with an expiry time (15 minutes). Holds survive a rollback, and expired holds are released by the booking service's expiry job, whichever version runs.
+- **No double bookings or charges:** bookings, payments and refunds use idempotency keys, and every state change is a conditional update. A request retried during a rollback gives the same result, not a second booking.
+- **Messages:** RabbitMQ queues are durable, and failed messages go to a dead-letter queue, so no confirmation email is lost while a service restarts.
+- **Redis** only caches search results. Losing it slows search, but nothing is lost.
+- **Database changes:** every migration is backward compatible (add first, remove only in a later release), so the old and new versions can both run on the same schema. The database schema is never rolled back automatically.
+- **Manual rollback:** reverting the PROD overlay commit in Git makes Argo CD deploy the previous digest.
 
 ## 8. Monitoring and alerting
 
