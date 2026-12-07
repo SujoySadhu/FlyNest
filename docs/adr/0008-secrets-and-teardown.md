@@ -1,4 +1,4 @@
-# DR-008: Where we keep secrets, and how one command deletes everything
+# ADR-0008: Where we keep secrets, and how one command deletes everything
 
 | Status | Date | Ticket |
 |---|---|---|

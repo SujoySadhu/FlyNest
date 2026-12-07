@@ -1,4 +1,4 @@
-# DR-009: RabbitMQ for booking events and email
+# ADR-0009: RabbitMQ for booking events and email
 
 | Status | Date | Ticket |
 |---|---|---|

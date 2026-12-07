@@ -29,7 +29,7 @@
 | H-05 | More than one programming language | ✅ | Node.js, Python, Go, TypeScript |
 | H-06 | Real-looking product, not a toy; features earn no marks | ✅ | Spec scope; extra features optional (S2.4) |
 | H-07 | Understand every service, how they talk, where data is stored | ✅ | `application-handbook.md`; presentation prep T5.1.4 |
-| H-08 | Open-source rules (licence, delete DevOps files) | ✅ n/a | Own code (DR-001) |
+| H-08 | Open-source rules (licence, delete DevOps files) | ✅ n/a | Own code (ADR-0001) |
 
 ### 2.2 Must-haves (Handbook §4) and acceptance criteria (§1.4)
 | # | Requirement | Status | Where / fix |
@@ -50,21 +50,21 @@
 | M-14 | Daily business report built automatically | ✅ | T3.3.1, T4.3.1–T4.3.2 |
 | M-15 | Cost known **now and per month**, kept low | ✅ | Cost Report T4.4.1 (state the monthly figure explicitly) |
 | M-16 | Another engineer can operate, fix and rebuild from documents | ✅ | Runbook tested by someone else (T4.4.2) |
-| M-17 | Explain and defend every decision live | ✅ | DRs + T5.1.4 rehearsal |
+| M-17 | Explain and defend every decision live | ✅ | ADRs + T5.1.4 rehearsal |
 
 ### 2.3 Plan and standards (Handbook §5)
 | # | Requirement | Status | Where / fix |
 |---|---|---|---|
 | P-01 | Requirements & scope: **how each must-have will be proven** | ⚠️ | SRS traceability. **Make sure the Plan has a table "must-have → evidence → checkpoint"** (this file can be linked) |
 | P-02 | Architecture, updated at the end to what was built | ✅ | Diagram v1 (T1.4.1), v2 (T4.4.3) |
-| P-03 | Tool choices with alternatives considered | ✅ | DRs, "options considered" |
+| P-03 | Tool choices with alternatives considered | ✅ | ADRs, "options considered" |
 | P-04 | Milestones: one Epic per week | ✅ | Epics W1–W5 (#659079, #659361–#659364) |
 | P-05 | Risks & cost | ✅ | Plan (Risks, Cost) |
-| P-06 | Standards: repository, branching, commits, naming, **versioning** | ⚠️ | Branch/commit/naming defined. **Write the versioning rule**: application release tags `vMAJOR.MINOR.PATCH` (final `v1.0.0`); images tagged with the commit SHA and promoted by digest (DR-011) |
+| P-06 | Standards: repository, branching, commits, naming, **versioning** | ⚠️ | Branch/commit/naming defined. **Write the versioning rule**: application release tags `vMAJOR.MINOR.PATCH` (final `v1.0.0`); images tagged with the commit SHA and promoted by digest (ADR-0011) |
 | P-07 | Private GitHub repo, lead added on Day 1 | ✅ | T1.1.1 |
 | P-08 | Every commit traceable to a Redmine ticket | ✅ | `refs #id` |
 | P-09 | **Never rewrite pushed history** | ⚠️ | **Add to standards: no force-push, no squash of pushed commits; protect `main`** |
-| P-10 | Decision record: problem, options, decision, **why**, consequences | ✅ | `docs/dr/template.md` (Context = problem; Decision includes "because") |
+| P-10 | Decision record: problem, options, decision, **why**, consequences | ✅ | `docs/adr/template.md` (Context = problem; Decision includes "because") |
 
 ### 2.4 Way of working, Redmine and evidence (Handbook §2, §6.1; Redmine Guideline)
 | # | Requirement | Status | Where / fix |
@@ -95,15 +95,15 @@
 |---|---|---|---|
 | A-01 | Own IAM user, new access key, MFA; keys never shared or in code | ✅ | T1.1.1 |
 | A-02 | Only assigned access, **region and network range** | ⚠️ | **Waiting for Q-01** (blocks T2.1.1 on Mon 7 Dec) |
-| A-03 | One region for everything | ✅ | DR-004 / Terraform provider |
+| A-03 | One region for everything | ✅ | ADR-0004 / Terraform provider |
 | A-04 | Owner tag + five tags on every resource, set once in code | ✅ | T2.1.1 `default_tags` |
 | A-05 | Names `trainee-<id>-<project>-<type>-<role>[-<nn>]`, lowercase, numbered from 01, < 63 chars | ⚠️ | **Use numbered names where there can be more than one, e.g. `trainee-30259-flynest-ec2-app-01`, `-ebs-data-01`** |
 | A-06 | Log groups and parameters as paths `/trainee-<id>/<project>/<name>` | ⚠️ | **Use one log group per service: `/trainee-30259/flynest/<service>`** (T2.1.2, Fluent Bit config) |
-| A-07 | One t3a.medium, gp3 ≤ 30 GB; no NAT, Elastic IP or load balancer | ✅ | T2.1.3, DR-004 |
+| A-07 | One t3a.medium, gp3 ≤ 30 GB; no NAT, Elastic IP or load balancer | ✅ | T2.1.3, ADR-0004 |
 | A-08 | Create everything from code; console changes are defects | ✅ | Terraform; T2.3.4 rebuild |
 | A-09 | Only the allowed services | ✅ | Design uses EC2, VPC, EBS, S3, ECR, IAM, SSM, CloudWatch, SNS, Lambda, EventBridge, Cost Explorer |
 | A-10 | Own IAM roles: five tags + permissions boundary | ✅ | T2.1.3, T2.1.4 (Lambda roles too) |
-| A-11 | Session Manager instead of SSH; Parameter Store for secrets | ✅ | T2.1.3, DR-007/008 |
+| A-11 | Session Manager instead of SSH; Parameter Store for secrets | ✅ | T2.1.3, ADR-0007/008 |
 | A-12 | Logs kept 7 days | ✅ | T2.1.2 |
 | A-13 | Stop server every working day end, start next working day, **automated, comes back healthy by itself** | ✅ | T2.1.4 (Mon–Fri, holiday skip, self-check) |
 | A-14 | **Check cost at least twice a week** | ❌ | **Add a recurring check every Tue and Fri** (Cost Explorer filtered by Owner, one line in `docs/cost-record.md`); log 15 min on that day's task |
@@ -162,7 +162,7 @@
 
 | # | Hidden requirement | Why it's implied | How FlyNest handles it |
 |---|---|---|---|
-| X-01 | DEV and PROD must run **the same manifests**, differing only by overlay | "Changes are tried there first" only means something if DEV matches PROD | Kustomize base + overlays (DR-006) |
+| X-01 | DEV and PROD must run **the same manifests**, differing only by overlay | "Changes are tried there first" only means something if DEV matches PROD | Kustomize base + overlays (ADR-0006) |
 | X-02 | PROD must survive the **nightly stop/start** with no manual help | "Comes back healthy by itself" + checkpoints re-checked later | k3s and workloads start on boot; morning self-check email |
 | X-03 | Data persists across stop/start and node reboots | Daily stops would otherwise wipe bookings | Persistent volumes on EBS; failure test (e) reboot |
 | X-04 | The export must finish **before** the 20:00 shutdown | Data §1 note | Export 19:30; alert if not finished |

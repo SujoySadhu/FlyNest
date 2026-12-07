@@ -1,4 +1,4 @@
-# DR-005: DEV as a Vagrant multi-machine setup (dev 4 GB, ops 4 GB)
+# ADR-0005: DEV as a Vagrant multi-machine setup (dev 4 GB, ops 4 GB)
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -7,7 +7,7 @@
 ## Context
 - *"DEV runs on a virtual machine on your own computer, so changes are tried there first"* (*Project Handbook, §4, need 1*).
 - Every environment must be rebuildable from code (*need 2*).
-- The laptop has 16 GB of RAM and must also run Jenkins and central monitoring ([DR-019](019-jenkins-ops-vm.md)).
+- The laptop has 16 GB of RAM and must also run Jenkins and central monitoring ([ADR-0019](0019-jenkins-ops-vm.md)).
 
 ## Options considered
 | Option | Pros | Cons |
@@ -31,7 +31,7 @@ How `ops` fits in 4 GB:
 
 ## Consequences
 **Benefits**
-- DEV and PROD both run k3s ([DR-002](002-k3s.md)), so behaviour matches.
+- DEV and PROD both run k3s ([ADR-0002](0002-k3s.md)), so behaviour matches.
 
 **Risks we accept**
 - 8 GB of the laptop's 16 GB is in use while the VMs run.

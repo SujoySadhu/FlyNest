@@ -117,28 +117,28 @@ Our own services use Kustomize (one base, DEV and PROD overlays). Third-party to
 
 | Area | Tool | Alternatives considered | Why chosen | Decision record |
 | --- | --- | --- | --- | --- |
-| Kubernetes | k3s | kubeadm, EKS, MicroK8s, kind | Certified Kubernetes that fits one 4 GiB server; EKS not allowed | DR-002 |
-| Infrastructure as code | Terraform (S3 state, native locking) | CloudFormation, AWS CLI scripts | Plan before apply; tags set once; only allowed services | DR-003 |
-| Laptop machines | Vagrant + VirtualBox | Hand-made VMs, kind or k3d on the host | Machines defined as code and rebuilt with one command | DR-005 |
-| Deployment | Argo CD Core (GitOps) | Jenkins push with kubectl, Flux CD, full Argo CD | Git is the source of truth; no cluster credentials in CI; light and nothing exposed | DR-006 |
-| Manifests | Kustomize (own services), Helm (third-party tools) | Helm for everything | Plain YAML for small DEV/PROD differences; official charts for vendor tools | DR-006 |
-| CI | Jenkins on the laptop | Jenkins on the server, GitHub Actions | No load on PROD; taught in the training | DR-019 |
-| Release strategy | Argo Rollouts canary | Rolling update, blue-green | Automatic rollback without downtime on one server | DR-014 (planned) |
-| Messaging | RabbitMQ | Redis Streams, direct HTTP, Kafka | Reliable background delivery at low memory cost | DR-009 |
-| Database | PostgreSQL, one database per service | One instance per service, Amazon RDS | Data ownership at low cost; RDS not allowed | DR-010 |
-| Secrets | Parameter Store + External Secrets Operator | Secrets Manager, Sealed Secrets, SOPS | Allowed and free; no secret ever in Git | DR-008 |
-| Admin access | Session Manager | SSH with a bastion or open port 22 | No open admin port; required by the client | DR-007 (planned) |
-| Monitoring | Prometheus, Alertmanager, Grafana | CloudWatch only, hosted monitoring | Full detail at no cost; no open port | DR-015 |
+| Kubernetes | k3s | kubeadm, EKS, MicroK8s, kind | Certified Kubernetes that fits one 4 GiB server; EKS not allowed | ADR-0002 |
+| Infrastructure as code | Terraform (S3 state, native locking) | CloudFormation, AWS CLI scripts | Plan before apply; tags set once; only allowed services | ADR-0003 |
+| Laptop machines | Vagrant + VirtualBox | Hand-made VMs, kind or k3d on the host | Machines defined as code and rebuilt with one command | ADR-0005 |
+| Deployment | Argo CD Core (GitOps) | Jenkins push with kubectl, Flux CD, full Argo CD | Git is the source of truth; no cluster credentials in CI; light and nothing exposed | ADR-0006 |
+| Manifests | Kustomize (own services), Helm (third-party tools) | Helm for everything | Plain YAML for small DEV/PROD differences; official charts for vendor tools | ADR-0006 |
+| CI | Jenkins on the laptop | Jenkins on the server, GitHub Actions | No load on PROD; taught in the training | ADR-0019 |
+| Release strategy | Argo Rollouts canary | Rolling update, blue-green | Automatic rollback without downtime on one server | ADR-0014 (planned) |
+| Messaging | RabbitMQ | Redis Streams, direct HTTP, Kafka | Reliable background delivery at low memory cost | ADR-0009 |
+| Database | PostgreSQL, one database per service | One instance per service, Amazon RDS | Data ownership at low cost; RDS not allowed | ADR-0010 |
+| Secrets | Parameter Store + External Secrets Operator | Secrets Manager, Sealed Secrets, SOPS | Allowed and free; no secret ever in Git | ADR-0008 |
+| Admin access | Session Manager | SSH with a bastion or open port 22 | No open admin port; required by the client | ADR-0007 (planned) |
+| Monitoring | Prometheus, Alertmanager, Grafana | CloudWatch only, hosted monitoring | Full detail at no cost; no open port | ADR-0015 |
 | Logs | Fluent Bit → CloudWatch Logs | Loki, Elasticsearch | No storage load on the server; seven-day retention built in | — |
 | Ingress and TLS | Traefik (built into k3s), cert-manager with a self-signed authority | ingress-nginx, Let's Encrypt | No extra component; no public domain available | — |
-| Image scanning | Trivy | Grype, Snyk | Free; scans images, dependencies and configuration in one tool | DR-012 (planned) |
+| Image scanning | Trivy | Grype, Snyk | Free; scans images, dependencies and configuration in one tool | ADR-0012 (planned) |
 | Secret scanning | Gitleaks | TruffleHog | Fast, simple to run in the pipeline and before commits | — |
 | Software bill of materials | Syft | CycloneDX tools | Standard formats; pairs with image scanning | — |
-| Image signing | Cosign | Notary v2 | Simple key-based signing checked before PROD | DR-013 (planned) |
+| Image signing | Cosign | Notary v2 | Simple key-based signing checked before PROD | ADR-0013 (planned) |
 | Autoscaling | HPA + KEDA (queue length) | HPA only | Scales the email worker on queue length, not just CPU | — |
 | Load testing | k6 | JMeter, Locust | Scripted tests, small footprint | — |
 | Test email inbox | Mailpit | MailHog, real email service | Maintained, self-hosted, no outside service | — |
-| Data platform | Databricks Free Edition with Asset Bundles | Report job on the server, notebooks made by hand | Required by the client; jobs and dashboard as code; no load on the server | DR-018 (planned) |
+| Data platform | Databricks Free Edition with Asset Bundles | Report job on the server, notebooks made by hand | Required by the client; jobs and dashboard as code; no load on the server | ADR-0018 (planned) |
 
 ## 13. Open items
 

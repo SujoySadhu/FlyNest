@@ -1,4 +1,4 @@
-# DR-003: Terraform with remote state in S3 and native locking
+# ADR-0003: Terraform with remote state in S3 and native locking
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -8,7 +8,7 @@
 - *"Nothing built by hand. Every environment can be destroyed and rebuilt from code, by someone else"* (*Project Handbook, §4, need 2*).
 - AWS resources are created only from code, with five required tags and the `trainee-30259-` name prefix (*AWS Guideline, §2–3*).
 - S3 is allowed for infrastructure-code state (*AWS Guideline, §4 "Services you can use"*).
-- Our own rule: everything can be destroyed with one command ([DR-008](008-secrets-and-teardown.md)).
+- Our own rule: everything can be destroyed with one command ([ADR-0008](0008-secrets-and-teardown.md)).
 
 ## Options considered
 | Option | Pros | Cons |
