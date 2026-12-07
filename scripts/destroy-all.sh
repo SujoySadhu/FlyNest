@@ -9,11 +9,13 @@ OWNER="trainee-30259"
 PROJECT="flynest"
 SECRET_PATH="/trainee-30259/flynest"
 TOKEN_PARAM="$SECRET_PATH/databricks-token"
-DATABRICKS_HOST="https://dbc-5778f818-1694.cloud.databricks.com/?email=sujoysadhu333%40gmail.com&intent=SIGN_UP&dbx_source=www&autoLogin=true&account_id=3c1a2464-6433-476c-a2e8-753d1e0fc16a&o=7474657068063611"   # set once, e.g. https://xxxx.cloud.databricks.com (not a secret)
+DATABRICKS_HOST="https://dbc-5778f818-1694.cloud.databricks.com"   # workspace address (not a secret)
 
 # Terraform stacks, newest first: later stacks depend on earlier ones.
+# bootstrap holds the state bucket, so it is always destroyed last.
 STACKS=(
   infra/terraform/data-raw
+  infra/terraform/bootstrap
 )
 
 aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
