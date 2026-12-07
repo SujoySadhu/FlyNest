@@ -1,6 +1,17 @@
 terraform {
   required_version = ">= 1.11"   # needed for write-only arguments (value_wo)
 
+  # State is stored in the bootstrap bucket. use_lockfile turns on S3-native locking,
+  # so two runs at the same time cannot change the state together.
+  backend "s3" {
+    bucket       = "trainee-30259-flynest-s3-iac-state"
+    key          = "data-raw/terraform.tfstate"
+    region       = "us-east-1"
+    profile      = "flynest"
+    encrypt      = true
+    use_lockfile = true
+  }
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
