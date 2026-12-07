@@ -1,8 +1,10 @@
-# FlyNest — Technical Specification v1
+# FlyNest — Technical Specification
 
-| Version | Date | Author | Status |
+## Document control
+
+| Version | Date | Author | Change |
 | --- | --- | --- | --- |
-| 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | Design, for approval at Checkpoint 1 |
+| 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | First issue, for approval at Checkpoint 1 |
 
 ## 1. Introduction
 
