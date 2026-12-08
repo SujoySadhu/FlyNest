@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-03 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in T2.1.1 |
+| Accepted | 2026-12-08 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in [T2.1.1 #660025](https://redmine.bjitgroup.com/issues/660025) |
 
 ## Context
 - *"Nothing built by hand. Every environment can be destroyed and rebuilt from code, by someone else"* (*Project Handbook, §4, need 2*).
@@ -31,7 +31,7 @@ Why:
 - Drift is visible, and `terraform destroy` removes everything Terraform built.
 
 **Risks we accept**
-- Until T2.1.1, the first stack ([`infra/terraform/data-raw`](../../infra/terraform/data-raw/)) keeps its state locally. That state is never committed.
+- The [`bootstrap`](../../infra/terraform/bootstrap/) stack that creates the state bucket keeps its own small state locally, never committed, so one-command teardown can delete the bucket last. If that file is lost, the bucket is brought back under Terraform with `terraform import`.
 
 **Revisit if**
 - The permissions boundary blocks S3-native locking.
@@ -40,4 +40,5 @@ Why:
 | Evidence | Proves | State |
 |---|---|---|
 | `terraform apply` output, [Redmine #659684](https://redmine.bjitgroup.com/issues/659684) | AWS resources are made from code | Done |
-| `terraform init` showing the S3 backend | State is remote and locked | Planned (T2.1.1) |
+| `terraform init -migrate-state` and `plan` showing "No changes", [Redmine #660025](https://redmine.bjitgroup.com/issues/660025) | State moved to S3 without loss | Done |
+| Second `plan` during an `apply`: "Error acquiring the state lock" | S3-native locking works | Done |

@@ -5,7 +5,7 @@
 
 | # | Asked on | Question | Blocks | Status / answer |
 |---|---|---|---|---|
-| Q-01 | — | Is my AWS trainee ID **30259** (same as Redmine)? Which AWS region and which VPC CIDR should I use? | T2.1.1 (Mon 7 Dec) | **Partly answered 2026-12-02:** trainee ID **30259**, region **us-east-1** (N. Virginia). **Still open: assigned network range (VPC CIDR).** |
+| Q-01 | — | Is my AWS trainee ID **30259** (same as Redmine)? Which AWS region and which VPC CIDR should I use? | T2.1.1 (Mon 7 Dec) | **Partly answered 2026-12-02:** trainee ID **30259**, region **us-east-1** (N. Virginia). **Answered 2026-12-08:** no range is assigned; the network design is ours. VPC `10.20.0.0/16`, public subnet `10.20.1.0/24` (ADR-0004). |
 | Q-02 | — | May I add an IAM OIDC provider / role for the in-cluster export job, or should it use the EC2 instance role only? | T3.3.1 | Open |
 | Q-03 | — | May Jenkins on my laptop VM use my personal AWS access key (stored only in the Jenkins credential store) to push to ECR? | T2.3.2 | Open |
 | Q-04 | — | May I open port 9443 on the PROD security group, from my IP only with mutual TLS, so my ops VM can federate Prometheus metrics? | T3.2.2 | **Not needed (2026-12-04):** monitoring no longer opens a port; PROD is reached through Session Manager (ADR-0015). |
