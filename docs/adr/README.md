@@ -9,8 +9,8 @@
 |---|---|---|---|
 | [0001](0001-own-application.md) | Build our own application (FlyNest, Flight Booking) | T1.1.1 | Proposed |
 | [0002](0002-k3s.md) | k3s as the Kubernetes distribution (DEV and PROD) | T1.4.1 | Proposed |
-| [0003](0003-terraform-remote-state.md) | Terraform with S3 remote state and native locking | T1.4.1 → T2.1.1 | Proposed |
-| 0004 | Network without NAT gateway or Elastic IP | T2.1.1 | Planned |
+| [0003](0003-terraform-remote-state.md) | Terraform with S3 remote state and native locking | T1.4.1 → T2.1.1 | Accepted |
+| [0004](0004-network-without-nat.md) | Network without NAT gateway or Elastic IP | T2.1.1 | Accepted |
 | [0005](0005-vagrant-dev.md) | DEV as Vagrant multi-machine (dev 4 GB, ops 4 GB) | T1.4.1 → T2.2.2 | Proposed |
 | [0006](0006-gitops-argocd.md) | GitOps with Argo CD Core (app-of-apps) and Kustomize | T1.4.1 → T2.3.3 | Proposed |
 | 0007 | Session Manager instead of SSH | T2.1.3 | Planned |

@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.11"   # needed for write-only arguments (value_wo)
+  required_version = ">= 1.11" # needed for write-only arguments (value_wo)
 
   # State is stored in the bootstrap bucket. use_lockfile turns on S3-native locking,
   # so two runs at the same time cannot change the state together.
@@ -41,8 +41,8 @@ locals {
 
 resource "aws_s3_bucket" "data_raw" {
   bucket        = local.bucket_name
-  force_destroy = true   # destroy also removes every file and version, so teardown never gets stuck
-  tags          = { Name = local.bucket_name }   # the fifth tag differs per resource
+  force_destroy = true                         # destroy also removes every file and version, so teardown never gets stuck
+  tags          = { Name = local.bucket_name } # the fifth tag differs per resource
 }
 
 # Nobody on the internet can read the raw data.
