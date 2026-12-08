@@ -34,7 +34,7 @@ locals {
 
 resource "aws_s3_bucket" "state" {
   bucket        = local.bucket_name
-  force_destroy = true   # teardown removes every state file and version, so it never gets stuck
+  force_destroy = true # teardown removes every state file and version, so it never gets stuck
   tags          = { Name = local.bucket_name }
 }
 

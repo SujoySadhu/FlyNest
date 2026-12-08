@@ -14,6 +14,7 @@ DATABRICKS_HOST="https://dbc-5778f818-1694.cloud.databricks.com"   # workspace a
 # Terraform stacks, newest first: later stacks depend on earlier ones.
 # bootstrap holds the state bucket, so it is always destroyed last.
 STACKS=(
+  infra/terraform/prod
   infra/terraform/data-raw
   infra/terraform/bootstrap
 )
