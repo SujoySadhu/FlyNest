@@ -11,3 +11,11 @@ output "public_subnet_id" {
 output "app_security_group_id" {
   value = aws_security_group.app.id
 }
+
+output "ecr_repository_urls" {
+  value = { for name, repo in aws_ecr_repository.app : name => repo.repository_url }
+}
+
+output "backup_bucket" {
+  value = aws_s3_bucket.backup.bucket
+}
