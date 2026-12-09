@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | 0.1 | 8 Dec 2026 | Sujoy (trainee 30259) | First sections: build and destroy the cloud resources |
 | 0.2 | 8 Dec 2026 | Sujoy (trainee 30259) | Open a shell on the server; stop and start it |
+| 0.3 | 9 Dec 2026 | Sujoy (trainee 30259) | Set up and check the PROD cluster (k3s and Argo CD) |
 
 ## 1. Purpose
 
@@ -36,7 +37,7 @@ It shows the account, asks you to type `build`, then builds every stack in order
 | --- | --- | --- | --- |
 | 1 | `infra/terraform/bootstrap` | State bucket (its own state stays local) | `terraform -chdir=infra/terraform/bootstrap init` then `apply` |
 | 2 | `infra/terraform/data-raw` | Raw-data bucket, Databricks token entry | `terraform -chdir=infra/terraform/data-raw init` then `apply` |
-| 3 | `infra/terraform/prod` | Network, ECR repositories, backup bucket, log groups | `terraform -chdir=infra/terraform/prod init` then `apply` |
+| 3 | `infra/terraform/prod` | Network, ECR repositories, backup bucket, log groups, the PROD server (sets up k3s and Argo CD on first boot) | `terraform -chdir=infra/terraform/prod init` then `apply` |
 
 The order matters: stacks 2 and 3 keep their state in the bucket that stack 1 creates.
 
@@ -65,7 +66,22 @@ aws ssm describe-instance-information --profile flynest --region us-east-1 \
   --filters "Key=InstanceIds,Values=$ID" --query "InstanceInformationList[].PingStatus"
 ```
 
-## 5. Stop and start the server
+## 5. The PROD cluster (k3s and Argo CD)
+
+A new PROD server sets itself up on first boot: it runs `scripts/bootstrap.sh prod`, which installs k3s and Argo CD Core at pinned versions. This takes about 5 minutes after the server starts.
+
+In a session (section 4):
+
+| Task | Command |
+| --- | --- |
+| See how the first-boot setup went | `sudo tail -n 20 /var/log/flynest-bootstrap.log` (ends with `=== Cluster ready (prod)`) |
+| Run the setup again, for example after changing `bootstrap.sh` | `sudo flynest-bootstrap prod` (safe to repeat; it only changes what is missing) |
+| Check the node | `sudo k3s kubectl get nodes -o wide` |
+| Check every pod | `sudo k3s kubectl get pods -A` |
+
+An edited `bootstrap.sh` is **not** applied to a running server automatically: Terraform ignores the change so the server and its data are never rebuilt by accident. Copy the new script in a session, or rebuild the server on purpose with `terraform -chdir=infra/terraform/prod apply -replace=aws_instance.app` (this deletes everything on its disk).
+
+## 6. Stop and start the server
 
 ```bash
 aws ec2 stop-instances  --profile flynest --region us-east-1 --instance-ids "$ID"
@@ -74,7 +90,7 @@ aws ec2 start-instances --profile flynest --region us-east-1 --instance-ids "$ID
 
 The public address changes after every start. Disk data is kept.
 
-## 6. Destroy everything
+## 7. Destroy everything
 
 **One command:**
 

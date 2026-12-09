@@ -49,6 +49,7 @@ Kustomize and Helm, each where it fits:
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
+| Argo CD Core `v3.4.16` installed by `scripts/bootstrap.sh`; 4 pods Running in PROD, [Redmine #660030](https://redmine.bjitgroup.com/issues/660030) | The GitOps engine runs on PROD | Done |
 | `argocd app list --core` and the local dashboard showing all apps Synced and Healthy | DEV and PROD match Git | Planned (T2.3.3) |
 | `kubectl top pods -n argocd` in PROD | Argo CD Core's memory use | Planned (T2.3.3) |
 | The Git commit that promoted an image to PROD | Releases go through Git | Planned (T2.3.3) |
