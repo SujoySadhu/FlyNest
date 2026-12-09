@@ -19,3 +19,11 @@ output "ecr_repository_urls" {
 output "backup_bucket" {
   value = aws_s3_bucket.backup.bucket
 }
+
+output "instance_id" {
+  value = aws_instance.app.id
+}
+
+output "public_ip" {
+  value = aws_instance.app.public_ip
+}

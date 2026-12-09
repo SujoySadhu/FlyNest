@@ -5,6 +5,7 @@
 | Version | Date | Author | Change |
 | --- | --- | --- | --- |
 | 0.1 | 8 Dec 2026 | Sujoy (trainee 30259) | First sections: build and destroy the cloud resources |
+| 0.2 | 8 Dec 2026 | Sujoy (trainee 30259) | Open a shell on the server; stop and start it |
 
 ## 1. Purpose
 
@@ -17,6 +18,7 @@ How to build, run, fix and remove the FlyNest platform. Sections are added as ea
 | AWS CLI with the `flynest` profile | `aws sts get-caller-identity --profile flynest` shows account and user |
 | Terraform 1.11 or newer | `terraform version` |
 | A Linux shell (WSL on Windows) | Commands are run from the repository root |
+| Session Manager plugin | `session-manager-plugin --version` shows a version |
 
 ## 3. Build the cloud resources
 
@@ -45,7 +47,34 @@ aws --profile flynest ssm put-parameter --name /trainee-30259/flynest/databricks
   --type SecureString --overwrite --value '<token>'
 ```
 
-## 4. Destroy everything
+## 4. Open a shell on the PROD server
+
+There is no SSH. Find the server, then open a session:
+
+```bash
+ID=$(terraform -chdir=infra/terraform/prod output -raw instance_id)
+aws ssm start-session --profile flynest --region us-east-1 --target "$ID"
+```
+
+You are `ssm-user`. Use `sudo` for administration, and `exit` to leave.
+
+If the session does not open, check the agent is online:
+
+```bash
+aws ssm describe-instance-information --profile flynest --region us-east-1 \
+  --filters "Key=InstanceIds,Values=$ID" --query "InstanceInformationList[].PingStatus"
+```
+
+## 5. Stop and start the server
+
+```bash
+aws ec2 stop-instances  --profile flynest --region us-east-1 --instance-ids "$ID"
+aws ec2 start-instances --profile flynest --region us-east-1 --instance-ids "$ID"
+```
+
+The public address changes after every start. Disk data is kept.
+
+## 6. Destroy everything
 
 **One command:**
 
