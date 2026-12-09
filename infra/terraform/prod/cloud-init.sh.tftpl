@@ -1,0 +1,11 @@
+#!/bin/bash
+# First boot of the PROD server: install the FlyNest bootstrap script, then run it.
+# The log stays on the server in /var/log/flynest-bootstrap.log.
+set -euo pipefail
+
+cat > /usr/local/bin/flynest-bootstrap <<'BOOTSTRAP'
+${bootstrap}
+BOOTSTRAP
+chmod 755 /usr/local/bin/flynest-bootstrap
+
+/usr/local/bin/flynest-bootstrap prod 2>&1 | tee /var/log/flynest-bootstrap.log

@@ -19,6 +19,13 @@ resource "aws_instance" "app" {
   iam_instance_profile   = aws_iam_instance_profile.ec2.name
   # No key_name: there is no SSH key; access is only through Session Manager.
 
+  # First boot runs scripts/bootstrap.sh (k3s and Argo CD Core), so a new server sets itself up.
+  # Later edits to the script are applied by running "sudo flynest-bootstrap prod"
+  # in a session (Runbook), never by rebuilding the server, which would wipe its data.
+  user_data = templatefile("${path.module}/cloud-init.sh.tftpl", {
+    bootstrap = file("${path.module}/../../../scripts/bootstrap.sh")
+  })
+
   # Standard CPU credits: the server can never run up extra charges for CPU bursts.
   credit_specification {
     cpu_credits = "standard"
@@ -47,8 +54,9 @@ resource "aws_instance" "app" {
 
   tags = { Name = "${local.prefix}-ec2-app-01" }
 
-  # A newer Ubuntu image must not replace a running server; we upgrade on purpose.
+  # A newer Ubuntu image or an edited bootstrap script must not restart or replace
+  # the running server; changes are applied on purpose (Runbook).
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, user_data]
   }
 }
