@@ -66,15 +66,15 @@ resource "aws_iam_role_policy" "ec2_access" {
         ]
       },
       {
-        Sid    = "ReadFlyNestParameters"
-        Effect = "Allow"
-        Action = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+        Sid      = "ReadFlyNestParameters"
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
         Resource = "arn:aws:ssm:us-east-1:${local.account_id}:parameter/trainee-30259/flynest/*"
       },
       {
-        Sid    = "WriteFlyNestLogs"
-        Effect = "Allow"
-        Action = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+        Sid      = "WriteFlyNestLogs"
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
         Resource = [for group in aws_cloudwatch_log_group.service : "${group.arn}:*"]
       },
       {
