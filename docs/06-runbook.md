@@ -7,6 +7,7 @@
 | 0.1 | 8 Dec 2026 | Sujoy (trainee 30259) | First sections: build and destroy the cloud resources |
 | 0.2 | 8 Dec 2026 | Sujoy (trainee 30259) | Open a shell on the server; stop and start it |
 | 0.3 | 9 Dec 2026 | Sujoy (trainee 30259) | Set up and check the PROD cluster (k3s and Argo CD) |
+| 0.4 | 9 Dec 2026 | Sujoy (trainee 30259) | Automatic start and stop; `server.sh` |
 
 ## 1. Purpose
 
@@ -83,12 +84,19 @@ An edited `bootstrap.sh` is **not** applied to a running server automatically: T
 
 ## 6. Stop and start the server
 
+| When | What happens |
+| --- | --- |
+| 07:45 on working days | The server starts by itself (EventBridge Scheduler). No start on weekends, 16 Dec or 25 Dec |
+| End of your working day | Stop it yourself: `./scripts/server.sh stop` |
+| 00:00 every night | Safety net: the server is stopped if it is still running |
+
 ```bash
-aws ec2 stop-instances  --profile flynest --region us-east-1 --instance-ids "$ID"
-aws ec2 start-instances --profile flynest --region us-east-1 --instance-ids "$ID"
+./scripts/server.sh status    # running or stopped, and the public address
+./scripts/server.sh start     # start now (before 07:45, or at the weekend)
+./scripts/server.sh stop      # stop now
 ```
 
-The public address changes after every start. Disk data is kept.
+The public address changes after every start. Disk data is kept. k3s and the platform come back by themselves within about 5 minutes.
 
 ## 7. Destroy everything
 
