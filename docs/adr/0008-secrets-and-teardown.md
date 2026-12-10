@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-03 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); started in [T1.3.1 #659684](https://redmine.bjitgroup.com/issues/659684) |
+| Accepted | 2026-12-10 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); started in [T1.3.1 #659684](https://redmine.bjitgroup.com/issues/659684); app secrets in [T2.3.3 #660035](https://redmine.bjitgroup.com/issues/660035) |
 
 ## Context
 This record answers two questions:
@@ -47,6 +47,27 @@ How it works:
 
 The values are encrypted with the free key that AWS provides. We do not create our own key.
 
+## The app's secrets in Kubernetes (T2.3.3)
+Three Parameter Store boxes hold the PROD app secrets (`infra/terraform/prod/app-secrets.tf`), the same way as above:
+`/trainee-30259/flynest/prod/app-env` (the app settings and passwords), `jwt-private-key`, and `argocd-deploy-key`.
+
+How they reach the pods:
+- **PROD:** `scripts/bootstrap.sh` reads them with the **server's own role** and turns them into Kubernetes secrets
+  (`flynest-env`, `flynest-jwt`, and the Argo CD repository secret). No person or laptop key is involved.
+- **DEV:** the Vagrantfile copies the same three files from the git-ignored `secrets/` folder; bootstrap does the rest.
+- The files on the server are kept in `/etc/flynest/secrets`, readable by root only, so bootstrap can run again.
+- Passwords are made by `scripts/new-app-env.sh` (random, different in DEV and PROD).
+
+We chose a script over the External Secrets Operator for now: one less component on a 4 GiB server,
+and secrets change rarely. **Revisit** when secrets must rotate without re-running bootstrap.
+
+Checked before relying on it: the server's role **can** decrypt SecureString parameters, even though
+`kms:Decrypt` is not in the trainee boundary (most likely because the AWS-managed `aws/ssm` key allows its use through Parameter Store).
+
+**Lesson:** the AWS CLI snap wrote **nothing** when its output went straight into a file with `>`, and gave no error,
+so the first PROD secret files were empty. Proven on the server (redirect to a file: 0 bytes; through a variable: 603 bytes).
+Bootstrap now reads each value into a variable and **stops if it is empty**.
+
 ## Consequences
 **Benefits**
 - Every secret's box is written in code, so nothing is forgotten.
@@ -67,4 +88,7 @@ The values are encrypted with the free key that AWS provides. We do not create o
 | Searched Terraform's state file for the token: nothing found | The secret is not in Terraform's files | Done |
 | `terraform plan` said "No changes" after the real secret was put in | Terraform does not overwrite the real secret | Done |
 | [Pull request #2](https://github.com/SujoySadhu/FlyNest/pull/2) | The box and the delete script are in code | Done |
-| A full run of `destroy-all.sh`, then everything rebuilt | One command really deletes everything, and it can all be rebuilt | Planned (Mon 7 Dec) |
+| The PROD server's role reads the SecureString parameters (`get-parameter --with-decryption`), [Redmine #660035](https://redmine.bjitgroup.com/issues/660035) | Secrets reach PROD with no person's key | Done |
+| A new PROD server came up with the app secrets from Parameter Store, and the smoke test passed | Kubernetes gets its secrets from Parameter Store, never from Git | Done |
+| `gitleaks git` over the whole history: `no leaks found` (one reviewed exception, `.gitleaks.toml`) | No secret was ever committed | Done |
+| A full run of `destroy-all.sh`, then everything rebuilt | One command really deletes everything, and it can all be rebuilt | Planned (T2.3.4) |
