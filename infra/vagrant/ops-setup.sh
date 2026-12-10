@@ -23,6 +23,11 @@ if ! command -v docker >/dev/null; then
   apt-get install -y -q docker.io docker-compose-v2
   usermod -aG docker vagrant
 fi
+if ! docker buildx version >/dev/null 2>&1; then
+  log "Installing BuildKit (docker-buildx), needed by modern Dockerfiles"
+  apt-get update -q
+  apt-get install -y -q docker-buildx
+fi
 
 # 3. Jenkins and Grafana. "up -d" only changes what differs, so a second run is safe.
 log "Starting Jenkins and Grafana"
