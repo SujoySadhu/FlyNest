@@ -1,11 +1,12 @@
 # Jenkins plugins, pinned so every rebuild installs exactly the same versions (10 Dec 2026).
-# The six plugins FlyNest asks for:
+# The plugins FlyNest asks for:
 configuration-as-code:2158.v19094c26f825
 job-dsl:3759.v91c1108cc4dd
 workflow-aggregator:608.v67378e9d3db_1
 git:5.11.1
 credentials-binding:728.v902a_273b_8947
 timestamper:1.32
+pipeline-graph-view:1053.v9df19e6ceed2
 
 # Their dependencies, pinned too (list from: jenkins-plugin-cli --list):
 antisamy-markup-formatter:173.v680e3a_b_69ff3
@@ -28,6 +29,7 @@ instance-identity:203.v15e81a_1b_7a_38
 ionicons-api:94.vcc3065403257
 jackson-annotations2-api:2.23-28.v3db_d0f5f2387
 jackson2-api:2.22.4-449.v4ee9f4ec4123
+jackson3-api:3.3.0-106.v7fce5d2b_e547
 jakarta-activation-api:2.1.4-1
 jakarta-mail-api:2.1.5-1
 jakarta-xml-bind-api:4.0.9-19.v2b_a_5b_44d9a_1c
@@ -54,6 +56,7 @@ prism-api:1.30.0-830.v51e96b_cd8df4
 scm-api:732.v830c71a_cfed3
 script-security:1436.1438.v3dc5ef7d16f2
 snakeyaml-api:2.7-152.vc672728cf536
+snakeyaml-engine-api:3.2-18.v885ed7ff698f
 ssh-credentials:372.va_250881b_08cd
 structs:362.va_b_695ef4fdf9
 variant:70.va_d9f17f859e0

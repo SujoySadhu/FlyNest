@@ -21,7 +21,9 @@ fi
 
 echo "=== Building ${SERVICE} at commit ${COMMIT}"
 # --no-cache: the base images are pinned, so only a fresh build picks up new security fixes.
-docker build --no-cache \
+# --provenance=false: push one image, not an image index with extra attestation objects
+# (they would fill the "keep the last 10" ECR rule three times faster).
+docker build --no-cache --provenance=false \
   --build-arg APP_VERSION="$COMMIT" \
   --build-arg GIT_COMMIT="$COMMIT" \
   --build-arg BUILD_TIME="$CREATED" \

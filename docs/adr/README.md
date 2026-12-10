@@ -17,7 +17,7 @@
 | [0008](0008-secrets-and-teardown.md) | Where we keep secrets, and how one command deletes everything | T1.4.1 → T2.3.3 | Proposed |
 | [0009](0009-rabbitmq.md) | RabbitMQ for booking events and email | T1.4.1 | Proposed |
 | [0010](0010-one-postgresql.md) | One PostgreSQL instance, one database per service | T1.4.1 | Proposed |
-| 0011 | Images tagged by commit, promoted by digest | T2.3.2 | Planned |
+| [0011](0011-image-tags.md) | Images tagged by commit, promoted by digest | T2.3.2 | Accepted |
 | 0012 | Trivy gate rules and exceptions | T3.1.1 | Planned |
 | 0013 | Image signing with Cosign | T3.1.1 | Planned |
 | 0014 | Canary releases with Argo Rollouts | T3.1.4 | Planned |
@@ -25,5 +25,5 @@
 | 0016 | Daily export by `updated_at` to S3, then Databricks | T3.3.1 | Planned |
 | 0017 | Backup strategy (pg_dump every 4 h + EBS snapshots) | T4.1.1 | Planned |
 | 0018 | Databricks medallion pipeline with Asset Bundles | T4.3.3 | Planned |
-| [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Proposed |
+| [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Accepted |
 | 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |
