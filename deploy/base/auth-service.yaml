@@ -28,6 +28,8 @@ spec:
     spec:
       terminationGracePeriodSeconds: 30
       # 1000 is the "node" user in the Node.js image.
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -52,7 +54,7 @@ spec:
               value: postgres://auth_user:$(AUTH_DB_PASSWORD)@postgres:5432/auth?sslmode=disable
             - {name: REDIS_URL, value: "redis://redis:6379/0"}
             - {name: JWT_KEY_ID, value: flynest-1}
-            - {name: JWT_PRIVATE_KEY_FILE, value: /run/secrets/jwt-private.pem}
+            - {name: JWT_PRIVATE_KEY_FILE, value: /etc/flynest/jwt/jwt-private.pem}
             - {name: ADMIN_EMAIL, value: admin@flynest.example}
             - name: ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: flynest-env, key: ADMIN_PASSWORD}}
@@ -71,8 +73,10 @@ spec:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
           volumeMounts:
+            # Not /run/secrets: that is where Kubernetes puts its own files
+            # (/var/run is a link to /run in the image), and the two mounts clash.
             - name: jwt
-              mountPath: /run/secrets
+              mountPath: /etc/flynest/jwt
               readOnly: true
       volumes:
         - name: jwt

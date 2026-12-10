@@ -15,6 +15,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -54,6 +56,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -93,6 +97,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -132,6 +138,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -171,6 +179,8 @@ spec:
   template:
     spec:
       restartPolicy: Never
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         seccompProfile:
           type: RuntimeDefault

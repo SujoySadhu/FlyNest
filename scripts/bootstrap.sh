@@ -41,9 +41,14 @@ if ! echo "$ECR_PROVIDER_SHA256  $PROVIDER_DIR/ecr-credential-provider" | sha256
   rm /tmp/ecr-credential-provider
 fi
 
+# The kubelet reads these two files only when it starts, so k3s must restart
+# whenever they change. A checksum of both, before and after writing, tells us.
 log "Writing the kubelet image credential settings"
 mkdir -p /etc/flynest /etc/rancher/k3s/config.yaml.d
-cat > /etc/flynest/image-credential-providers.yaml <<'EOF'
+PROVIDER_CONFIG=/etc/flynest/image-credential-providers.yaml
+KUBELET_ARGS_FILE=/etc/rancher/k3s/config.yaml.d/10-flynest-ecr.yaml
+before=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" 2>/dev/null | sha256sum)
+cat > "$PROVIDER_CONFIG" <<'EOF'
 apiVersion: kubelet.config.k8s.io/v1
 kind: CredentialProviderConfig
 providers:
@@ -54,29 +59,29 @@ providers:
     apiVersion: credentialprovider.kubelet.k8s.io/v1
 EOF
 if [ -f /etc/flynest/aws-credentials ]; then
-  cat >> /etc/flynest/image-credential-providers.yaml <<'EOF'
+  cat >> "$PROVIDER_CONFIG" <<'EOF'
     env:
       - name: AWS_SHARED_CREDENTIALS_FILE
         value: /etc/flynest/aws-credentials
 EOF
 fi
 
-# k3s reads every file in config.yaml.d. A new file only takes effect after k3s restarts.
-KUBELET_ARGS_FILE=/etc/rancher/k3s/config.yaml.d/10-flynest-ecr.yaml
-restart_k3s=false
-[ -f "$KUBELET_ARGS_FILE" ] || restart_k3s=true
+# k3s reads every file in config.yaml.d and passes these settings to its kubelet.
 cat > "$KUBELET_ARGS_FILE" <<EOF
 kubelet-arg:
-  - "image-credential-provider-config=/etc/flynest/image-credential-providers.yaml"
+  - "image-credential-provider-config=$PROVIDER_CONFIG"
   - "image-credential-provider-bin-dir=$PROVIDER_DIR"
 EOF
+after=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" | sha256sum)
+restart_k3s=false
+[ "$before" = "$after" ] || restart_k3s=true
 
 # 2. k3s at the pinned version. Skipped when that exact version is already installed.
 installed=$(k3s --version 2>/dev/null | awk 'NR==1 {print $3}' || true)
 if [ "$installed" = "$K3S_VERSION" ]; then
   log "k3s $K3S_VERSION already installed"
   if [ "$restart_k3s" = true ]; then
-    log "Restarting k3s to load the new kubelet settings"
+    log "Restarting k3s: the kubelet image credential settings changed"
     systemctl restart k3s
   fi
 else
@@ -143,7 +148,26 @@ kubectl -n argocd create secret generic flynest-repo \
   kubectl label --local -f - argocd.argoproj.io/secret-type=repository -o yaml |
   kubectl apply -f -
 
-# 7. The root app (app-of-apps): Argo CD watches deploy/argocd/<environment> in Git,
+# 7. The Argo CD project. Argo CD Core has no API server, and it is the API server that
+#    normally creates the "default" project, so we create it ourselves. It only allows
+#    this repository, this cluster, and no cluster-wide objects (namespaced ones only).
+log "Creating the default Argo CD project"
+kubectl apply -f - <<EOF
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  description: FlyNest apps, from the FlyNest repository only
+  sourceRepos:
+    - $REPO_URL
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+EOF
+
+# 8. The root app (app-of-apps): Argo CD watches deploy/argocd/<environment> in Git,
 #    and the apps listed there deploy everything else.
 log "Creating the root Argo CD app"
 kubectl apply -f - <<EOF
