@@ -9,6 +9,7 @@
 | 0.3 | 9 Dec 2026 | Sujoy (trainee 30259) | Set up and check the PROD cluster (k3s and Argo CD) |
 | 0.4 | 9 Dec 2026 | Sujoy (trainee 30259) | Automatic start and stop; `server.sh` |
 | 0.5 | 9 Dec 2026 | Sujoy (trainee 30259) | DEV on the laptop: the dev and ops VMs, and the laptop setup |
+| 0.6 | 10 Dec 2026 | Sujoy (trainee 30259) | Jenkins CI: secrets, start, log in, builds, key rotation |
 
 ## 1. Purpose
 
@@ -182,3 +183,41 @@ Run these in PowerShell, from `infra\vagrant`:
 | `vagrant ssh` asks for a password | The first boot timed out during the SSH key swap | `vagrant destroy -f <vm>`, then `vagrant up <vm>` |
 | `Could not rename the directory ... VERR_ALREADY_EXISTS` | `destroy` left the old VM folder behind | `vagrant destroy -f <vm>`; check `VBoxManage list vms` no longer shows it; delete `$HOME\VirtualBox VMs\<vm name>`; `vagrant up <vm>` |
 | `Config mismatch ... VERR_SSM_LOAD_CONFIG_MISMATCH` when resuming | The VM's memory was saved under a different VirtualBox mode | `VBoxManage discardstate <vm name>` (keeps the disk), then `vagrant up <vm>` |
+
+## 9. Jenkins (CI)
+
+Jenkins runs on the `ops` VM at `http://192.168.56.20:8080`. It is built entirely from code ([ADR-0019](adr/0019-jenkins-ops-vm.md)): image in `infra/jenkins`, settings, job and credentials in `infra/jenkins/jenkins.yaml`, pipeline in `Jenkinsfile`. Changes made in the web page are lost on rebuild: change the files instead.
+
+### 9.1 Secrets (once, on the laptop)
+
+The files live in `secrets/jenkins` (git-ignored) and are mounted read-only at `/run/secrets`. Create them from the repository root in WSL:
+
+| File | How |
+| --- | --- |
+| `aws-ci-key.json` | `aws iam create-access-key --user-name trainee-30259-flynest-ci --profile flynest > secrets/jenkins/aws-ci-key.json` (the user is created by Terraform, `ci.tf`) |
+| `AWS_CI_ACCESS_KEY_ID`, `AWS_CI_SECRET_ACCESS_KEY` | Split from the JSON file without printing it (Python one-line command in the T2.3.2 ticket) |
+| `JENKINS_ADMIN_PASSWORD` | `openssl rand -base64 24 \| tr -d '\n' > secrets/jenkins/JENKINS_ADMIN_PASSWORD` |
+| `github-deploy-key` (and `.pub`) | `ssh-keygen -t ed25519 -N "" -C "flynest-jenkins-deploy-key" -f secrets/jenkins/github-deploy-key`; add the `.pub` file on GitHub under Settings → Deploy keys, **read-only** |
+
+Never print, paste or commit these files.
+
+### 9.2 Start, check and log in
+
+| Task | Command or place |
+| --- | --- |
+| Build and start Jenkins (after any change in `infra/jenkins`) | `vagrant provision ops` (PowerShell, `infra\vagrant`) |
+| Check it started and read its settings | `vagrant ssh ops -c "docker logs vagrant-jenkins-1 2>&1 \| grep -E 'fully up\|flynest-build\|SEVERE'"` |
+| Log in | `admin`, with the password in `secrets/jenkins/JENKINS_ADMIN_PASSWORD` |
+
+### 9.3 Builds
+
+- The job `flynest-build` checks `main` every 2 minutes. Each new commit builds only the services whose `apps/<service>` folder changed; with no earlier successful build, all of them.
+- For each service: build with `--no-cache`, Trivy scan (the build stops on any Critical), push to ECR tagged with the short commit, digest in the log ([ADR-0011](adr/0011-image-tags.md)).
+- A commit already in ECR is skipped: tags cannot be overwritten.
+- Full log of build N: `vagrant ssh ops -c "docker exec vagrant-jenkins-1 cat /var/jenkins_home/jobs/flynest-build/builds/N/log"`.
+
+### 9.4 Rotate the CI access key
+
+1. `aws iam create-access-key --user-name trainee-30259-flynest-ci --profile flynest > secrets/jenkins/aws-ci-key.json`, then split it into the two files again (9.1).
+2. `vagrant provision ops` so Jenkins reads the new key; run a build to check.
+3. `aws iam list-access-keys --user-name trainee-30259-flynest-ci --profile flynest`, then delete the old one: `aws iam delete-access-key --user-name trainee-30259-flynest-ci --access-key-id <old id> --profile flynest`.
