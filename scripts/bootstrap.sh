@@ -47,7 +47,8 @@ log "Writing the kubelet image credential settings"
 mkdir -p /etc/flynest /etc/rancher/k3s/config.yaml.d
 PROVIDER_CONFIG=/etc/flynest/image-credential-providers.yaml
 KUBELET_ARGS_FILE=/etc/rancher/k3s/config.yaml.d/10-flynest-ecr.yaml
-before=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" 2>/dev/null | sha256sum)
+# On a new server the files do not exist yet: "|| true" stops "set -e" from ending the script.
+before=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" 2>/dev/null | sha256sum || true)
 cat > "$PROVIDER_CONFIG" <<'EOF'
 apiVersion: kubelet.config.k8s.io/v1
 kind: CredentialProviderConfig
@@ -113,10 +114,19 @@ kubectl -n argocd rollout status statefulset/argocd-application-controller --tim
 kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
 
 # 5. PROD only: read the secrets from Parameter Store into /etc/flynest/secrets (root only).
+# The value is read into a variable first, then written to the file. Writing the AWS CLI
+# snap's output straight into a file left the file empty, with no error.
+# An empty value stops the script, so a missing secret can never go unnoticed.
 fetch_parameter() {
-  aws ssm get-parameter --region us-east-1 --with-decryption \
+  local value
+  value=$(aws ssm get-parameter --region us-east-1 --with-decryption \
     --name "/trainee-30259/flynest/prod/$1" \
-    --query Parameter.Value --output text > "$SECRETS_DIR/$2"
+    --query Parameter.Value --output text)
+  if [ -z "$value" ]; then
+    echo "Parameter $1 is empty" >&2
+    exit 1
+  fi
+  printf '%s\n' "$value" > "$SECRETS_DIR/$2"
 }
 if [ "$ENVIRONMENT" = prod ]; then
   if ! command -v aws >/dev/null; then
