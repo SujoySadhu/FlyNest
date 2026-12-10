@@ -25,6 +25,12 @@ Vagrant.configure("2") do |config|
     dev.vm.provision "shell", inline: <<-SHELL
       mkdir -p /etc/rancher/k3s
       printf 'node-ip: 192.168.56.10\\n' > /etc/rancher/k3s/config.yaml
+      # DEV secrets (ADR-0008): copied from the git-ignored secrets/ folder, readable by root only.
+      install -d -m 0700 /etc/flynest/secrets
+      install -m 0600 /vagrant/secrets/dev/app.env /etc/flynest/secrets/app.env
+      install -m 0600 /vagrant/secrets/jwt-private.pem /etc/flynest/secrets/jwt-private.pem
+      install -m 0600 /vagrant/secrets/argocd/github-deploy-key /etc/flynest/secrets/argocd-deploy-key
+      install -m 0600 /vagrant/secrets/dev/aws-ecr-pull /etc/flynest/aws-credentials
       bash /vagrant/scripts/bootstrap.sh dev
     SHELL
   end

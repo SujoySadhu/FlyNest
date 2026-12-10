@@ -1,0 +1,79 @@
+# booking-service (Go): seat holds, bookings, payment and cancellation.
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+spec:
+  selector:
+    app: booking-service
+  ports:
+    - name: http
+      port: 8003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: booking-service
+  template:
+    metadata:
+      labels:
+        app: booking-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      # 65532 is the "nonroot" user in the distroless image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: booking-service
+          image: flynest/booking-service
+          ports:
+            - name: http
+              containerPort: 8003
+          env:
+            - {name: SERVICE_NAME, value: booking-service}
+            - {name: PORT, value: "8003"}
+            - {name: LOG_LEVEL, value: info}
+            - {name: FAULT_ERROR_RATE, value: "0"}
+            - {name: SHUTDOWN_DELAY_SECONDS, value: "5"}
+            - name: BOOKING_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: BOOKING_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgres://booking_user:$(BOOKING_DB_PASSWORD)@postgres:5432/bookings?sslmode=disable
+            - name: INTERNAL_API_TOKEN
+              valueFrom: {secretKeyRef: {name: flynest-env, key: INTERNAL_API_TOKEN}}
+            - name: RABBITMQ_USER
+              valueFrom: {secretKeyRef: {name: flynest-env, key: RABBITMQ_USER}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: RABBITMQ_PASSWORD}}
+            - name: RABBITMQ_URL
+              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672/
+            - {name: FLIGHT_SERVICE_URL, value: "http://flight-service:8002"}
+            - {name: PAYMENT_SERVICE_URL, value: "http://payment-service:8004"}
+            - {name: AUTH_JWKS_URL, value: "http://auth-service:8001/.well-known/jwks.json"}
+            - {name: HOLD_DURATION_SECONDS, value: "900"}
+          # The image has no shell or curl, so the program checks itself (same as Docker Compose).
+          readinessProbe:
+            exec:
+              command: ["/app/api", "--healthcheck"]
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}

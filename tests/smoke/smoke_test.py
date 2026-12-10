@@ -12,7 +12,10 @@ import httpx
 def run() -> None:
     base = os.getenv("SMOKE_BASE_URL", "http://localhost:8080").rstrip("/") + "/api/v1/"
     mail = os.getenv("SMOKE_MAILPIT_URL", "http://localhost:8025").rstrip("/")
-    with httpx.Client(base_url=base, timeout=25) as client:
+    # PROD uses Traefik's built-in self-signed certificate until a real domain exists:
+    # SMOKE_VERIFY_TLS=false skips the certificate check for that case only.
+    verify = os.getenv("SMOKE_VERIFY_TLS", "true") != "false"
+    with httpx.Client(base_url=base, timeout=25, verify=verify) as client:
 
         def call(method: str, path: str, status: int, **kwargs):
             res = client.request(method, path, **kwargs)

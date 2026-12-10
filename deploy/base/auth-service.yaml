@@ -1,0 +1,80 @@
+# auth-service (Node.js): accounts, login, and the JWT keys the other services check.
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+spec:
+  selector:
+    app: auth-service
+  ports:
+    - name: http
+      port: 8001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: auth-service
+  template:
+    metadata:
+      labels:
+        app: auth-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      # 1000 is the "node" user in the Node.js image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: auth-service
+          image: flynest/auth-service
+          ports:
+            - name: http
+              containerPort: 8001
+          env:
+            - {name: SERVICE_NAME, value: auth-service}
+            - {name: PORT, value: "8001"}
+            - {name: LOG_LEVEL, value: info}
+            - {name: FAULT_ERROR_RATE, value: "0"}
+            - {name: SHUTDOWN_DELAY_SECONDS, value: "5"}
+            - name: AUTH_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: AUTH_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgres://auth_user:$(AUTH_DB_PASSWORD)@postgres:5432/auth?sslmode=disable
+            - {name: REDIS_URL, value: "redis://redis:6379/0"}
+            - {name: JWT_KEY_ID, value: flynest-1}
+            - {name: JWT_PRIVATE_KEY_FILE, value: /run/secrets/jwt-private.pem}
+            - {name: ADMIN_EMAIL, value: admin@flynest.example}
+            - name: ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: ADMIN_PASSWORD}}
+            - {name: TRUST_PROXY, value: "true"}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: jwt
+              mountPath: /run/secrets
+              readOnly: true
+      volumes:
+        - name: jwt
+          secret:
+            secretName: flynest-jwt
