@@ -7,6 +7,7 @@ git:5.11.1
 credentials-binding:728.v902a_273b_8947
 timestamper:1.32
 pipeline-graph-view:1053.v9df19e6ceed2
+pipeline-stage-view:2.41
 
 # Their dependencies, pinned too (list from: jenkins-plugin-cli --list):
 antisamy-markup-formatter:173.v680e3a_b_69ff3
@@ -42,12 +43,14 @@ mina-sshd-api-common:2.20.1-199.v8ce76b_c93542
 mina-sshd-api-core:2.20.1-199.v8ce76b_c93542
 nimbus-jose-jwt-api:10.11-15.v24b_c5b_fddeb_d
 pipeline-build-step:609.v509153b_3e9ed
+pipeline-graph-analysis:254.v0f63a_a_447dca_
 pipeline-groovy-lib:822.vc95f70dea_db_7
 pipeline-input-step:569.v0f8e151653c2
 pipeline-milestone-step:152.v6e22b_8cfc66c
 pipeline-model-api:2.2293.v6e7193cec599
 pipeline-model-definition:2.2293.v6e7193cec599
 pipeline-model-extensions:2.2293.v6e7193cec599
+pipeline-rest-api:2.41
 pipeline-stage-step:345.va_96187909426
 pipeline-stage-tags-metadata:2.2293.v6e7193cec599
 plain-credentials:199.v9f8e1f741799
