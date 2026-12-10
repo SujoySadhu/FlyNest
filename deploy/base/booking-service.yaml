@@ -28,6 +28,8 @@ spec:
     spec:
       terminationGracePeriodSeconds: 30
       # 65532 is the "nonroot" user in the distroless image.
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
