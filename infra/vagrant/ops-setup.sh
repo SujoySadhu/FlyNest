@@ -29,7 +29,9 @@ if ! docker buildx version >/dev/null 2>&1; then
   apt-get install -y -q docker-buildx
 fi
 
-# 3. Jenkins and Grafana. "up -d" only changes what differs, so a second run is safe.
+# 3. Jenkins and Grafana. "up -d --build" only changes what differs, so a second run is safe.
+# Jenkins needs the number of the docker group to use the Docker socket.
 log "Starting Jenkins and Grafana"
-docker compose -f /vagrant/infra/vagrant/ops-compose.yml up -d
+export DOCKER_GID="$(stat -c %g /var/run/docker.sock)"
+docker compose -f /vagrant/infra/vagrant/ops-compose.yml up -d --build
 docker compose -f /vagrant/infra/vagrant/ops-compose.yml ps

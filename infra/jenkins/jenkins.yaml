@@ -1,0 +1,72 @@
+# Jenkins Configuration as Code (ADR-0019). Every setting, the job and the credentials live here.
+# Changes made in the web UI are lost when Jenkins is rebuilt.
+# ${NAME} values are secrets: Jenkins reads them from the file /run/secrets/NAME (never in Git).
+jenkins:
+  systemMessage: "FlyNest CI. Configured from code: infra/jenkins/jenkins.yaml"
+  numExecutors: 1 # one build at a time, so memory peaks never stack (ADR-0005)
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+security:
+  gitHostKeyVerificationConfiguration:
+    # Trust GitHub's SSH host key on the first connection, then keep it.
+    sshHostKeyVerificationStrategy: "acceptFirstConnectionStrategy"
+
+unclassified:
+  location:
+    url: "http://192.168.56.20:8080/"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "aws-ci"
+              description: "trainee-30259-flynest-ci: push images to ECR"
+              username: "${AWS_CI_ACCESS_KEY_ID}"
+              password: "${AWS_CI_SECRET_ACCESS_KEY}"
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "github-deploy-key"
+              description: "Read-only deploy key for SujoySadhu/FlyNest"
+              username: "git"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/secrets/github-deploy-key}"
+
+jobs:
+  - script: |
+      pipelineJob('flynest-build') {
+        description('Builds, scans and pushes every changed FlyNest image. Steps: Jenkinsfile in the repository.')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') } // check GitHub every 2 minutes
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('git@github.com:SujoySadhu/FlyNest.git')
+                  credentials('github-deploy-key')
+                }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }

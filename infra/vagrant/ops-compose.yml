@@ -1,15 +1,25 @@
 # Jenkins and Grafana on the ops VM. Versions are pinned.
-# Jenkins is configured (pipeline, Configuration as Code) in T2.3.2.
 services:
   jenkins:
-    image: jenkins/jenkins:2.580.2-lts-jdk21
+    # Our own Jenkins image (infra/jenkins): pinned Jenkins LTS, plugins, Docker CLI and AWS CLI.
+    build: ../jenkins
+    image: flynest-jenkins:local
     restart: unless-stopped
     ports:
       - "8080:8080"
+    # The ops VM's docker group, so Jenkins may use the Docker socket (set by ops-setup.sh).
+    group_add:
+      - "${DOCKER_GID:?set by ops-setup.sh}"
     environment:
-      JAVA_OPTS: "-Xmx768m"   # Java memory cap, so Jenkins fits in the 4 GB VM (ADR-0005)
+      # Java memory cap, so Jenkins fits in the 4 GB VM (ADR-0005); no setup wizard: config is code.
+      JAVA_OPTS: "-Xmx768m -Djenkins.install.runSetupWizard=false"
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/casc/jenkins.yaml
     volumes:
       - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /vagrant/infra/jenkins/jenkins.yaml:/usr/share/jenkins/casc/jenkins.yaml:ro
+      # Secrets from the laptop's git-ignored secrets/jenkins folder (Runbook, section 9).
+      - /vagrant/secrets/jenkins:/run/secrets:ro
 
   grafana:
     image: grafana/grafana:13.3.0
