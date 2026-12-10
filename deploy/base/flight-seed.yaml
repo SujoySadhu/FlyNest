@@ -1,0 +1,35 @@
+# Demo flights for the next 45 days. Runs after every successful sync (PostSync hook).
+# The seed only adds what is missing, so running it again is safe.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: flight-seed
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: flight-seed
+          image: flynest/flight-service
+          command: ["python", "-m", "app.seed", "--days", "45"]
+          env:
+            - name: FLIGHT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: FLIGHT_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgres://flight_user:$(FLIGHT_DB_PASSWORD)@postgres:5432/flights?sslmode=disable
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 160Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}

@@ -1,0 +1,62 @@
+# FlyNest base (ADR-0006): everything DEV and PROD share. The overlays only add
+# the image digests and the few settings that differ.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flynest
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: flynest
+
+resources:
+  # Sync wave 0: data stores
+  - postgres.yaml
+  - redis.yaml
+  - rabbitmq.yaml
+  - mailpit.yaml
+  # Sync wave 1: database migrations (Argo CD runs them on every sync)
+  - migrations.yaml
+  # Sync wave 2: the services
+  - auth-service.yaml
+  - flight-service.yaml
+  - payment-service.yaml
+  - booking-service.yaml
+  - notification-service.yaml
+  - hold-expiry.yaml
+  # Sync wave 3: the web front end and its entry from outside
+  - web.yaml
+  - ingress.yaml
+  # After a successful sync: demo flights for the next 45 days
+  - flight-seed.yaml
+
+# The same files Docker Compose uses, so there is one copy of each.
+# Reading outside this folder needs "--load-restrictor LoadRestrictionsNone"
+# (set for Argo CD by scripts/bootstrap.sh).
+configMapGenerator:
+  - name: postgres-init
+    files:
+      - ../../db/init/01-create-databases.sh
+  - name: migrations-auth
+    files:
+      - ../../apps/auth-service/migrations/0001_create_users.up.sql
+      - ../../apps/auth-service/migrations/0001_create_users.down.sql
+  - name: migrations-flights
+    files:
+      - ../../apps/flight-service/migrations/0001_create_schema.up.sql
+      - ../../apps/flight-service/migrations/0001_create_schema.down.sql
+      - ../../apps/flight-service/migrations/0002_numbered_seats.up.sql
+      - ../../apps/flight-service/migrations/0002_numbered_seats.down.sql
+  - name: migrations-bookings
+    files:
+      - ../../apps/booking-service/migrations/0001_create_schema.up.sql
+      - ../../apps/booking-service/migrations/0001_create_schema.down.sql
+      - ../../apps/booking-service/migrations/0002_passenger_seats.up.sql
+      - ../../apps/booking-service/migrations/0002_passenger_seats.down.sql
+  - name: migrations-payments
+    files:
+      - ../../apps/payment-service/migrations/0001_create_schema.up.sql
+      - ../../apps/payment-service/migrations/0001_create_schema.down.sql
+  - name: migrations-notifications
+    files:
+      - ../../apps/notification-service/migrations/0001_create_schema.up.sql
+      - ../../apps/notification-service/migrations/0001_create_schema.down.sql

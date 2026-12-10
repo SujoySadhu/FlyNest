@@ -1,0 +1,69 @@
+# payment-service (Node.js): the simulated card payment gateway.
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-service
+spec:
+  selector:
+    app: payment-service
+  ports:
+    - name: http
+      port: 8004
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-service
+  template:
+    metadata:
+      labels:
+        app: payment-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      # 1000 is the "node" user in the Node.js image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: payment-service
+          image: flynest/payment-service
+          ports:
+            - name: http
+              containerPort: 8004
+          env:
+            - {name: SERVICE_NAME, value: payment-service}
+            - {name: PORT, value: "8004"}
+            - {name: LOG_LEVEL, value: info}
+            - {name: FAULT_ERROR_RATE, value: "0"}
+            - {name: SHUTDOWN_DELAY_SECONDS, value: "5"}
+            - name: PAYMENT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: PAYMENT_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgres://payment_user:$(PAYMENT_DB_PASSWORD)@postgres:5432/payments?sslmode=disable
+            - name: INTERNAL_API_TOKEN
+              valueFrom: {secretKeyRef: {name: flynest-env, key: INTERNAL_API_TOKEN}}
+            - name: PAYMENT_GATEWAY_KEY
+              valueFrom: {secretKeyRef: {name: flynest-env, key: PAYMENT_GATEWAY_KEY}}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}

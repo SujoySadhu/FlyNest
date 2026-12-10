@@ -1,0 +1,20 @@
+# The FlyNest app in DEV, listed by the root app (app-of-apps, ADR-0006).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: flynest
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:SujoySadhu/FlyNest.git
+    targetRevision: main
+    path: deploy/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: flynest
+  # DEV follows main by itself, and puts back anything changed by hand.
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

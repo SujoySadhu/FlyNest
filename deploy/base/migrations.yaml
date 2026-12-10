@@ -1,0 +1,198 @@
+# Database migrations, one Job per service (the same golang-migrate image as Docker Compose).
+# Argo CD runs them as sync hooks in wave 1: after PostgreSQL is ready, before the services start.
+# "up" only applies what is new, so running them on every sync is safe.
+# BeforeHookCreation: the last run stays visible until the next sync replaces it.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-auth
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.17.1
+          env:
+            - name: AUTH_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: AUTH_DB_PASSWORD}}
+          # Kubernetes replaces $(AUTH_DB_PASSWORD) with the value of the variable above.
+          args: ["-path", "/migrations", "-database", "postgres://auth_user:$(AUTH_DB_PASSWORD)@postgres:5432/auth?sslmode=disable", "up"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: migrations-auth
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-flights
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.17.1
+          env:
+            - name: FLIGHT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: FLIGHT_DB_PASSWORD}}
+          # Kubernetes replaces $(FLIGHT_DB_PASSWORD) with the value of the variable above.
+          args: ["-path", "/migrations", "-database", "postgres://flight_user:$(FLIGHT_DB_PASSWORD)@postgres:5432/flights?sslmode=disable", "up"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: migrations-flights
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-bookings
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.17.1
+          env:
+            - name: BOOKING_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: BOOKING_DB_PASSWORD}}
+          # Kubernetes replaces $(BOOKING_DB_PASSWORD) with the value of the variable above.
+          args: ["-path", "/migrations", "-database", "postgres://booking_user:$(BOOKING_DB_PASSWORD)@postgres:5432/bookings?sslmode=disable", "up"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: migrations-bookings
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-payments
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.17.1
+          env:
+            - name: PAYMENT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: PAYMENT_DB_PASSWORD}}
+          # Kubernetes replaces $(PAYMENT_DB_PASSWORD) with the value of the variable above.
+          args: ["-path", "/migrations", "-database", "postgres://payment_user:$(PAYMENT_DB_PASSWORD)@postgres:5432/payments?sslmode=disable", "up"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: migrations-payments
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate-notifications
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.17.1
+          env:
+            - name: NOTIFICATION_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: NOTIFICATION_DB_PASSWORD}}
+          # Kubernetes replaces $(NOTIFICATION_DB_PASSWORD) with the value of the variable above.
+          args: ["-path", "/migrations", "-database", "postgres://notification_user:$(NOTIFICATION_DB_PASSWORD)@postgres:5432/notifications?sslmode=disable", "up"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - name: migrations
+              mountPath: /migrations
+              readOnly: true
+      volumes:
+        - name: migrations
+          configMap:
+            name: migrations-notifications

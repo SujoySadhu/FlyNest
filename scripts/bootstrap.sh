@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
-# Prepare a FlyNest cluster: k3s, then Argo CD Core. The same script runs in DEV and PROD.
+# Prepare a FlyNest cluster: ECR login for the kubelet, k3s, Argo CD Core,
+# the app secrets and the root Argo CD app. The same script runs in DEV and PROD.
 # Usage (as root):  bootstrap.sh <dev|prod>
+# Secrets (ADR-0008):
+#   DEV   the Vagrantfile copies them into /etc/flynest before this script runs.
+#   PROD  this script reads them from Parameter Store with the server's own role.
 # Safe to run again: each step checks what is already there and only changes what is missing.
 set -euo pipefail
 
 ENVIRONMENT="${1:?usage: bootstrap.sh <dev|prod>}"
 K3S_VERSION="v1.34.13+k3s1"   # pinned: DEV and PROD always run the same Kubernetes (ADR-0002)
 ARGOCD_VERSION="v3.4.16"      # pinned Argo CD Core release (ADR-0006)
+# Kubelet plugin that logs in to ECR (official cloud-provider-aws build), pinned with its checksum.
+ECR_PROVIDER_VERSION="v1.34.4"
+ECR_PROVIDER_SHA256="6429ec3749aecf93b7c79ee016ef69f468bc79ee8fb33fecb7b4d67841e8004f"
+REPO_URL="git@github.com:SujoySadhu/FlyNest.git"
+SECRETS_DIR="/etc/flynest/secrets"
+PROVIDER_DIR="/usr/local/lib/flynest/credential-providers"
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+export PATH="$PATH:/snap/bin"   # the AWS CLI on PROD is a snap
 
 log() { echo "=== $*"; }
 
@@ -17,10 +28,57 @@ case "$ENVIRONMENT" in
 esac
 [ "$(id -u)" -eq 0 ] || { echo "Run as root (sudo)" >&2; exit 1; }
 
-# 1. k3s at the pinned version. Skipped when that exact version is already installed.
+# 1. ECR login for the kubelet (ADR-0006). The plugin gets a fresh ECR token whenever
+#    an image is pulled, so no registry password is stored anywhere.
+#    PROD: AWS credentials come from the server's role. DEV: from /etc/flynest/aws-credentials,
+#    the key of a pull-only user, copied there by the Vagrantfile.
+if ! echo "$ECR_PROVIDER_SHA256  $PROVIDER_DIR/ecr-credential-provider" | sha256sum -c --status 2>/dev/null; then
+  log "Installing ecr-credential-provider $ECR_PROVIDER_VERSION"
+  curl -sfL -o /tmp/ecr-credential-provider \
+    "https://storage.googleapis.com/k8s-staging-provider-aws/releases/${ECR_PROVIDER_VERSION}/linux/amd64/ecr-credential-provider-linux-amd64"
+  echo "$ECR_PROVIDER_SHA256  /tmp/ecr-credential-provider" | sha256sum -c -
+  install -D -m 0755 /tmp/ecr-credential-provider "$PROVIDER_DIR/ecr-credential-provider"
+  rm /tmp/ecr-credential-provider
+fi
+
+log "Writing the kubelet image credential settings"
+mkdir -p /etc/flynest /etc/rancher/k3s/config.yaml.d
+cat > /etc/flynest/image-credential-providers.yaml <<'EOF'
+apiVersion: kubelet.config.k8s.io/v1
+kind: CredentialProviderConfig
+providers:
+  - name: ecr-credential-provider
+    matchImages:
+      - "*.dkr.ecr.*.amazonaws.com"
+    defaultCacheDuration: "6h"
+    apiVersion: credentialprovider.kubelet.k8s.io/v1
+EOF
+if [ -f /etc/flynest/aws-credentials ]; then
+  cat >> /etc/flynest/image-credential-providers.yaml <<'EOF'
+    env:
+      - name: AWS_SHARED_CREDENTIALS_FILE
+        value: /etc/flynest/aws-credentials
+EOF
+fi
+
+# k3s reads every file in config.yaml.d. A new file only takes effect after k3s restarts.
+KUBELET_ARGS_FILE=/etc/rancher/k3s/config.yaml.d/10-flynest-ecr.yaml
+restart_k3s=false
+[ -f "$KUBELET_ARGS_FILE" ] || restart_k3s=true
+cat > "$KUBELET_ARGS_FILE" <<EOF
+kubelet-arg:
+  - "image-credential-provider-config=/etc/flynest/image-credential-providers.yaml"
+  - "image-credential-provider-bin-dir=$PROVIDER_DIR"
+EOF
+
+# 2. k3s at the pinned version. Skipped when that exact version is already installed.
 installed=$(k3s --version 2>/dev/null | awk 'NR==1 {print $3}' || true)
 if [ "$installed" = "$K3S_VERSION" ]; then
   log "k3s $K3S_VERSION already installed"
+  if [ "$restart_k3s" = true ]; then
+    log "Restarting k3s to load the new kubelet settings"
+    systemctl restart k3s
+  fi
 else
   log "Installing k3s $K3S_VERSION"
   curl -sfL https://get.k3s.io |
@@ -29,23 +87,85 @@ else
       --node-label "flynest/environment=$ENVIRONMENT"
 fi
 
-# 2. Wait until Kubernetes answers and the node is Ready.
+# 3. Wait until Kubernetes answers and the node is Ready.
 log "Waiting for the node to be Ready"
 until kubectl get nodes >/dev/null 2>&1; do sleep 2; done
 kubectl wait --for=condition=Ready node --all --timeout=180s
 
-# 3. Argo CD Core (no UI or API server). "apply" only changes what differs, so a second run is safe.
+# 4. Argo CD Core (no UI or API server). "apply" only changes what differs, so a second run is safe.
 log "Installing Argo CD Core $ARGOCD_VERSION"
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -n argocd --server-side --force-conflicts \
   -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/core-install.yaml"
 
+# Our Kustomize base reads files outside its own folder (db/init and the services' migrations),
+# so Argo CD must allow that. It is our own repository, so this is safe.
+kubectl -n argocd patch configmap argocd-cm --type merge \
+  -p '{"data":{"kustomize.buildOptions":"--load-restrictor LoadRestrictionsNone"}}'
+
 log "Waiting for Argo CD to be ready"
 kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
 kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
 
-# The root app-of-apps (Argo CD watching deploy/<environment> in Git) is added in T2.3.3,
-# together with the repository credentials it needs.
+# 5. PROD only: read the secrets from Parameter Store into /etc/flynest/secrets (root only).
+fetch_parameter() {
+  aws ssm get-parameter --region us-east-1 --with-decryption \
+    --name "/trainee-30259/flynest/prod/$1" \
+    --query Parameter.Value --output text > "$SECRETS_DIR/$2"
+}
+if [ "$ENVIRONMENT" = prod ]; then
+  if ! command -v aws >/dev/null; then
+    log "Installing the AWS CLI"
+    snap wait system seed.loaded
+    snap install aws-cli --classic
+  fi
+  log "Reading the secrets from Parameter Store"
+  install -d -m 0700 "$SECRETS_DIR"
+  fetch_parameter app-env app.env
+  fetch_parameter jwt-private-key jwt-private.pem
+  fetch_parameter argocd-deploy-key argocd-deploy-key
+  chmod 0600 "$SECRETS_DIR"/*
+fi
+
+# 6. Kubernetes secrets: the app settings, the JWT signing key, and the read-only
+#    deploy key Argo CD uses to read this repository. They never go into Git.
+log "Creating the Kubernetes secrets"
+kubectl create namespace flynest --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n flynest create secret generic flynest-env \
+  --from-env-file="$SECRETS_DIR/app.env" --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n flynest create secret generic flynest-jwt \
+  --from-file=jwt-private.pem="$SECRETS_DIR/jwt-private.pem" --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n argocd create secret generic flynest-repo \
+  --from-literal=type=git \
+  --from-literal=url="$REPO_URL" \
+  --from-file=sshPrivateKey="$SECRETS_DIR/argocd-deploy-key" \
+  --dry-run=client -o yaml |
+  kubectl label --local -f - argocd.argoproj.io/secret-type=repository -o yaml |
+  kubectl apply -f -
+
+# 7. The root app (app-of-apps): Argo CD watches deploy/argocd/<environment> in Git,
+#    and the apps listed there deploy everything else.
+log "Creating the root Argo CD app"
+kubectl apply -f - <<EOF
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: $REPO_URL
+    targetRevision: main
+    path: deploy/argocd/$ENVIRONMENT
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+EOF
 
 log "Cluster ready ($ENVIRONMENT)"
 kubectl get nodes -o wide

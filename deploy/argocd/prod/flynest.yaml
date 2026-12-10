@@ -1,0 +1,16 @@
+# The FlyNest app in PROD, listed by the root app (app-of-apps, ADR-0006).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: flynest
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:SujoySadhu/FlyNest.git
+    targetRevision: main
+    path: deploy/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: flynest
+  # PROD has no automatic sync: a person starts each release (Handbook, need 4).

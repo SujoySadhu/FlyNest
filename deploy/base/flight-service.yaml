@@ -1,0 +1,68 @@
+# flight-service (Python): airports, flight search, fares and seat maps.
+apiVersion: v1
+kind: Service
+metadata:
+  name: flight-service
+spec:
+  selector:
+    app: flight-service
+  ports:
+    - name: http
+      port: 8002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flight-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flight-service
+  template:
+    metadata:
+      labels:
+        app: flight-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: flight-service
+          image: flynest/flight-service
+          ports:
+            - name: http
+              containerPort: 8002
+          env:
+            - {name: SERVICE_NAME, value: flight-service}
+            - {name: PORT, value: "8002"}
+            - {name: LOG_LEVEL, value: info}
+            - {name: FAULT_ERROR_RATE, value: "0"}
+            - {name: SHUTDOWN_DELAY_SECONDS, value: "5"}
+            - name: FLIGHT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: FLIGHT_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgres://flight_user:$(FLIGHT_DB_PASSWORD)@postgres:5432/flights?sslmode=disable
+            - name: INTERNAL_API_TOKEN
+              valueFrom: {secretKeyRef: {name: flynest-env, key: INTERNAL_API_TOKEN}}
+            - {name: REDIS_URL, value: "redis://redis:6379/1"}
+            - {name: AUTH_JWKS_URL, value: "http://auth-service:8001/.well-known/jwks.json"}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}

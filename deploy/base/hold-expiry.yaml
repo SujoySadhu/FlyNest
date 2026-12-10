@@ -1,0 +1,56 @@
+# hold-expiry (Go, booking-service image): every minute, releases seats whose hold has run out.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hold-expiry
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hold-expiry
+  template:
+    metadata:
+      labels:
+        app: hold-expiry
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hold-expiry
+          image: flynest/booking-service
+          command: ["/app/hold-expiry"]
+          env:
+            - {name: SERVICE_NAME, value: hold-expiry}
+            - {name: PORT, value: "8003"}
+            - {name: LOG_LEVEL, value: info}
+            - {name: FAULT_ERROR_RATE, value: "0"}
+            - {name: SHUTDOWN_DELAY_SECONDS, value: "5"}
+            - {name: EXPIRY_LOOP_INTERVAL_SECONDS, value: "60"}
+            - name: BOOKING_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: BOOKING_DB_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgres://booking_user:$(BOOKING_DB_PASSWORD)@postgres:5432/bookings?sslmode=disable
+            - name: INTERNAL_API_TOKEN
+              valueFrom: {secretKeyRef: {name: flynest-env, key: INTERNAL_API_TOKEN}}
+            - name: RABBITMQ_USER
+              valueFrom: {secretKeyRef: {name: flynest-env, key: RABBITMQ_USER}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: RABBITMQ_PASSWORD}}
+            - name: RABBITMQ_URL
+              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672/
+            - {name: FLIGHT_SERVICE_URL, value: "http://flight-service:8002"}
+            - {name: PAYMENT_SERVICE_URL, value: "http://payment-service:8004"}
+            - {name: AUTH_JWKS_URL, value: "http://auth-service:8001/.well-known/jwks.json"}
+            - {name: HOLD_DURATION_SECONDS, value: "900"}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 96Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
