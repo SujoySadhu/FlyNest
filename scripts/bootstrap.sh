@@ -201,5 +201,9 @@ spec:
       selfHeal: true
 EOF
 
+# On one fresh DEV build the root app stayed "Unknown" with no error until a hard refresh.
+# Asking for one here costs nothing and makes the first sync start at once.
+kubectl annotate application root -n argocd argocd.argoproj.io/refresh=hard --overwrite
+
 log "Cluster ready ($ENVIRONMENT)"
 kubectl get nodes -o wide

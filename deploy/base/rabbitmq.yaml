@@ -47,6 +47,13 @@ spec:
               valueFrom: {secretKeyRef: {name: flynest-env, key: RABBITMQ_USER}}
             - name: RABBITMQ_DEFAULT_PASS
               valueFrom: {secretKeyRef: {name: flynest-env, key: RABBITMQ_PASSWORD}}
+          # RabbitMQ can take minutes to start on a busy or brand-new server (slow CPU).
+          # The startup probe gives it up to 5 minutes before the liveness probe may restart it.
+          startupProbe:
+            tcpSocket:
+              port: amqp
+            periodSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             exec:
               command: ["rabbitmq-diagnostics", "-q", "ping"]
@@ -56,8 +63,8 @@ spec:
           livenessProbe:
             tcpSocket:
               port: amqp
-            initialDelaySeconds: 60
             periodSeconds: 30
+            failureThreshold: 3
           resources:
             requests: {cpu: 100m, memory: 192Mi}
             limits: {memory: 384Mi}
