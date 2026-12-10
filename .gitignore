@@ -29,3 +29,6 @@ docs/guidelines/
 *.tfstate
 *.tfstate.*
 *.tfplan
+
+# Vagrant machine state (includes the private SSH keys of the VMs)
+.vagrant/

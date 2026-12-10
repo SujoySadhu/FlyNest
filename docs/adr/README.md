@@ -8,10 +8,10 @@
 | ADR | Decision | Written in ticket | Status |
 |---|---|---|---|
 | [0001](0001-own-application.md) | Build our own application (FlyNest, Flight Booking) | T1.1.1 | Proposed |
-| [0002](0002-k3s.md) | k3s as the Kubernetes distribution (DEV and PROD) | T1.4.1 | Proposed |
+| [0002](0002-k3s.md) | k3s as the Kubernetes distribution (DEV and PROD) | T1.4.1 → T2.2.1 | Accepted |
 | [0003](0003-terraform-remote-state.md) | Terraform with S3 remote state and native locking | T1.4.1 → T2.1.1 | Accepted |
 | [0004](0004-network-without-nat.md) | Network without NAT gateway or Elastic IP | T2.1.1 | Accepted |
-| [0005](0005-vagrant-dev.md) | DEV as Vagrant multi-machine (dev 4 GB, ops 4 GB) | T1.4.1 → T2.2.2 | Proposed |
+| [0005](0005-vagrant-dev.md) | DEV as Vagrant multi-machine (dev 4 GB, ops 4 GB) | T1.4.1 → T2.2.2 | Accepted |
 | [0006](0006-gitops-argocd.md) | GitOps with Argo CD Core (app-of-apps) and Kustomize | T1.4.1 → T2.3.3 | Proposed |
 | [0007](0007-session-manager.md) | Session Manager instead of SSH | T2.1.3 | Accepted |
 | [0008](0008-secrets-and-teardown.md) | Where we keep secrets, and how one command deletes everything | T1.4.1 → T2.3.3 | Proposed |

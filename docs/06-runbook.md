@@ -8,6 +8,7 @@
 | 0.2 | 8 Dec 2026 | Sujoy (trainee 30259) | Open a shell on the server; stop and start it |
 | 0.3 | 9 Dec 2026 | Sujoy (trainee 30259) | Set up and check the PROD cluster (k3s and Argo CD) |
 | 0.4 | 9 Dec 2026 | Sujoy (trainee 30259) | Automatic start and stop; `server.sh` |
+| 0.5 | 9 Dec 2026 | Sujoy (trainee 30259) | DEV on the laptop: the dev and ops VMs, and the laptop setup |
 
 ## 1. Purpose
 
@@ -19,7 +20,8 @@ How to build, run, fix and remove the FlyNest platform. Sections are added as ea
 | --- | --- |
 | AWS CLI with the `flynest` profile | `aws sts get-caller-identity --profile flynest` shows account and user |
 | Terraform 1.11 or newer | `terraform version` |
-| A Linux shell (WSL on Windows) | Commands are run from the repository root |
+| A Linux shell (WSL 1 on Windows, see section 8) | Commands are run from the repository root |
+| Vagrant and VirtualBox (for DEV) | `vagrant --version` (2.4 or newer) and VirtualBox 7 |
 | Session Manager plugin | `session-manager-plugin --version` shows a version |
 
 ## 3. Build the cloud resources
@@ -126,3 +128,57 @@ aws resourcegroupstaggingapi get-resources --profile flynest --region us-east-1 
 ```
 
 An empty list (`[]`) means nothing is left. A resource deleted seconds ago can still appear briefly; wait a minute and check again.
+
+## 8. DEV on the laptop (Vagrant)
+
+Two VMs, defined in `infra/vagrant/Vagrantfile` ([ADR-0005](adr/0005-vagrant-dev.md)):
+
+| VM | Address | Memory | Runs |
+| --- | --- | --- | --- |
+| `dev` | 192.168.56.10 | 4 GB | k3s and Argo CD (the same `bootstrap.sh` as PROD) |
+| `ops` | 192.168.56.20 | 4 GB, about 3 GB swap | Jenkins on port 8080 and Grafana on port 3000, in Docker |
+
+### 8.1 Laptop setup (once)
+
+VirtualBox needs the CPU's virtualization (VT-x) for itself. On Windows 11, WSL 2, Hyper-V and Virtualization-Based Security (VBS) take it, and VirtualBox then runs very slowly (the VM log `VBox.log` says `fall back to NEM`). Turn them off once. Run PowerShell **as Administrator** (the title bar says "Administrator"):
+
+| Step | Command | Undo |
+| --- | --- | --- |
+| 1. Back up WSL | `wsl --shutdown`, then `wsl --export Ubuntu <folder>\ubuntu-backup.tar` | `wsl --import Ubuntu <new folder> <folder>\ubuntu-backup.tar` |
+| 2. Switch WSL to version 1 (no hypervisor needed) | `wsl --set-version Ubuntu 1`, then `wsl --set-default-version 1` | `wsl --set-version Ubuntu 2` |
+| 3. Do not start Hyper-V at boot | `bcdedit /set hypervisorlaunchtype off` | `bcdedit /set hypervisorlaunchtype auto` |
+| 4. Do not start the VBS engine at boot | `bcdedit /set vsmlaunchtype off` | `bcdedit /deletevalue vsmlaunchtype` |
+| 5. Turn VBS off | `Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard" -Name EnableVirtualizationBasedSecurity -Value 0` | the same with `-Value 1` |
+| 6. Remove Virtual Machine Platform | `Disable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart` | `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform` |
+| 7. Restart Windows | | |
+
+Check after the restart:
+- `Get-ComputerInfo -Property HyperVisorPresent` shows `False`.
+- After a VM boots, `Select-String -Path "$HOME\VirtualBox VMs\flynest-ops\Logs\VBox.log" -Pattern "NEM:|VT-x"` shows `HM: Using VT-x` and no `NEM` line.
+
+WSL 1 cannot run Docker. Build and scan images on `ops` instead: the repository is at `/vagrant` there.
+
+### 8.2 Daily use
+
+Run these in PowerShell, from `infra\vagrant`:
+
+| Task | Command |
+| --- | --- |
+| Start both VMs (the first run builds them, about 15 minutes) | `vagrant up` |
+| See their state | `vagrant status` |
+| Log in | `vagrant ssh dev` or `vagrant ssh ops` |
+| Run one command inside | `vagrant ssh dev -c "sudo k3s kubectl get nodes"` |
+| Run the setup scripts again | `vagrant provision dev` or `vagrant provision ops` |
+| Shut both down | `vagrant halt` |
+| Delete and rebuild one | `vagrant destroy -f ops`, then `vagrant up ops` |
+
+**Always `vagrant halt` before restarting or shutting down Windows.** Otherwise VirtualBox saves the VMs' memory and may not be able to restore it.
+
+### 8.3 Problems we have met
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `Timed out while waiting for the machine to boot` | VirtualBox in NEM mode, so the boot takes many minutes | Do the laptop setup (8.1). Then `vagrant destroy -f <vm>` and `vagrant up <vm>`: a timed-out first boot leaves the VM half set up |
+| `vagrant ssh` asks for a password | The first boot timed out during the SSH key swap | `vagrant destroy -f <vm>`, then `vagrant up <vm>` |
+| `Could not rename the directory ... VERR_ALREADY_EXISTS` | `destroy` left the old VM folder behind | `vagrant destroy -f <vm>`; check `VBoxManage list vms` no longer shows it; delete `$HOME\VirtualBox VMs\<vm name>`; `vagrant up <vm>` |
+| `Config mismatch ... VERR_SSM_LOAD_CONFIG_MISMATCH` when resuming | The VM's memory was saved under a different VirtualBox mode | `VBoxManage discardstate <vm name>` (keeps the disk), then `vagrant up <vm>` |

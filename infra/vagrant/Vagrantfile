@@ -1,0 +1,42 @@
+# DEV environment on the laptop (ADR-0005): two VMs from one file.
+#   dev  192.168.56.10  4 GB  k3s and Argo CD, the same bootstrap as PROD
+#   ops  192.168.56.20  4 GB + 2 GB swap  Jenkins and Grafana in Docker
+# Usage, from this folder:  vagrant up   |   vagrant destroy -f
+BOX         = "bento/ubuntu-24.04"
+BOX_VERSION = "202510.26.0"   # pinned so every rebuild uses the same image
+
+Vagrant.configure("2") do |config|
+  config.vm.box         = BOX
+  config.vm.box_version = BOX_VERSION
+  # Two VMs booting on one laptop can be slow; wait up to 10 minutes (default 5) for the first login.
+  config.vm.boot_timeout = 600
+  # The repository root is shared into each VM as /vagrant, so the VMs run the same scripts as PROD.
+  config.vm.synced_folder "../..", "/vagrant"
+
+  config.vm.define "dev" do |dev|
+    dev.vm.hostname = "flynest-dev"
+    dev.vm.network "private_network", ip: "192.168.56.10"
+    dev.vm.provider "virtualbox" do |vb|
+      vb.name   = "flynest-dev"
+      vb.cpus   = 2
+      vb.memory = 4096
+    end
+    # k3s must use the host-only address, not the NAT one, so the laptop can reach the cluster.
+    dev.vm.provision "shell", inline: <<-SHELL
+      mkdir -p /etc/rancher/k3s
+      printf 'node-ip: 192.168.56.10\\n' > /etc/rancher/k3s/config.yaml
+      bash /vagrant/scripts/bootstrap.sh dev
+    SHELL
+  end
+
+  config.vm.define "ops" do |ops|
+    ops.vm.hostname = "flynest-ops"
+    ops.vm.network "private_network", ip: "192.168.56.20"
+    ops.vm.provider "virtualbox" do |vb|
+      vb.name   = "flynest-ops"
+      vb.cpus   = 2
+      vb.memory = 4096
+    end
+    ops.vm.provision "shell", path: "ops-setup.sh"
+  end
+end

@@ -1,0 +1,24 @@
+# Jenkins and Grafana on the ops VM. Versions are pinned.
+# Jenkins is configured (pipeline, Configuration as Code) in T2.3.2.
+services:
+  jenkins:
+    image: jenkins/jenkins:2.580.2-lts-jdk21
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      JAVA_OPTS: "-Xmx768m"   # Java memory cap, so Jenkins fits in the 4 GB VM (ADR-0005)
+    volumes:
+      - jenkins_home:/var/jenkins_home
+
+  grafana:
+    image: grafana/grafana:13.3.0
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  jenkins_home:
+  grafana_data:
