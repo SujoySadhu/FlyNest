@@ -10,6 +10,7 @@
 | 0.4 | 9 Dec 2026 | Sujoy (trainee 30259) | Automatic start and stop; `server.sh` |
 | 0.5 | 9 Dec 2026 | Sujoy (trainee 30259) | DEV on the laptop: the dev and ops VMs, and the laptop setup |
 | 0.6 | 10 Dec 2026 | Sujoy (trainee 30259) | Jenkins CI: secrets, start, log in, builds, key rotation |
+| 0.7 | 10 Dec 2026 | Sujoy (trainee 30259) | Deploy with Argo CD: secrets, DEV, PROD release, checks, problems |
 
 ## 1. Purpose
 
@@ -221,3 +222,62 @@ Never print, paste or commit these files.
 1. `aws iam create-access-key --user-name trainee-30259-flynest-ci --profile flynest > secrets/jenkins/aws-ci-key.json`, then split it into the two files again (9.1).
 2. `vagrant provision ops` so Jenkins reads the new key; run a build to check.
 3. `aws iam list-access-keys --user-name trainee-30259-flynest-ci --profile flynest`, then delete the old one: `aws iam delete-access-key --user-name trainee-30259-flynest-ci --access-key-id <old id> --profile flynest`.
+
+## 10. Deploy the app with Argo CD
+
+Argo CD deploys what is in `deploy/` on `main` ([ADR-0006](adr/0006-gitops-argocd.md)). DEV follows `main` by itself; PROD waits for a person. `scripts/bootstrap.sh` sets up everything a cluster needs: the ECR login, the secrets, the Argo CD project and the root app.
+
+### 10.1 Secrets (once)
+
+All files are git-ignored. Create them in WSL, from the repository root ([ADR-0008](adr/0008-secrets-and-teardown.md)):
+
+| File | How |
+| --- | --- |
+| `secrets/dev/app.env`, `secrets/prod/app.env` | `bash scripts/new-app-env.sh > secrets/dev/app.env` (and the same for `prod`): fresh random passwords |
+| `secrets/prod/jwt-private.pem` | `openssl genrsa -out secrets/prod/jwt-private.pem 2048` (DEV uses `secrets/jwt-private.pem`) |
+| `secrets/argocd/github-deploy-key` (and `.pub`) | `ssh-keygen -t ed25519 -N "" -C flynest-argocd -f secrets/argocd/github-deploy-key`; add the `.pub` on GitHub under Settings → Deploy keys, **read-only** |
+| `secrets/dev/aws-ecr-pull` | `aws iam create-access-key --user-name trainee-30259-flynest-dev-pull --profile flynest > secrets/dev/aws-ecr-pull.json`, then write a `[default]` section with the two values (no `.txt`, LF line endings). Check: `AWS_SHARED_CREDENTIALS_FILE=secrets/dev/aws-ecr-pull aws sts get-caller-identity --profile default` |
+
+PROD secrets go into Parameter Store (the boxes are made by Terraform, `app-secrets.tf`):
+`aws ssm put-parameter --profile flynest --region us-east-1 --name /trainee-30259/flynest/prod/<app-env|jwt-private-key|argocd-deploy-key> --type SecureString --overwrite --value file://<file>`
+
+Never print, paste or screenshot these files. A key that was shown anywhere is replaced at once.
+
+### 10.2 DEV
+
+| Task | Command (PowerShell in `infra\vagrant`, or inside `vagrant ssh dev`) |
+| --- | --- |
+| Set up or update the cluster (after changing secrets or `bootstrap.sh`) | `vagrant provision dev` |
+| See the apps | `sudo kubectl get applications -n argocd` |
+| See the pods | `sudo kubectl get pods -n flynest` |
+| Read Git now instead of waiting about 3 minutes | `sudo kubectl annotate application flynest -n argocd argocd.argoproj.io/refresh=hard --overwrite` |
+| Smoke test (WSL) | `SMOKE_BASE_URL=http://192.168.56.10 SMOKE_MAILPIT_URL= ~/smoke-venv/bin/python tests/smoke/smoke_test.py` |
+
+### 10.3 PROD release
+
+1. Merge the change to `main` and check DEV first.
+2. Open a shell on the server (section 4).
+3. Start the sync, recorded under your name:
+   `sudo kubectl -n argocd patch application flynest --type merge -p '{"operation":{"initiatedBy":{"username":"sujoy"},"sync":{"revision":"main"}}}'`
+4. Watch: `sudo kubectl get pods -n flynest --watch`, then `sudo kubectl get applications -n argocd` (Synced, Healthy).
+5. Smoke test (WSL), with the server's public address:
+   `SMOKE_BASE_URL=https://<public-ip> SMOKE_MAILPIT_URL= SMOKE_VERIFY_TLS=false ~/smoke-venv/bin/python tests/smoke/smoke_test.py`
+   (`SMOKE_VERIFY_TLS=false` only while PROD uses Traefik's self-signed certificate.)
+6. Memory: `sudo kubectl top nodes` must stay under 3.2 GB.
+
+A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends with `Cluster ready (prod)`). To run a newer `bootstrap.sh` on the running server: upload it with `aws s3 cp scripts/bootstrap.sh s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh --profile flynest`, then on the server `sudo /snap/bin/aws s3 cp s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh /usr/local/bin/flynest-bootstrap` and `sudo flynest-bootstrap prod`.
+
+### 10.4 Secret scan
+
+`~/bin/gitleaks git --redact .` from the repository root scans every commit; it must end with `no leaks found`. Reviewed exceptions, each with its reason, are in `.gitleaks.toml`.
+
+### 10.5 Problems we have met
+
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| `root` Unknown: `project default which does not exist` | Argo CD Core has no API server, which normally creates it | Fixed in `bootstrap.sh` (it creates the project) |
+| `root` Unknown: `SSH agent requested but SSH_AUTH_SOCK not-specified` | The repository key in the cluster is empty or wrong | Check the key is on GitHub; check `/etc/flynest/secrets` sizes are not 0; run bootstrap again |
+| `ImagePullBackOff`, k3s log says `no EC2 IMDS role found` (DEV) | The ECR plugin found no AWS key: `secrets/dev/aws-ecr-pull` missing or wrong | Fix the file (10.1), `vagrant provision dev`, then `sudo kubectl delete pods -n flynest --field-selector=status.phase=Pending` |
+| `RunContainerError` on auth-service | A secret mounted at `/run/secrets` clashed with Kubernetes' own files | Fixed: mounted at `/etc/flynest/jwt`; pods do not mount the API token |
+| Bootstrap stops after `Writing the kubelet image credential settings` | Old script: a missing file on a new server ended it | Fixed in `bootstrap.sh` |
+| Secret files on PROD are 0 bytes | The AWS CLI snap writes nothing when its output goes straight into a file | Fixed: values go through a variable, and an empty one stops the script |

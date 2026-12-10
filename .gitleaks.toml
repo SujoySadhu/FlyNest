@@ -1,0 +1,14 @@
+# Gitleaks settings for FlyNest (secret scan of the whole Git history).
+# Gitleaks reads this file by itself when it scans the repository.
+# We keep every default rule and only add reviewed exceptions, each with its reason.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """
+Jenkins plugin versions end in a Git commit hash (for example 2158.v19094c26f825),
+which the generic-api-key rule mistakes for a key. The file only lists plugin names and
+versions. Reviewed on 10 Dec 2026 (T2.3.3): all 24 findings were plugin versions, no secrets.
+"""
+paths = ['''^infra/jenkins/plugins\.txt$''']
