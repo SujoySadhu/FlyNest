@@ -6,9 +6,9 @@ resource "aws_iam_user" "dev_pull" {
   name                 = "${local.prefix}-dev-pull"
   permissions_boundary = local.boundary_arn
   # The access key is made by scripts/setup-all.sh, not Terraform, so it never enters the state.
-  # force_destroy deletes that key too, so destroy never gets stuck on it.
-  force_destroy = true
-  tags          = { Name = "${local.prefix}-dev-pull" }
+  # scripts/destroy-all.sh deletes that key before destroying the user. (force_destroy cannot be
+  # used: it also calls iam:DeleteLoginProfile, which the trainee boundary refuses.)
+  tags = { Name = "${local.prefix}-dev-pull" }
 }
 
 resource "aws_iam_user_policy" "dev_pull" {

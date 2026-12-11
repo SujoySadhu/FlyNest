@@ -71,6 +71,16 @@ backup_images() {
   done < <(deployed_images)
 }
 
+# Delete a user's access keys, so Terraform can delete the user (the key is not in Terraform).
+delete_access_keys() {
+  local user=$1 key
+  for key in $(aws_cli iam list-access-keys --user-name "$user" \
+                 --query 'AccessKeyMetadata[].AccessKeyId' --output text 2>/dev/null); do
+    aws_cli iam delete-access-key --user-name "$user" --access-key-id "$key"
+    echo "Deleted access key $key of $user"
+  done
+}
+
 # Keep the Databricks token in the git-ignored secrets/ folder, so setup-all.sh can store it again.
 save_databricks_token() {
   local token
@@ -128,7 +138,9 @@ else
   save_databricks_token
 fi
 
-# 5. Destroy every stack, then the VMs.
+# 5. Delete the access keys made outside Terraform, then destroy every stack, then the VMs.
+delete_access_keys trainee-30259-flynest-ci
+delete_access_keys trainee-30259-flynest-dev-pull
 for stack in "${STACKS[@]}"; do
   log "Destroying: $stack"
   terraform -chdir="$stack" destroy -auto-approve
