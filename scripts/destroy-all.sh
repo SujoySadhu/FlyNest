@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Destroy every FlyNest cloud resource with one command, then prove nothing is left.
-# Run from the repository root in WSL:  ./scripts/destroy-all.sh
+# Destroy every FlyNest resource with one command, then prove nothing is left.
+# Run from the repository root in WSL:
+#   ./scripts/destroy-all.sh           before a rebuild: first saves what setup-all.sh needs
+#   ./scripts/destroy-all.sh --final   at handover: also revokes the Databricks token
+# Destroys: the three Terraform stacks (everything in AWS) and the dev and ops VMs.
+# Keeps on the laptop, never in Git: the secrets/ folder and ~/flynest-backup (the saved images).
 set -euo pipefail
 
 PROFILE="flynest"
@@ -9,7 +13,9 @@ OWNER="trainee-30259"
 PROJECT="flynest"
 SECRET_PATH="/trainee-30259/flynest"
 TOKEN_PARAM="$SECRET_PATH/databricks-token"
+TOKEN_FILE="secrets/databricks-token"
 DATABRICKS_HOST="https://dbc-5778f818-1694.cloud.databricks.com"   # workspace address (not a secret)
+BACKUP_DIR="$HOME/flynest-backup/images"
 
 # Terraform stacks, newest first: later stacks depend on earlier ones.
 # bootstrap holds the state bucket, so it is always destroyed last.
@@ -19,15 +25,63 @@ STACKS=(
   infra/terraform/bootstrap
 )
 
-aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
+FINAL=false
+if [ "${1:-}" = "--final" ]; then
+  FINAL=true
+fi
 
-# Revoke the project's Databricks tokens (comment starts with "flynest").
-# Runs before Terraform destroy, because it reads the token from Parameter Store.
-revoke_databricks_tokens() {
-  if [ -z "$DATABRICKS_HOST" ]; then
-    echo "WARNING: DATABRICKS_HOST is empty. Revoke the Databricks token by hand."
-    return
+aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
+log() { echo "=== [$(date +%H:%M:%S)] $*"; }
+
+# The images PROD runs: one "repository-url digest" line each, read from the PROD overlay.
+deployed_images() {
+  python3 - deploy/overlays/prod/kustomization.yaml <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+for url, digest in re.findall(r"newName: (\S+)\s+digest: (sha256:[0-9a-f]+)", text):
+    print(url, digest)
+PY
+}
+
+# Save each deployed image to the laptop with skopeo, byte for byte, so setup-all.sh can push
+# back exactly the same digests. The ECR login lives in a temporary file, deleted at the end.
+backup_images() {
+  local registry auth url digest repo tag
+  registry=$(deployed_images | head -1 | cut -d/ -f1)
+  auth=$(mktemp)
+  trap 'rm -f "$auth"' RETURN
+  aws_cli ecr get-login-password | skopeo login --authfile "$auth" --username AWS --password-stdin "$registry"
+  mkdir -p "$BACKUP_DIR"
+  while read -r url digest; do
+    repo=${url#*/}
+    if [ -f "$BACKUP_DIR/$repo.digest" ] && [ "$(cat "$BACKUP_DIR/$repo.digest")" = "$digest" ]; then
+      echo "Already saved: $repo@$digest"
+      continue
+    fi
+    tag=$(aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" \
+            --query 'imageDetails[0].imageTags[0]' --output text)
+    rm -rf "${BACKUP_DIR:?}/$repo"
+    skopeo copy --authfile "$auth" "docker://$url@$digest" "dir:$BACKUP_DIR/$repo"
+    echo "$digest" > "$BACKUP_DIR/$repo.digest"
+    echo "$tag" > "$BACKUP_DIR/$repo.tag"
+    echo "Saved: $repo:$tag ($digest)"
+  done < <(deployed_images)
+}
+
+# Keep the Databricks token in the git-ignored secrets/ folder, so setup-all.sh can store it again.
+save_databricks_token() {
+  local token
+  token=$(aws_cli ssm get-parameter --name "$TOKEN_PARAM" --with-decryption \
+            --query Parameter.Value --output text 2>/dev/null || true)
+  if [ -n "$token" ] && [ "$token" != "placeholder-set-by-cli" ]; then
+    install -m 0600 /dev/null "$TOKEN_FILE"
+    printf '%s\n' "$token" > "$TOKEN_FILE"
+    echo "Databricks token saved to $TOKEN_FILE"
   fi
+}
+
+# Revoke the project's Databricks tokens (comment starts with "flynest"). Handover only.
+revoke_databricks_tokens() {
   local token ids
   token=$(aws_cli ssm get-parameter --name "$TOKEN_PARAM" --with-decryption \
             --query Parameter.Value --output text 2>/dev/null || true)
@@ -44,30 +98,42 @@ print(" ".join(t["token_id"] for t in tokens if t.get("comment", "").startswith(
       -d "{\"token_id\": \"$id\"}" "$DATABRICKS_HOST/api/2.0/token/delete" > /dev/null
     echo "Revoked Databricks token $id"
   done
+  rm -f "$TOKEN_FILE"
 }
 
 # 1. Show where we are, so we never destroy the wrong account.
 account=$(aws_cli sts get-caller-identity --query Account --output text)
-echo "Account: $account   Region: $REGION   Profile: $PROFILE"
+echo "Account: $account   Region: $REGION   Profile: $PROFILE   Final: $FINAL"
 
 # 2. Preview what will be deleted.
 for stack in "${STACKS[@]}"; do
-  echo "=== Preview: $stack"
+  log "Preview: $stack"
   terraform -chdir="$stack" plan -destroy -no-color | grep -E "will be destroyed|^Plan:" || true
 done
+log "Preview: laptop VMs dev and ops will be destroyed"
 
 # 3. Ask for explicit confirmation.
 read -rp "Type 'destroy' to delete everything listed above: " answer
 [ "$answer" = "destroy" ] || { echo "Cancelled. Nothing was deleted."; exit 1; }
 
-# 4. Revoke external credentials, then destroy every stack.
-revoke_databricks_tokens
+# 4. Save what a rebuild needs, or revoke external credentials at handover.
+if [ "$FINAL" = true ]; then
+  revoke_databricks_tokens
+else
+  log "Saving the deployed images to $BACKUP_DIR"
+  backup_images
+  save_databricks_token
+fi
+
+# 5. Destroy every stack, then the VMs.
 for stack in "${STACKS[@]}"; do
-  echo "=== Destroying: $stack"
+  log "Destroying: $stack"
   terraform -chdir="$stack" destroy -auto-approve
 done
+log "Destroying the dev and ops VMs"
+(cd infra/vagrant && vagrant.exe destroy -f dev ops)
 
-# 5. Prove nothing is left: anything still tagged as ours, or under our secret path, is an orphan.
+# 6. Prove nothing is left: anything still tagged as ours, or under our secret path, is an orphan.
 leftovers=$(aws_cli resourcegroupstaggingapi get-resources \
   --tag-filters "Key=Owner,Values=$OWNER" "Key=Project,Values=$PROJECT" \
   --query "ResourceTagMappingList[].ResourceARN" --output text)
@@ -80,4 +146,4 @@ if [ -n "$leftovers" ] || [ -n "$secrets" ]; then
   echo "(A resource deleted seconds ago can still appear briefly. Wait a minute and run the check again.)"
   exit 1
 fi
-echo "Done. No FlyNest resources remain in $REGION."
+log "Done. No FlyNest resources remain in $REGION, and the VMs are gone."

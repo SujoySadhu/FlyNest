@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Build every FlyNest cloud resource from code with one command.
+# Build every FlyNest resource from code and bring the app back with one command, no manual steps.
 # Run from the repository root in WSL:  ./scripts/setup-all.sh
+# Needs, on the laptop and never in Git: the secrets/ folder, and ~/flynest-backup (the images
+# saved by destroy-all.sh). A new PROD server deploys the approved app by itself on first boot;
+# later releases still need a person (ADR-0006).
+# Steps: AWS (Terraform) -> images back into ECR -> new access keys -> dev and ops VMs
+#        -> smoke test on PROD and DEV.
 set -euo pipefail
 
 PROFILE="flynest"
 REGION="us-east-1"
-TOKEN_PARAM="/trainee-30259/flynest/databricks-token"
+BACKUP_DIR="$HOME/flynest-backup/images"
+SMOKE_VENV="$HOME/smoke-venv"
+DEV_URL="http://192.168.56.10"
 
 # Terraform stacks, oldest first: bootstrap creates the state bucket the others use.
 STACKS=(
@@ -14,27 +21,155 @@ STACKS=(
   infra/terraform/prod
 )
 
-aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
+# Files that must exist before anything is built (all git-ignored, Runbook section 10.1).
+REQUIRED_SECRETS=(
+  secrets/prod/app.env
+  secrets/prod/jwt-private.pem
+  secrets/argocd/github-deploy-key
+  secrets/dev/app.env
+  secrets/jwt-private.pem
+  secrets/jenkins/JENKINS_ADMIN_PASSWORD
+  secrets/jenkins/github-deploy-key
+)
 
-# 1. Show where we are, so we never build in the wrong account.
+aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
+log() { echo "=== [$(date +%H:%M:%S)] $*"; }
+started=$(date +%s)
+
+# Try a command up to 5 times, 30 seconds apart (for example, a bucket name freed seconds ago).
+retry() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if "$@"; then
+      return 0
+    fi
+    echo "Attempt $attempt failed: $*" >&2
+    sleep 30
+  done
+  return 1
+}
+
+# Push each saved image back to ECR with its old tag, then check its digest did not change.
+restore_images() {
+  local auth registry digest_file repo digest tag url
+  auth=$(mktemp)
+  trap 'rm -f "$auth"' RETURN
+  registry=$(terraform -chdir=infra/terraform/prod output -json ecr_repository_urls \
+               | python3 -c 'import json, sys; print(next(iter(json.load(sys.stdin).values())).split("/")[0])')
+  aws_cli ecr get-login-password | skopeo login --authfile "$auth" --username AWS --password-stdin "$registry"
+  for digest_file in "$BACKUP_DIR"/*.digest; do
+    repo=$(basename "$digest_file" .digest)
+    digest=$(cat "$digest_file")
+    tag=$(cat "$BACKUP_DIR/$repo.tag")
+    url="$registry/$repo"
+    if aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" >/dev/null 2>&1; then
+      echo "Already in ECR: $repo@$digest"
+      continue
+    fi
+    skopeo copy --authfile "$auth" "dir:$BACKUP_DIR/$repo" "docker://$url:$tag"
+    aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" >/dev/null \
+      || { echo "FAILED: $repo came back with a different digest" >&2; return 1; }
+    echo "Restored: $repo:$tag ($digest)"
+  done
+}
+
+# New access key for a user that has none: the CI user (Jenkins) and the DEV pull user.
+# The key goes straight from AWS into the git-ignored secrets/ folder and is never printed.
+create_key_if_missing() {
+  local user=$1 json_file=$2 count
+  count=$(aws_cli iam list-access-keys --user-name "$user" --query 'length(AccessKeyMetadata)')
+  if [ "$count" -gt 0 ]; then
+    echo "$user already has an access key. Keeping it."
+    return
+  fi
+  install -m 0600 /dev/null "$json_file"
+  aws_cli iam create-access-key --user-name "$user" --output json > "$json_file"
+  echo "New access key for $user saved under secrets/"
+}
+
+write_key_files() {
+  python3 - <<'PY'
+import json, os
+def key(path):
+    return json.load(open(path))["AccessKey"]
+def write(path, text):
+    with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        f.write(text)
+ci = key("secrets/jenkins/aws-ci-key.json")
+write("secrets/jenkins/AWS_CI_ACCESS_KEY_ID", ci["AccessKeyId"])
+write("secrets/jenkins/AWS_CI_SECRET_ACCESS_KEY", ci["SecretAccessKey"])
+dev = key("secrets/dev/aws-ecr-pull.json")
+write("secrets/dev/aws-ecr-pull",
+      f"[default]\naws_access_key_id = {dev['AccessKeyId']}\naws_secret_access_key = {dev['SecretAccessKey']}\n")
+PY
+}
+
+# Run the booking smoke test until it passes (up to 40 tries, 60 seconds apart):
+# a new PROD server needs about 4 minutes to set itself up and about 15 to deploy the app.
+smoke() {
+  local name=$1 url=$2 verify=$3 attempt
+  for attempt in $(seq 40); do
+    if SMOKE_BASE_URL="$url" SMOKE_MAILPIT_URL='' SMOKE_VERIFY_TLS="$verify" \
+         "$SMOKE_VENV/bin/python" tests/smoke/smoke_test.py; then
+      log "$name smoke test passed"
+      return 0
+    fi
+    echo "$name is not ready yet (try $attempt of 40). Waiting 60 seconds."
+    sleep 60
+  done
+  echo "FAILED: the $name smoke test never passed" >&2
+  return 1
+}
+
+# 1. Check the tools, the secrets and the saved images before changing anything.
+for tool in aws terraform python3 skopeo vagrant.exe; do
+  command -v "$tool" >/dev/null || { echo "Missing tool: $tool (Runbook section 10.7)" >&2; exit 1; }
+done
+for file in "${REQUIRED_SECRETS[@]}"; do
+  [ -s "$file" ] || { echo "Missing secret file: $file (Runbook section 10.1)" >&2; exit 1; }
+done
+ls "$BACKUP_DIR"/*.digest >/dev/null 2>&1 \
+  || { echo "No saved images in $BACKUP_DIR. Run destroy-all.sh first, which saves them." >&2; exit 1; }
+if [ ! -x "$SMOKE_VENV/bin/python" ]; then
+  python3 -m venv "$SMOKE_VENV"
+  "$SMOKE_VENV/bin/pip" install -q -r tests/smoke/requirements.txt
+fi
+
+# 2. Show where we are, then ask once.
 account=$(aws_cli sts get-caller-identity --query Account --output text)
 echo "Account: $account   Region: $REGION   Profile: $PROFILE"
-
-# 2. Ask once, then build every stack in order.
 read -rp "Type 'build' to create everything: " answer
 [ "$answer" = "build" ] || { echo "Cancelled. Nothing was created."; exit 1; }
 
+# 3. AWS: every stack in order. The PROD server is created after its secrets exist.
 for stack in "${STACKS[@]}"; do
-  echo "=== Building: $stack"
+  log "Building: $stack"
   terraform -chdir="$stack" init -input=false
-  terraform -chdir="$stack" apply -auto-approve -input=false
+  retry terraform -chdir="$stack" apply -auto-approve -input=false
 done
+instance=$(terraform -chdir=infra/terraform/prod output -raw instance_id)
+public_ip=$(terraform -chdir=infra/terraform/prod output -raw public_ip)
 
-# 3. Remind about the one value that is set by hand (never stored in code).
-token=$(aws_cli ssm get-parameter --name "$TOKEN_PARAM" --with-decryption \
-          --query Parameter.Value --output text 2>/dev/null || true)
-if [ "$token" = "placeholder-set-by-cli" ]; then
-  echo "NEXT: set the Databricks token by hand (it is never stored in code):"
-  echo "  aws --profile $PROFILE ssm put-parameter --name $TOKEN_PARAM --type SecureString --overwrite --value '<token>'"
-fi
-echo "Done. Every stack is built."
+# 4. The images PROD and DEV run, back into ECR with the same digests.
+log "Restoring the saved images to ECR"
+restore_images
+
+# 5. New access keys for Jenkins and the DEV cluster (their old keys died with the users).
+log "Creating access keys"
+create_key_if_missing trainee-30259-flynest-ci secrets/jenkins/aws-ci-key.json
+create_key_if_missing trainee-30259-flynest-dev-pull secrets/dev/aws-ecr-pull.json
+write_key_files
+sleep 15   # a new key takes a few seconds to work everywhere in AWS
+
+# 6. The laptop VMs. --provision re-runs their setup, so a running VM picks up the new keys.
+log "Building the ops and dev VMs"
+(cd infra/vagrant && vagrant.exe up --provision ops dev)
+
+# 7. The new PROD server releases the app by itself on first boot (bootstrap.sh, step 9).
+#    Wait for it with the smoke test, then check DEV the same way.
+log "Waiting for PROD ($instance) to set itself up and deploy the app"
+smoke PROD "https://$public_ip" false
+smoke DEV "$DEV_URL" true
+
+minutes=$(( ($(date +%s) - started) / 60 ))
+log "Done in $minutes minutes. PROD: https://$public_ip   DEV: $DEV_URL"

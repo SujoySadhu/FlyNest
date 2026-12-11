@@ -221,9 +221,34 @@ spec:
       selfHeal: true
 EOF
 
+# 9. PROD only: the first release on a brand-new server starts by itself.
+#    A new server has nothing running to protect, and Git already holds the approved PROD
+#    overlay (it changes only through a merged pull request). Every later release still needs
+#    a person (Runbook 10.3). Recorded in Argo CD under the name below.
+first_release() {
+  local tries=0 state
+  # Wait up to 10 minutes for the root app to create the flynest app.
+  until kubectl get application flynest -n argocd >/dev/null 2>&1 || [ "$tries" -ge 60 ]; do
+    tries=$((tries + 1))
+    sleep 10
+  done
+  state=$(kubectl get application flynest -n argocd \
+            -o jsonpath='{.status.history}{.status.operationState.phase}' 2>/dev/null || echo "missing")
+  if [ -z "$state" ]; then
+    log "First release on this new PROD server"
+    kubectl -n argocd patch application flynest --type merge \
+      -p '{"operation":{"initiatedBy":{"username":"bootstrap.sh (first boot of a new server)"},"sync":{"revision":"main"}}}'
+  else
+    log "PROD already has releases: the next one needs a person (Runbook 10.3)"
+  fi
+}
+
 # On one fresh DEV build the root app stayed "Unknown" with no error until a hard refresh.
 # Asking for one here costs nothing and makes the first sync start at once.
 kubectl annotate application root -n argocd argocd.argoproj.io/refresh=hard --overwrite
+if [ "$ENVIRONMENT" = prod ]; then
+  first_release
+fi
 
 log "Cluster ready ($ENVIRONMENT)"
 kubectl get nodes -o wide

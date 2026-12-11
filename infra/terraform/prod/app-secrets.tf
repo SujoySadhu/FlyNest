@@ -1,13 +1,25 @@
-# Boxes for the PROD app secrets (ADR-0008, option D).
-# Terraform creates and deletes each parameter. The real value is put in once by hand
-# with the AWS CLI (Runbook, section 10), so it never reaches Terraform code, plans or state.
+# The PROD app secrets (ADR-0008, option D).
+# Terraform reads each value from the git-ignored secrets/ folder and writes it as a write-only
+# value: AWS stores it encrypted, but it never appears in Terraform plans or state.
 # The server reads them at bootstrap with its own role (scripts/bootstrap.sh, step 5).
+# After changing a secret file, raise secrets_version by one so Terraform sends the new value.
 
 locals {
+  secrets_dir     = "${path.module}/../../../secrets"
+  secrets_version = 1
   app_secrets = {
-    app-env           = "App settings and passwords (the app.env file)"
-    jwt-private-key   = "RSA key that auth-service signs tokens with"
-    argocd-deploy-key = "Read-only GitHub deploy key Argo CD reads the repository with"
+    app-env = {
+      description = "App settings and passwords (the app.env file)"
+      file        = "prod/app.env"
+    }
+    jwt-private-key = {
+      description = "RSA key that auth-service signs tokens with"
+      file        = "prod/jwt-private.pem"
+    }
+    argocd-deploy-key = {
+      description = "Read-only GitHub deploy key Argo CD reads the repository with"
+      file        = "argocd/github-deploy-key"
+    }
   }
 }
 
@@ -15,9 +27,15 @@ resource "aws_ssm_parameter" "app" {
   for_each = local.app_secrets
 
   name             = "/trainee-30259/flynest/prod/${each.key}"
-  description      = "${each.value}. Value set by hand with the AWS CLI, never in Terraform."
+  description      = "${each.value.description}. Set from the git-ignored secrets folder, never stored in Terraform state."
   type             = "SecureString" # encrypted with the AWS-managed key aws/ssm
-  value_wo         = "placeholder-set-by-cli"
-  value_wo_version = 1
+  value_wo         = file("${local.secrets_dir}/${each.value.file}")
+  value_wo_version = local.secrets_version
   tags             = { Name = "${local.prefix}-ssm-prod-${each.key}" }
+
+  # Changing only the description makes the AWS provider resend the value, which it cannot do for a
+  # write-only value (AWS refuses it as empty). A new parameter gets the current description anyway.
+  lifecycle {
+    ignore_changes = [description]
+  }
 }

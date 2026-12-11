@@ -5,7 +5,10 @@
 resource "aws_iam_user" "dev_pull" {
   name                 = "${local.prefix}-dev-pull"
   permissions_boundary = local.boundary_arn
-  tags                 = { Name = "${local.prefix}-dev-pull" }
+  # The access key is made by scripts/setup-all.sh, not Terraform, so it never enters the state.
+  # force_destroy deletes that key too, so destroy never gets stuck on it.
+  force_destroy = true
+  tags          = { Name = "${local.prefix}-dev-pull" }
 }
 
 resource "aws_iam_user_policy" "dev_pull" {
