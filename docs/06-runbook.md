@@ -11,6 +11,7 @@
 | 0.5 | 9 Dec 2026 | Sujoy (trainee 30259) | DEV on the laptop: the dev and ops VMs, and the laptop setup |
 | 0.6 | 10 Dec 2026 | Sujoy (trainee 30259) | Jenkins CI: secrets, start, log in, builds, key rotation |
 | 0.7 | 10 Dec 2026 | Sujoy (trainee 30259) | Deploy with Argo CD: secrets, DEV, PROD release, checks, problems |
+| 0.8 | 11 Dec 2026 | Sujoy (trainee 30259) | Rebuild from zero: times and new problems (see the rebuild log) |
 
 ## 1. Purpose
 
@@ -281,3 +282,11 @@ A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends
 | `RunContainerError` on auth-service | A secret mounted at `/run/secrets` clashed with Kubernetes' own files | Fixed: mounted at `/etc/flynest/jwt`; pods do not mount the API token |
 | Bootstrap stops after `Writing the kubelet image credential settings` | Old script: a missing file on a new server ended it | Fixed in `bootstrap.sh` |
 | Secret files on PROD are 0 bytes | The AWS CLI snap writes nothing when its output goes straight into a file | Fixed: values go through a variable, and an empty one stops the script |
+| Bootstrap stops with `no matching resources found` | The API answered before the node had registered | Fixed: bootstrap waits until a node exists. Read `/var/log/flynest-bootstrap.log` (DEV and PROD) for any other failure |
+| RabbitMQ restarts in a loop on a new PROD server | Slow first start (few CPU credits) | Fixed: startup probe, up to 5 minutes |
+
+### 10.6 Rebuild from zero
+
+- PROD: `terraform apply -replace=aws_instance.app` (in `infra/terraform/prod`), wait for `Cluster ready (prod)`, approve the release (10.3), smoke test. About 15 minutes.
+- DEV: `vagrant destroy -f dev`, then `vagrant up dev`; DEV syncs by itself; smoke test. About 17 minutes.
+- Times and findings: [rebuild log](reports/rebuild-log.md).

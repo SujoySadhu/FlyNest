@@ -33,7 +33,8 @@ Vagrant.configure("2") do |config|
       install -m 0600 /vagrant/secrets/jwt-private.pem /etc/flynest/secrets/jwt-private.pem
       install -m 0600 /vagrant/secrets/argocd/github-deploy-key /etc/flynest/secrets/argocd-deploy-key
       install -m 0600 /vagrant/secrets/dev/aws-ecr-pull /etc/flynest/aws-credentials
-      bash /vagrant/scripts/bootstrap.sh dev
+      # The log stays in the VM, the same as on PROD: /var/log/flynest-bootstrap.log
+      bash /vagrant/scripts/bootstrap.sh dev 2>&1 | tee /var/log/flynest-bootstrap.log
     SHELL
   end
 
