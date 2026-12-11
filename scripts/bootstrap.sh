@@ -130,8 +130,9 @@ kubectl -n argocd patch configmap argocd-cm --type merge \
   -p '{"data":{"kustomize.buildOptions":"--load-restrictor LoadRestrictionsNone"}}'
 
 log "Waiting for Argo CD to be ready"
-kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
-kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
+# Up to 10 minutes each: on a slow network the first image download alone can take 5 minutes.
+kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
+kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=600s
 
 # 5. PROD only: read the secrets from Parameter Store into /etc/flynest/secrets (root only).
 # The value is read into a variable first, then written to the file. Writing the AWS CLI
