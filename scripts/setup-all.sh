@@ -49,9 +49,11 @@ retry() {
   return 1
 }
 
-# Push each saved image back to ECR with its old tag, then check its digest did not change.
+# Push each saved image back to ECR with its old tag.
+# A saved image's digest is the sha256 checksum of its manifest.json. --preserve-digests makes
+# skopeo stop rather than push anything under a different digest; then ECR is asked to confirm.
 restore_images() {
-  local auth registry digest_file repo digest tag url
+  local auth registry dir repo digest tag url
   # skopeo keeps its login in this file; it must start as an empty JSON object, not an empty file.
   auth=$(mktemp)
   echo '{}' > "$auth"
@@ -59,16 +61,16 @@ restore_images() {
   registry=$(terraform -chdir=infra/terraform/prod output -json ecr_repository_urls \
                | python3 -c 'import json, sys; print(next(iter(json.load(sys.stdin).values())).split("/")[0])')
   aws_cli ecr get-login-password | skopeo login --authfile "$auth" --username AWS --password-stdin "$registry"
-  for digest_file in "$BACKUP_DIR"/*.digest; do
-    repo=$(basename "$digest_file" .digest)
-    digest=$(cat "$digest_file")
+  for dir in "$BACKUP_DIR"/*/; do
+    repo=$(basename "$dir")
+    digest="sha256:$(sha256sum "$dir/manifest.json" | cut -d' ' -f1)"
     tag=$(cat "$BACKUP_DIR/$repo.tag")
     url="$registry/$repo"
     if aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" >/dev/null 2>&1; then
       echo "Already in ECR: $repo@$digest"
       continue
     fi
-    skopeo copy --authfile "$auth" "dir:$BACKUP_DIR/$repo" "docker://$url:$tag"
+    skopeo copy --all --preserve-digests --authfile "$auth" "dir:$dir" "docker://$url:$tag"
     aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" >/dev/null \
       || { echo "FAILED: $repo came back with a different digest" >&2; return 1; }
     echo "Restored: $repo:$tag ($digest)"
@@ -130,7 +132,7 @@ done
 for file in "${REQUIRED_SECRETS[@]}"; do
   [ -s "$file" ] || { echo "Missing secret file: $file (Runbook section 10.1)" >&2; exit 1; }
 done
-ls "$BACKUP_DIR"/*.digest >/dev/null 2>&1 \
+ls "$BACKUP_DIR"/*/manifest.json >/dev/null 2>&1 \
   || { echo "No saved images in $BACKUP_DIR. Run destroy-all.sh first, which saves them." >&2; exit 1; }
 if [ ! -x "$SMOKE_VENV/bin/python" ]; then
   python3 -m venv "$SMOKE_VENV"

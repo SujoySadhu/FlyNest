@@ -45,8 +45,13 @@ PY
 
 # Save each deployed image to the laptop with skopeo, byte for byte, so setup-all.sh can push
 # back exactly the same digests. The ECR login lives in a temporary file, deleted at the end.
+#   --all               keep the whole image, including an "image index" (the small wrapper file
+#                       docker buildx adds). Without it only the image inside is saved, and its
+#                       digest is different from the one in the overlay (the 11 Dec lesson).
+#   --preserve-digests  stop with an error instead of saving anything that would change the digest.
+# A saved image's digest is the sha256 checksum of its manifest.json, so we check it right away.
 backup_images() {
-  local first registry auth url digest repo tag
+  local first registry auth url digest repo tag saved
   read -r first _ < <(deployed_images)
   registry=${first%%/*}
   # skopeo keeps its login in this file; it must start as an empty JSON object, not an empty file.
@@ -57,15 +62,22 @@ backup_images() {
   mkdir -p "$BACKUP_DIR"
   while read -r url digest; do
     repo=${url#*/}
-    if [ -f "$BACKUP_DIR/$repo.digest" ] && [ "$(cat "$BACKUP_DIR/$repo.digest")" = "$digest" ]; then
-      echo "Already saved: $repo@$digest"
-      continue
+    if [ -f "$BACKUP_DIR/$repo/manifest.json" ]; then
+      saved="sha256:$(sha256sum "$BACKUP_DIR/$repo/manifest.json" | cut -d' ' -f1)"
+      if [ "$saved" = "$digest" ]; then
+        echo "Already saved: $repo@$digest"
+        continue
+      fi
     fi
     tag=$(aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" \
             --query 'imageDetails[0].imageTags[0]' --output text)
     rm -rf "${BACKUP_DIR:?}/$repo"
-    skopeo copy --authfile "$auth" "docker://$url@$digest" "dir:$BACKUP_DIR/$repo"
-    echo "$digest" > "$BACKUP_DIR/$repo.digest"
+    skopeo copy --all --preserve-digests --authfile "$auth" "docker://$url@$digest" "dir:$BACKUP_DIR/$repo"
+    saved="sha256:$(sha256sum "$BACKUP_DIR/$repo/manifest.json" | cut -d' ' -f1)"
+    if [ "$saved" != "$digest" ]; then
+      echo "FAILED: the saved copy of $repo has digest $saved, not $digest" >&2
+      return 1
+    fi
     echo "$tag" > "$BACKUP_DIR/$repo.tag"
     echo "Saved: $repo:$tag ($digest)"
   done < <(deployed_images)
