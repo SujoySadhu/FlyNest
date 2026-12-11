@@ -52,7 +52,9 @@ retry() {
 # Push each saved image back to ECR with its old tag, then check its digest did not change.
 restore_images() {
   local auth registry digest_file repo digest tag url
+  # skopeo keeps its login in this file; it must start as an empty JSON object, not an empty file.
   auth=$(mktemp)
+  echo '{}' > "$auth"
   trap 'rm -f "$auth"' RETURN
   registry=$(terraform -chdir=infra/terraform/prod output -json ecr_repository_urls \
                | python3 -c 'import json, sys; print(next(iter(json.load(sys.stdin).values())).split("/")[0])')

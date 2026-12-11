@@ -46,9 +46,12 @@ PY
 # Save each deployed image to the laptop with skopeo, byte for byte, so setup-all.sh can push
 # back exactly the same digests. The ECR login lives in a temporary file, deleted at the end.
 backup_images() {
-  local registry auth url digest repo tag
-  registry=$(deployed_images | head -1 | cut -d/ -f1)
+  local first registry auth url digest repo tag
+  read -r first _ < <(deployed_images)
+  registry=${first%%/*}
+  # skopeo keeps its login in this file; it must start as an empty JSON object, not an empty file.
   auth=$(mktemp)
+  echo '{}' > "$auth"
   trap 'rm -f "$auth"' RETURN
   aws_cli ecr get-login-password | skopeo login --authfile "$auth" --username AWS --password-stdin "$registry"
   mkdir -p "$BACKUP_DIR"
