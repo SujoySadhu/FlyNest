@@ -1,5 +1,7 @@
 # DEV overlay: the base, with the images built by Jenkins at commit 6736c73.
 # Each image is named by its digest (ADR-0011). Promoting to PROD copies these digests.
+# 11 Dec: the digests changed after the rebuild. The images are the same (same layers and
+# config), but the backup had kept only the image inside each "image index" wrapper (#662147).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -9,19 +11,19 @@ resources:
 images:
   - name: flynest/auth-service
     newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-auth-service
-    digest: sha256:6ef09aaaa995203775cc48e9ef15a383e29e2072bd546f1fe0ebf0830783bd8f
+    digest: sha256:872d721da54046ef55d089d3891a02d2f60a6c29b5412a748562ee495ce0efd2
   - name: flynest/flight-service
     newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-flight-service
-    digest: sha256:017122440de722c6940258a00a5700b4b74ab78ab706230c6b83f8c6c4e813ad
+    digest: sha256:300a8d2961123695972bd63dd16a3fd0fd7f933de7de30db37273fbb4dba7fbb
   - name: flynest/booking-service
     newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-booking-service
-    digest: sha256:c29b292be4caf6fe5fd3b15a766c44f0891441c1496dd9bc65105fcfbd34a286
+    digest: sha256:e75995067552aa606f94ad3501d1ee1c7030acddecd9476901f2c461f45e8a85
   - name: flynest/payment-service
     newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-payment-service
-    digest: sha256:1e506743b22fefa97609778a81ab808afd387827b07c6e35c0ac90cdaaf52929
+    digest: sha256:31888b254daebd4da008151aab4e89ee211fb6a5ac79c029f6e03f13263ac9fd
   - name: flynest/notification-service
     newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-notification-service
-    digest: sha256:70947ce8cbf73a3db005961661dbf42e9c240bebe9dd36e34f359b9d6fc7c0a0
+    digest: sha256:9b0e6414729dc4814d9892e1089a24e9db46dfad518f7fa4c580d00304a64951
   - name: flynest/web
     newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web
-    digest: sha256:529783d0320c696d24a8fc37c62be8fc4fccfdfbda889ca60e0684b7918d248c
+    digest: sha256:027394ae2b6a7be2425486aae7f6c3a8e6fd76099b1d5e0ea77504482a15f081
