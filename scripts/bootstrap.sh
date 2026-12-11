@@ -22,6 +22,21 @@ export PATH="$PATH:/snap/bin"   # the AWS CLI on PROD is a snap
 
 log() { echo "=== $*"; }
 
+# Steps that download from the internet are tried up to 5 times, 15 seconds apart,
+# so a short network or GitHub hiccup does not stop the whole setup.
+retry() {
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if "$@"; then
+      return 0
+    fi
+    echo "Attempt $attempt failed: $*" >&2
+    sleep 15
+  done
+  echo "Giving up after 5 attempts: $*" >&2
+  return 1
+}
+
 case "$ENVIRONMENT" in
   dev | prod) ;;
   *) echo "Environment must be dev or prod" >&2; exit 1 ;;
@@ -34,7 +49,7 @@ esac
 #    the key of a pull-only user, copied there by the Vagrantfile.
 if ! echo "$ECR_PROVIDER_SHA256  $PROVIDER_DIR/ecr-credential-provider" | sha256sum -c --status 2>/dev/null; then
   log "Installing ecr-credential-provider $ECR_PROVIDER_VERSION"
-  curl -sfL -o /tmp/ecr-credential-provider \
+  retry curl -sfL -o /tmp/ecr-credential-provider \
     "https://storage.googleapis.com/k8s-staging-provider-aws/releases/${ECR_PROVIDER_VERSION}/linux/amd64/ecr-credential-provider-linux-amd64"
   echo "$ECR_PROVIDER_SHA256  /tmp/ecr-credential-provider" | sha256sum -c -
   install -D -m 0755 /tmp/ecr-credential-provider "$PROVIDER_DIR/ecr-credential-provider"
@@ -87,22 +102,27 @@ if [ "$installed" = "$K3S_VERSION" ]; then
   fi
 else
   log "Installing k3s $K3S_VERSION"
-  curl -sfL https://get.k3s.io |
-    INSTALL_K3S_VERSION="$K3S_VERSION" sh -s - server \
-      --write-kubeconfig-mode 0600 \
-      --node-label "flynest/environment=$ENVIRONMENT"
+  retry curl -sfL -o /tmp/k3s-install.sh https://get.k3s.io
+  retry env INSTALL_K3S_VERSION="$K3S_VERSION" sh /tmp/k3s-install.sh server \
+    --write-kubeconfig-mode 0600 \
+    --node-label "flynest/environment=$ENVIRONMENT"
+  rm /tmp/k3s-install.sh
 fi
 
 # 3. Wait until Kubernetes answers and the node is Ready.
+# The API can answer before the node has registered itself. "kubectl wait ... --all" then
+# finds nothing and fails ("no matching resources found"), so first wait until a node exists.
 log "Waiting for the node to be Ready"
-until kubectl get nodes >/dev/null 2>&1; do sleep 2; done
+until [ -n "$(kubectl get nodes -o name 2>/dev/null)" ]; do sleep 2; done
 kubectl wait --for=condition=Ready node --all --timeout=180s
 
 # 4. Argo CD Core (no UI or API server). "apply" only changes what differs, so a second run is safe.
 log "Installing Argo CD Core $ARGOCD_VERSION"
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd --server-side --force-conflicts \
-  -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/core-install.yaml"
+retry curl -sfL -o /tmp/argocd-core-install.yaml \
+  "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/core-install.yaml"
+retry kubectl apply -n argocd --server-side --force-conflicts -f /tmp/argocd-core-install.yaml
+rm /tmp/argocd-core-install.yaml
 
 # Our Kustomize base reads files outside its own folder (db/init and the services' migrations),
 # so Argo CD must allow that. It is our own repository, so this is safe.
