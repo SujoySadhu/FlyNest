@@ -149,9 +149,33 @@ log "Destroying the dev and ops VMs"
 (cd infra/vagrant && vagrant.exe destroy -f dev ops)
 
 # 6. Prove nothing is left: anything still tagged as ours, or under our secret path, is an orphan.
-leftovers=$(aws_cli resourcegroupstaggingapi get-resources \
-  --tag-filters "Key=Owner,Values=$OWNER" "Key=Project,Values=$PROJECT" \
-  --query "ResourceTagMappingList[].ResourceARN" --output text)
+#    The tag search lags behind: terminated servers and just-deleted disks or security groups can
+#    still be listed for up to an hour. So each EC2 item is asked about directly before it counts.
+really_exists() {
+  local arn=$1 id=${1##*/} state
+  case "$arn" in
+    *:instance/*)
+      state=$(aws_cli ec2 describe-instances --instance-ids "$id" \
+                --query 'Reservations[0].Instances[0].State.Name' --output text 2>/dev/null || true)
+      [ -n "$state" ] && [ "$state" != "None" ] && [ "$state" != "terminated" ] ;;
+    *:volume/*)
+      aws_cli ec2 describe-volumes --volume-ids "$id" >/dev/null 2>&1 ;;
+    *:security-group/*)
+      aws_cli ec2 describe-security-groups --group-ids "$id" >/dev/null 2>&1 ;;
+    *)
+      true ;;
+  esac
+}
+leftovers=""
+for arn in $(aws_cli resourcegroupstaggingapi get-resources \
+               --tag-filters "Key=Owner,Values=$OWNER" "Key=Project,Values=$PROJECT" \
+               --query "ResourceTagMappingList[].ResourceARN" --output text); do
+  if really_exists "$arn"; then
+    leftovers="$leftovers $arn"
+  else
+    echo "Already gone (the tag search is behind): $arn"
+  fi
+done
 secrets=$(aws_cli ssm get-parameters-by-path --path "$SECRET_PATH" --recursive \
   --query "Parameters[].Name" --output text)
 
