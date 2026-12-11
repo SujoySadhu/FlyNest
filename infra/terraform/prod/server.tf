@@ -22,6 +22,9 @@ resource "aws_instance" "app" {
   # First boot runs scripts/bootstrap.sh (k3s and Argo CD Core), so a new server sets itself up.
   # Later edits to the script are applied by running "sudo flynest-bootstrap prod"
   # in a session (Runbook), never by rebuilding the server, which would wipe its data.
+  # The server reads its secrets on first boot, so it is created only after they exist.
+  depends_on = [aws_ssm_parameter.app]
+
   user_data = templatefile("${path.module}/cloud-init.sh.tftpl", {
     bootstrap = file("${path.module}/../../../scripts/bootstrap.sh")
   })

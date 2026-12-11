@@ -1,10 +1,13 @@
 # The user Jenkins (on the laptop ops VM) uses to push images to ECR (ADR-0019, Q-03).
 # It has the required permissions boundary and can only push to the FlyNest repositories.
-# Its access key is created once by hand and kept outside Git (Runbook, section 9).
+# Its access key is created by scripts/setup-all.sh and kept outside Git (Runbook, section 9).
 resource "aws_iam_user" "ci" {
   name                 = "${local.prefix}-ci"
   permissions_boundary = local.boundary_arn
-  tags                 = { Name = "${local.prefix}-ci" }
+  # The access key is made by scripts/setup-all.sh, not Terraform, so it never enters the state.
+  # force_destroy deletes that key too, so destroy never gets stuck on it.
+  force_destroy = true
+  tags          = { Name = "${local.prefix}-ci" }
 }
 
 resource "aws_iam_user_policy" "ci_ecr_push" {
