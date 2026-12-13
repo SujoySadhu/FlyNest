@@ -12,6 +12,7 @@
 | 0.6 | 10 Dec 2026 | Sujoy (trainee 30259) | Jenkins CI: secrets, start, log in, builds, key rotation |
 | 0.7 | 10 Dec 2026 | Sujoy (trainee 30259) | Deploy with Argo CD: secrets, DEV, PROD release, checks, problems |
 | 0.8 | 11 Dec 2026 | Sujoy (trainee 30259) | Rebuild from zero: times and new problems (see the rebuild log) |
+| 0.9 | 11 Dec 2026 | Sujoy (trainee 30259) | Service window; one-command destroy and rebuild (10.7); PROD certificate trust (10.8); new problems |
 
 ## 1. Purpose
 
@@ -103,6 +104,10 @@ An edited `bootstrap.sh` is **not** applied to a running server automatically: T
 
 The public address changes after every start. Disk data is kept. k3s and the platform come back by themselves within about 5 minutes.
 
+**Service window (agreed):** PROD is available on working days from about 07:50 (after the 07:45 start) until it is
+stopped, at the latest 00:00. It is off at weekends and on holidays (16 and 25 December). Each shutdown before a
+weekend or holiday is recorded in the [cost record](cost-record.md).
+
 ## 7. Destroy everything
 
 **One command:**
@@ -111,7 +116,10 @@ The public address changes after every start. Disk data is kept. k3s and the pla
 ./scripts/destroy-all.sh
 ```
 
-It shows the account and a preview, asks you to type `destroy`, revokes the Databricks token, destroys every stack, then checks that nothing tagged as FlyNest is left.
+It shows the account and a preview, asks you to type `destroy`, saves what a rebuild needs (the deployed images and
+the Databricks token), deletes the CI and DEV access keys, destroys every stack and both VMs, then checks that nothing
+tagged as FlyNest is left. To bring everything back, see 10.7. At handover use `./scripts/destroy-all.sh --final`,
+which revokes the Databricks token instead of saving it.
 
 **What it does, step by step** (the same steps by hand):
 
@@ -284,9 +292,57 @@ A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends
 | Secret files on PROD are 0 bytes | The AWS CLI snap writes nothing when its output goes straight into a file | Fixed: values go through a variable, and an empty one stops the script |
 | Bootstrap stops with `no matching resources found` | The API answered before the node had registered | Fixed: bootstrap waits until a node exists. Read `/var/log/flynest-bootstrap.log` (DEV and PROD) for any other failure |
 | RabbitMQ restarts in a loop on a new PROD server | Slow first start (few CPU credits) | Fixed: startup probe, up to 5 minutes |
+| `setup-all.sh` stops: `came back with a different digest` | The backup was made without `skopeo --all`, so the image index (the wrapper `docker buildx` adds) was lost | Fixed: backup and restore use `--all --preserve-digests` and check each digest with `sha256sum` |
+| DEV bootstrap stops at `Waiting for Argo CD to be ready` (timed out) | Slow internet: the Argo CD images took longer than the 5-minute wait | Fixed: the wait is 10 minutes. Run `vagrant provision dev` again; it is safe to repeat |
+| One pod in `ImagePullBackOff` during a rebuild, the others fine | The pod asked ECR before its image was pushed back | Kubernetes retries by itself (up to every 5 minutes). To retry now: `sudo kubectl -n flynest delete pod <name>` |
 
 ### 10.6 Rebuild from zero
 
 - PROD: `terraform apply -replace=aws_instance.app` (in `infra/terraform/prod`), wait for `Cluster ready (prod)`, approve the release (10.3), smoke test. About 15 minutes.
 - DEV: `vagrant destroy -f dev`, then `vagrant up dev`; DEV syncs by itself; smoke test. About 17 minutes.
 - Times and findings: [rebuild log](reports/rebuild-log.md).
+
+### 10.7 Destroy and rebuild everything with one command
+
+Use this when the whole platform must go and come back (AWS, the PROD server, ECR images, access keys and both VMs).
+Database data is **not** kept: bookings start empty after a rebuild until backups exist (Week 4).
+
+**Tools in WSL (once):** `aws`, `terraform`, `python3`, `skopeo` (`sudo apt install skopeo`) and `vagrant.exe`
+(the Windows Vagrant, which WSL can call). `setup-all.sh` checks them and says which one is missing.
+
+**Destroy:**
+
+```bash
+./scripts/destroy-all.sh
+```
+
+It first saves every deployed image to `~/flynest-backup/images` with `skopeo copy --all --preserve-digests`, and
+checks that the saved copy has exactly the digest in the PROD overlay. Keep that folder: the rebuild needs it.
+
+**Rebuild:**
+
+```bash
+./scripts/setup-all.sh 2>&1 | tee ~/flynest-backup/setup-all.log
+```
+
+It checks the tools, the secret files (10.1) and the saved images, asks you to type `build`, then: applies the
+three Terraform stacks, pushes the images back to ECR and confirms each digest, creates new access keys into
+`secrets/`, builds the ops and dev VMs, and waits until the PROD and DEV smoke tests pass. A brand-new PROD server
+releases the app by itself on first boot. If the PROD server already existed, release it by hand (10.3).
+
+**Check:** both smoke tests end with `Booking journey passed`, and `sudo kubectl -n argocd get applications` shows
+`flynest  Synced  Healthy` in both environments.
+
+### 10.8 PROD certificate trust
+
+PROD answers on HTTPS only (HTTP gets a `301` redirect to HTTPS). Until FlyNest has a domain name, Traefik uses
+its own **self-signed** certificate (`TRAEFIK DEFAULT CERT`), which no browser or tool trusts. So:
+
+- A browser shows a security warning. Check the address is the server's public address (section 6), then continue.
+- Tools need the check turned off on purpose: `SMOKE_VERIFY_TLS=false` for the smoke test, `curl -k` for curl.
+  Never turn it off for any other address.
+- To see which certificate the server sends:
+  `openssl s_client -connect <public-ip>:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates`
+
+A trusted certificate needs a domain name pointing at the server (for example with cert-manager and Let's Encrypt).
+That is out of scope while the public address changes at every start; it is listed as a follow-up.

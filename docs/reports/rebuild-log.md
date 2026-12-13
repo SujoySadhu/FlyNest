@@ -1,5 +1,7 @@
 # Rebuild log: DEV and PROD from zero
 
+> Version 1.1, 11 Dec 2026 (1.0: clean run of the morning; 1.1: later run with the one-command scripts).
+
 > Ticket: [T2.3.4 #660036](https://redmine.bjitgroup.com/issues/660036). Checks Need 2 of the handbook:
 > "Every environment can be destroyed and rebuilt from code, by someone else, from your instructions."
 > Steps: [Runbook](../06-runbook.md) sections 3, 8 and 10.
@@ -60,3 +62,58 @@ home internet connection.
 - **Follow-up:** the `argocd` command-line tool in core mode (`argocd app sync flynest --core`), to make the
   PROD approval easier to read. It changes nothing in the cluster.
 - **Follow-up:** the full `destroy-all.sh` run, with images rebuilt and promoted again (ADR-0008).
+
+## Later run: Fri 11 Dec 2026, the one-command scripts
+
+> Ticket: [T2.3.5 #662147](https://redmine.bjitgroup.com/issues/662147). Steps: [Runbook](../06-runbook.md) section 10.7.
+> This time **everything** was destroyed, including the ECR images and the access keys.
+
+| Step | Time | Result |
+|---|---|---|
+| `destroy-all.sh` started; images saved to the laptop | about 11:15 (images 11:17–11:23) | done |
+| Everything destroyed (the state bucket last) | 11:47 | done |
+| `setup-all.sh`: the three Terraform stacks | to 11:55:22 | done (server `i-065a65e53d3a3a41a`) |
+| `setup-all.sh`: images back into ECR | 11:58 | **failed**: auth-service was pushed (11:58:19) but `came back with a different digest` |
+| Second try (same script) | 21:07–21:08 | failed the same way |
+| Fix merged (commit `be0b508`) | before 21:33 | backup and restore keep the image index; overlays use the restored digests |
+| Third try: Terraform (no changes), then all 6 images restored | 21:33–21:42:25 | done, every digest confirmed by ECR |
+| PROD released by hand (server already existed, 10.3) | 21:43:17 | Argo CD `Succeeded`, `flynest` Synced and Healthy |
+| ops VM built; dev VM | 21:42:49 to about 22:25 | ops done; dev **stopped** at `Waiting for Argo CD` (time-out) |
+| PROD smoke test, booking `FN••NN` | 22:55–22:59 | `Booking journey passed`; e-ticket in Mailpit at 22:57:35 |
+| dev VM provisioned again with a 10-minute wait | about 23:10 | `Cluster ready (dev)`, then Synced and Healthy |
+| DEV smoke test, booking `FN••ZB` | 23:15 | `Booking journey passed`; e-ticket in Mailpit at 23:15:45 |
+
+**Result:** both environments came back from nothing and passed the full booking journey. It was not one
+uninterrupted run: two problems stopped it, and both are now fixed in the scripts. One uninterrupted run is planned
+for after database backups exist (Week 3).
+
+### What the later run found
+
+| Found | Cause | Fix |
+|---|---|---|
+| Images came back with different digests, so PROD and DEV could not pull them | `docker buildx` pushes an **image index** (a small wrapper that points to the image). The deployed digests were the wrappers' digests. The backup (`skopeo copy` without `--all`) kept only the image inside, and the old repositories were already deleted | `skopeo copy --all --preserve-digests`, plus a `sha256sum` check of the saved `manifest.json` right after the backup and before the restore. The overlays now point to the restored digests: same layers and configuration, without the wrapper |
+| The web pod failed to pull once (`ImagePullBackOff`), then started | It asked ECR a minute before its image was pushed back | None needed; Kubernetes retries by itself |
+| DEV bootstrap timed out waiting for Argo CD | Slow internet (5-minute limit) | Wait raised to 10 minutes |
+| The smoke test did not show which booking it made | It printed only the status codes | It now prints the booking reference and the seats |
+| DEV smoke test failed with `Connection refused` when Mailpit was not set | Mailpit is not reachable from the laptop on DEV either | Run it with `SMOKE_MAILPIT_URL=` and check the email inside the cluster: `sudo kubectl -n flynest exec deploy/mailpit -- wget -qO- "http://localhost:8025/api/v1/search?query=<reference>"` |
+
+### Proof that PROD runs the restored images
+
+Released by `sujoy` from commit `be0b508` (Argo CD finished at 21:43:17). Push and pull times are ECR's own records:
+each image was pulled within a minute or two of being pushed back, which is the fresh pull on PROD.
+
+| Service | Digest the pod runs (`imageID`) | Pushed back to ECR | Pull recorded by ECR |
+|---|---|---|---|
+| auth-service | `sha256:872d721d…` | 11:58:19 (morning run) | 21:38:41 |
+| flight-service | `sha256:300a8d29…` | 21:38:01 | 21:38:38 |
+| booking-service | `sha256:e7599506…` | 21:36:14 | 21:38:38 |
+| payment-service | `sha256:31888b25…` | 21:41:18 | 21:41:25 |
+| notification-service | `sha256:9b0e6414…` | 21:39:40 | 21:40:02 |
+| web | `sha256:027394ae…` | 21:42:25 | 21:43:04 |
+
+**ECR inventory after the run:** 8 FlyNest repositories. The 6 service repositories each hold one image, tag
+`6736c73`, with the digest above. These 6 are the release: the images named in `deploy/overlays`.
+`data-generator` is empty: Jenkins build #2 had pushed it at `6736c73`, but it is not part of the release (no
+overlay uses it), so the backup did not save it. Jenkins builds it again when the data work needs it (Week 3).
+`exporter` has never had an image (planned for Week 4). Follow-up: the backup should save every FlyNest repository,
+not only the deployed images. Command: `aws ecr describe-repositories --query "repositories[?starts_with(repositoryName,'trainee-30259')].repositoryName"`.
