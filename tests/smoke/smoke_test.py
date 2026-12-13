@@ -114,6 +114,7 @@ def run() -> None:
         assert not set(chosen).intersection(available_numbers())
         pnr = booking["pnr"]
         assert booking["status"] == "HELD"
+        print(f"Booking {pnr} HELD, seats {' and '.join(chosen)}", flush=True)
         assert call("POST", "bookings", 200, json=body, headers=key)["pnr"] == pnr
         assert seats() == initial - 2
         path = "bookings/" + pnr
@@ -139,6 +140,7 @@ def run() -> None:
             headers={"Idempotency-Key": str(uuid4())},
         )
         assert confirmed["status"] == "CONFIRMED"
+        print(f"Booking {pnr} CONFIRMED after payment", flush=True)
         assert not set(chosen).intersection(available_numbers())
         assert [
             p["seat_number"] for p in call("GET", path, 200)["passengers"]
