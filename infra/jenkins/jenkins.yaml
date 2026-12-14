@@ -67,12 +67,18 @@ credentials:
                   privateKey: "${readFile:/run/secrets/github-push-key}"
 
 jobs:
+  # Two jobs, one Jenkinsfile (T3.1.2):
+  #   flynest-build         always builds main. It checks GitHub every 2 minutes and releases to DEV.
+  #   flynest-branch-check  builds the branch you type, only when started by hand, to test a gate.
+  #                         It never pushes or deploys (the Jenkinsfile allows that on main only).
+  # They are separate because Git polling cannot read a build parameter: with one job whose branch
+  # was "*/${BRANCH}", polling never saw new commits on main.
   # ^${BRANCH} is the build parameter, written with ^ so this file does not treat it as a secret.
   - script: |
       pipelineJob('flynest-build') {
-        description('Runs the gates on every changed FlyNest service; on main it also pushes and signs the images and releases them to DEV. Steps: Jenkinsfile in the repository.')
+        description('Builds main: runs the gates on every changed FlyNest service, pushes and signs the images, and releases them to DEV. Starts by itself within 2 minutes of a new commit on main. Steps: Jenkinsfile in the repository.')
         parameters {
-          stringParam('BRANCH', 'main', 'Branch to build. Only main is pushed to ECR and released to DEV.')
+          stringParam('BRANCH', 'main', 'Not used by this job: it always builds main. To test a branch, use flynest-branch-check.')
           booleanParam('BUILD_ALL', false, 'Build and scan every service')
         }
         properties {
@@ -90,7 +96,29 @@ jobs:
                   url('git@github.com:SujoySadhu/FlyNest.git')
                   credentials('github-deploy-key')
                 }
-                branch('*/^${BRANCH}') // main for polling; another branch only when chosen by hand
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }
+      pipelineJob('flynest-branch-check') {
+        description('Runs the gates on one branch, only when started by hand (Runbook 9.5). Never pushes to ECR or deploys. Steps: Jenkinsfile in the repository.')
+        parameters {
+          stringParam('BRANCH', '', 'Branch to check, without origin/ (for example feature/660042-promotion)')
+          booleanParam('BUILD_ALL', false, 'Build and scan every service')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url('git@github.com:SujoySadhu/FlyNest.git')
+                  credentials('github-deploy-key')
+                }
+                branch('*/^${BRANCH}')
               }
             }
             scriptPath('Jenkinsfile')

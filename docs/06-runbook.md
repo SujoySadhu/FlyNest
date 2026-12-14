@@ -15,6 +15,7 @@
 | 0.9 | 11 Dec 2026 | Sujoy (trainee 30259) | Service window; one-command destroy and rebuild (10.7); PROD certificate trust (10.8); new problems |
 | 1.0 | 14 Dec 2026 | Sujoy (trainee 30259) | Jenkins gates: Cosign key secrets (9.1), the gates in each build (9.3), building a branch to test a gate (9.5) |
 | 1.1 | 14 Dec 2026 | Sujoy (trainee 30259) | Automatic DEV release: push key (9.1), release steps (9.3), when a DEV release fails (9.6) |
+| 1.2 | 14 Dec 2026 | Sujoy (trainee 30259) | Branch tests move to their own job, flynest-branch-check (9.5); clean main after a test |
 
 ## 1. Purpose
 
@@ -253,9 +254,10 @@ Never print, paste or commit these files (except `cosign.pub`).
 ### 9.5 Build a branch (to test a gate)
 
 1. Push the branch to GitHub. Every commit still starts with `refs #<id>`.
-2. In Jenkins: `flynest-build` → *Build with Parameters* → `BRANCH` = the branch name (without `origin/`) → *Build*.
-3. A branch build runs every gate but never pushes to ECR: only `main` makes release images.
+2. In Jenkins: **`flynest-branch-check`** → *Build with Parameters* → `BRANCH` = the branch name (without `origin/`) → *Build*. (`flynest-build` always builds `main`.)
+3. A branch build runs every gate but never pushes to ECR or deploys: only `main` makes release images.
 4. Delete the branch when the test is done: `git push origin --delete <branch>`.
+5. Back on `main`, run `git status` before the next commit: a change made for the test must not come along (on 14 Dec an evidence line reached `main` this way, and the Trivy gate stopped build #9).
 
 To check any pushed image yourself (WSL, with Cosign installed): `cosign verify --key infra/cosign/cosign.pub <repository>@<digest>`.
 
