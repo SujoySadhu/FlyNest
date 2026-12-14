@@ -40,10 +40,12 @@ Why:
 - The cluster does not yet refuse unsigned images (no admission policy); the check runs in the pipeline only.
 - ECR keeps the last 10 images per repository ([`ecr.tf`](../../infra/terraform/prod/ecr.tf)), and a signature may count as one, so about the last 5 signed builds are kept.
 - `destroy-all.sh` backs up the images but not their signatures, so images restored after a full rebuild are unsigned until they are built again.
+- Cosign v3 can stop with "409 createLogEntryConflict" when the public log answers slowly (Cosign issue #4711; Jenkins build #10, 14 Dec). The `sign` step tries up to 3 times; each try is a fresh signature with the same key, and `cosign verify` still stops the build if no signature is stored. Rejected alternatives: turning the public log off (weaker proof) and Cosign's older signature format (it ignores this error, but mixes two formats in ECR).
 
 **Revisit if**
 - The cluster should refuse unsigned images (an admission policy such as Kyverno), possibly in Week 4.
 - The project moves to a CI system with its own identity: then keyless signing (option B).
+- Cosign fixes issue #4711: then update the pinned version and keep the retry as a safety net.
 
 ## Evidence
 | Evidence | Proves | State |
