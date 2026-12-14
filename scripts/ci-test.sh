@@ -23,11 +23,16 @@ if [ -f "$DIR/package.json" ]; then
 
 elif [ -f "$DIR/go.mod" ]; then
   # Go (booking): unformatted files fail, then go vet, then the tests.
-  # gotestsum runs "go test" and also writes the JUnit report.
+  # go-junit-report turns the "go test -v" output into the JUnit report. It uses only Go's
+  # standard library, so it builds with any Go version. -iocopy also prints the test output;
+  # -set-exit-code fails this step when a test (or the test build) fails.
   IMAGE="golang:1.27@sha256:a9a48511c94092783cd3f8021dc1588e1a8c38c7a1a1365dc14014785c9da7bc"
-  CHECKS='test -z "$(gofmt -l .)" || { echo "Files not formatted:"; gofmt -l .; exit 1; }
-    go vet ./... && mkdir -p reports
-    go run gotest.tools/gotestsum@v1.12.0 --junitfile reports/junit.xml -- ./...'
+  # "set -e" stops at the first failing line.
+  CHECKS='set -e
+    test -z "$(gofmt -l .)" || { echo "Files not formatted:"; gofmt -l .; exit 1; }
+    go vet ./...
+    mkdir -p reports
+    go test -v ./... 2>&1 | go run github.com/jstemmer/go-junit-report/v2@v2.1.0 -iocopy -set-exit-code -out reports/junit.xml'
 
 elif [ -f "$DIR/requirements.txt" ]; then
   # Python (flight, notification, data-generator): Ruff lint and format check, then pytest.
