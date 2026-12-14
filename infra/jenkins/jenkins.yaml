@@ -42,11 +42,29 @@ credentials:
               privateKeySource:
                 directEntry:
                   privateKey: "${readFile:/run/secrets/github-deploy-key}"
+          # Cosign key pair that signs every pushed image (ADR-0013). The public half is in Git:
+          # infra/cosign/cosign.pub. The private key is encrypted; its password is the second credential.
+          - file:
+              scope: GLOBAL
+              id: "cosign-key"
+              description: "Cosign private key: signs FlyNest images (ADR-0013)"
+              fileName: "cosign.key"
+              secretBytes: "${readFileBase64:/run/secrets/cosign.key}"
+          - string:
+              scope: GLOBAL
+              id: "cosign-password"
+              description: "Password of the Cosign private key"
+              secret: "${COSIGN_PASSWORD}"
 
 jobs:
+  # ^${BRANCH} is the build parameter, written with ^ so this file does not treat it as a secret.
   - script: |
       pipelineJob('flynest-build') {
-        description('Builds, scans and pushes every changed FlyNest image. Steps: Jenkinsfile in the repository.')
+        description('Runs the gates on every changed FlyNest service, then pushes and signs the images (main only). Steps: Jenkinsfile in the repository.')
+        parameters {
+          stringParam('BRANCH', 'main', 'Branch to build. Only main is pushed to ECR.')
+          booleanParam('BUILD_ALL', false, 'Build and scan every service')
+        }
         properties {
           pipelineTriggers {
             triggers {
@@ -62,7 +80,7 @@ jobs:
                   url('git@github.com:SujoySadhu/FlyNest.git')
                   credentials('github-deploy-key')
                 }
-                branch('*/main')
+                branch('*/^${BRANCH}') // main for polling; another branch only when chosen by hand
               }
             }
             scriptPath('Jenkinsfile')

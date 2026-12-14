@@ -18,8 +18,8 @@
 | [0009](0009-rabbitmq.md) | RabbitMQ for booking events and email | T1.4.1 | Proposed |
 | [0010](0010-one-postgresql.md) | One PostgreSQL instance, one database per service | T1.4.1 | Proposed |
 | [0011](0011-image-tags.md) | Images tagged by commit, promoted by digest | T2.3.2 | Accepted |
-| 0012 | Trivy gate rules and exceptions | T3.1.1 | Planned |
-| 0013 | Image signing with Cosign | T3.1.1 | Planned |
+| [0012](0012-trivy-gate.md) | Trivy gate rules and exceptions | T3.1.1 | Proposed |
+| [0013](0013-cosign-signing.md) | Image signing with Cosign | T3.1.1 | Proposed |
 | 0014 | Canary releases with Argo Rollouts | T3.1.4 | Planned |
 | [0015](0015-monitoring.md) | How we monitor DEV and PROD (each cluster monitors itself; one Grafana on ops; CloudWatch from outside) | T1.4.1 → T3.2.1 | Proposed |
 | 0016 | Daily export by `updated_at` to S3, then Databricks | T3.3.1 | Planned |

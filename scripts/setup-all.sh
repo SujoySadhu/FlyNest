@@ -30,6 +30,8 @@ REQUIRED_SECRETS=(
   secrets/jwt-private.pem
   secrets/jenkins/JENKINS_ADMIN_PASSWORD
   secrets/jenkins/github-deploy-key
+  secrets/jenkins/cosign.key
+  secrets/jenkins/COSIGN_PASSWORD
 )
 
 aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
