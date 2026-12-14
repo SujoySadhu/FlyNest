@@ -16,6 +16,7 @@
 | 1.0 | 14 Dec 2026 | Sujoy (trainee 30259) | Jenkins gates: Cosign key secrets (9.1), the gates in each build (9.3), building a branch to test a gate (9.5) |
 | 1.1 | 14 Dec 2026 | Sujoy (trainee 30259) | Automatic DEV release: push key (9.1), release steps (9.3), when a DEV release fails (9.6) |
 | 1.2 | 14 Dec 2026 | Sujoy (trainee 30259) | Branch tests move to their own job, flynest-branch-check (9.5); clean main after a test |
+| 1.3 | 14 Dec 2026 | Sujoy (trainee 30259) | Signing retries a Cosign log conflict; what to do if it still fails (9.6) |
 
 ## 1. Purpose
 
@@ -268,6 +269,7 @@ To check any pushed image yourself (WSL, with Cosign installed): `cosign verify 
 | Update DEV (Git) | The push key is missing or read-only; or `main` is protected | Check `secrets/jenkins/github-push-key` exists and its `.pub` is on GitHub **with write access**; `vagrant provision ops` |
 | Wait for DEV (Argo CD) | The DEV VM is off, or `dev-kubeconfig` is missing | `vagrant up dev`, then `vagrant provision dev` (rewrites `dev-kubeconfig`); then run the build again |
 | Wait for DEV (Argo CD) | A pod does not start | In DEV: `sudo kubectl -n flynest get pods`, then `describe pod` on the failing one |
+| Push and sign | `409 createLogEntryConflict` three times in a row (the step already retries) | Run the build again. If the image stays unsigned: delete its tag (`aws ecr batch-delete-image --repository-name trainee-30259-flynest-ecr-<service> --image-ids imageTag=<commit> --profile flynest --region us-east-1`) and run the build again, so a fresh image is pushed and signed. Never deploy an unsigned image |
 | Smoke test DEV | The app answers wrongly | Read the smoke output in the log; the release is in DEV only, PROD is not touched. Fix, merge, and Jenkins releases again |
 
 ## 10. Deploy the app with Argo CD

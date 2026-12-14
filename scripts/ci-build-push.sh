@@ -68,13 +68,27 @@ case "$STEP" in
 
   sign)
     IMAGE="$(cat "reports/${SERVICE}.image")"
-    # A digest already signed (the same commit built again) is not signed twice.
-    if cosign verify --key infra/cosign/cosign.pub "$IMAGE" >/dev/null 2>&1; then
-      echo "=== ${SERVICE} is already signed"
-    else
-      echo "=== Signing ${IMAGE}"
-      cosign sign --yes --key "$COSIGN_KEY_FILE" "$IMAGE"
-    fi
+    # Up to 3 tries, 20 seconds apart. Cosign v3 stops with "409 createLogEntryConflict" when
+    # the transparency log answers slowly and its own retry meets the entry it just wrote
+    # (Cosign issue #4711; build #10, 14 Dec). Each try makes a new signature with the same key,
+    # so a second try goes through. Nothing is weakened: every try uses our key and the public
+    # log, and the check below still stops the build if the image is not signed.
+    for attempt in 1 2 3; do
+      # A digest already signed (the same commit built again) is not signed twice.
+      if cosign verify --key infra/cosign/cosign.pub "$IMAGE" >/dev/null 2>&1; then
+        echo "=== ${SERVICE} is signed"
+        break
+      fi
+      echo "=== Signing ${IMAGE} (try ${attempt} of 3)"
+      if cosign sign --yes --key "$COSIGN_KEY_FILE" "$IMAGE"; then
+        break
+      fi
+      if [ "$attempt" -lt 3 ]; then
+        echo "=== Signing failed; trying again in 20 seconds" >&2
+        sleep 20
+      fi
+    done
+    # The real gate: the build stops here unless the public key in Git verifies the signature.
     echo "=== ${SERVICE}: checking the signature with the public key in Git"
     cosign verify --key infra/cosign/cosign.pub "$IMAGE"
     ;;
