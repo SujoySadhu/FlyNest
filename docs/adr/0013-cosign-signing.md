@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-14 | [T3.1.1 #660040](https://redmine.bjitgroup.com/issues/660040) |
+| Accepted | 2026-12-14 | [T3.1.1 #660040](https://redmine.bjitgroup.com/issues/660040) |
 
 ## Context
 - PROD must run *"the same build that passed DEV"* (*Project Handbook, §4, need 4*). A digest names one exact image ([ADR-0011](0011-image-tags.md)), but it does not say **who** built it.
@@ -48,4 +48,4 @@ Why:
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
-| `cosign verify --key infra/cosign/cosign.pub <image@digest>` in the green build's log | Pushed images are signed by our key | Planned (T3.1.1) |
+| Jenkins build **#5**: all 7 images signed by digest; each `cosign verify --key infra/cosign/cosign.pub` reports "The signatures were verified against the specified public key" | Pushed images are signed by our key | Done, 14 Dec |
