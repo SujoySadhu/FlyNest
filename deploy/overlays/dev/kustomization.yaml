@@ -1,7 +1,7 @@
-# DEV overlay: the base, with the images built by Jenkins at commit 6736c73.
+# DEV overlay: the base, with the images Jenkins built, scanned and signed.
 # Each image is named by its digest (ADR-0011). Promoting to PROD copies these digests.
-# 11 Dec: the digests changed after the rebuild. The images are the same (same layers and
-# config), but the backup had kept only the image inside each "image index" wrapper (#662147).
+# Since T3.1.2 Jenkins updates the digests below after every green build of main
+# ("kustomize edit set image"); "git log" on this file shows which build released what.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-14 | [T3.1.1 #660040](https://redmine.bjitgroup.com/issues/660040) |
+| Accepted | 2026-12-14 | [T3.1.1 #660040](https://redmine.bjitgroup.com/issues/660040) |
 
 ## Context
 - No image may reach ECR if its tests fail, a secret leaks or it has a serious known flaw (*Project Handbook, §4 "Client Must-haves"*: secure delivery pipeline).
@@ -56,7 +56,8 @@ Why:
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
-| Jenkins build stopped by a failing unit test | The test gate stops the build before the push | Planned (T3.1.1) |
-| Jenkins build stopped by Gitleaks on a planted fake token (then removed) | The commit secret gate works | Planned (T3.1.1) |
-| Jenkins build stopped by Trivy on an image with a Critical vulnerability | The image gate works | Planned (T3.1.1) |
-| A green build with test results, High reports and SBOMs kept | All gates pass on clean code | Planned (T3.1.1) |
+| Jenkins build **#6**: a planted failing test in payment-service; *Test Result* shows 1 failed, 48 passed; Build, Trivy, SBOM and Push skipped | The test gate stops the build before the push | Done, 14 Dec |
+| Jenkins build **#7**: a planted fake GitHub token; Gitleaks `github-pat`, value `REDACTED`, `leaks found: 1`; stopped after 10 seconds | The commit secret gate works | Done, 14 Dec |
+| Jenkins build **#8**: `Django==2.2` added to data-generator; Trivy `Total: 6 (CRITICAL: 6)` (for example CVE-2019-14234); SBOM and Push skipped | The image gate works | Done, 14 Dec |
+| Jenkins build **#5** (all 7 services): 59 tests passed, no Critical and no secret in any image, 7 High reports and 7 SBOMs kept | All gates pass on clean code | Done, 14 Dec |
+| The evidence branches were deleted after their builds; the builds are kept in Jenkins ("Keep this build forever") | Nothing planted reached `main` | Done, 14 Dec |

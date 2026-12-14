@@ -55,14 +55,24 @@ credentials:
               id: "cosign-password"
               description: "Password of the Cosign private key"
               secret: "${COSIGN_PASSWORD}"
+          # A second deploy key, with write access, used only to push the DEV release commit
+          # (T3.1.2, ADR-0006). The read-only key above stays the one Jenkins checks out with.
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "github-push-key"
+              description: "Deploy key with write access for SujoySadhu/FlyNest: DEV release commits"
+              username: "git"
+              privateKeySource:
+                directEntry:
+                  privateKey: "${readFile:/run/secrets/github-push-key}"
 
 jobs:
   # ^${BRANCH} is the build parameter, written with ^ so this file does not treat it as a secret.
   - script: |
       pipelineJob('flynest-build') {
-        description('Runs the gates on every changed FlyNest service, then pushes and signs the images (main only). Steps: Jenkinsfile in the repository.')
+        description('Runs the gates on every changed FlyNest service; on main it also pushes and signs the images and releases them to DEV. Steps: Jenkinsfile in the repository.')
         parameters {
-          stringParam('BRANCH', 'main', 'Branch to build. Only main is pushed to ECR.')
+          stringParam('BRANCH', 'main', 'Branch to build. Only main is pushed to ECR and released to DEV.')
           booleanParam('BUILD_ALL', false, 'Build and scan every service')
         }
         properties {

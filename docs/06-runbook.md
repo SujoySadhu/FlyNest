@@ -14,6 +14,7 @@
 | 0.8 | 11 Dec 2026 | Sujoy (trainee 30259) | Rebuild from zero: times and new problems (see the rebuild log) |
 | 0.9 | 11 Dec 2026 | Sujoy (trainee 30259) | Service window; one-command destroy and rebuild (10.7); PROD certificate trust (10.8); new problems |
 | 1.0 | 14 Dec 2026 | Sujoy (trainee 30259) | Jenkins gates: Cosign key secrets (9.1), the gates in each build (9.3), building a branch to test a gate (9.5) |
+| 1.1 | 14 Dec 2026 | Sujoy (trainee 30259) | Automatic DEV release: push key (9.1), release steps (9.3), when a DEV release fails (9.6) |
 
 ## 1. Purpose
 
@@ -212,6 +213,9 @@ The files live in `secrets/jenkins` (git-ignored) and are mounted read-only at `
 | `COSIGN_PASSWORD` | `openssl rand -base64 24 \| tr -d '\n' > secrets/jenkins/COSIGN_PASSWORD` |
 | `cosign.key`, `cosign.pub` | Made once inside the ops VM (`vagrant ssh ops`) with the official Cosign image: `export COSIGN_PASSWORD="$(cat /vagrant/secrets/jenkins/COSIGN_PASSWORD)"`, then `docker run --rm -e COSIGN_PASSWORD -v /vagrant/secrets/jenkins:/keys -w /keys ghcr.io/sigstore/cosign/cosign:v3.0.5 generate-key-pair`, then `unset COSIGN_PASSWORD`. Copy `cosign.pub` to `infra/cosign/cosign.pub` and commit it: it is public. Keep `cosign.key` forever: a new key means old signatures can no longer be checked ([ADR-0013](adr/0013-cosign-signing.md)) |
 
+| `github-push-key` (and `.pub`) | `ssh-keygen -t ed25519 -N "" -C "flynest-jenkins-push-key" -f secrets/jenkins/github-push-key`; add the `.pub` file on GitHub under Settings → Deploy keys, **with write access**. Used only to push the DEV release commit ([ADR-0006](adr/0006-gitops-argocd.md)) |
+| `dev-kubeconfig` | Not made by hand: `bootstrap.sh` writes it when DEV is provisioned (step 10). Read-only access to DEV |
+
 Never print, paste or commit these files (except `cosign.pub`).
 
 ### 9.2 Start, check and log in
@@ -224,14 +228,18 @@ Never print, paste or commit these files (except `cosign.pub`).
 
 ### 9.3 Builds
 
-- The job `flynest-build` checks `main` every 2 minutes. Each new commit builds only the services whose `apps/<service>` folder changed; with no earlier successful build, all of them.
+- The job `flynest-build` checks `main` every 2 minutes. Each new commit builds only the services whose `apps/<service>` folder changed since the last successful build of `main`; with no earlier successful build, all of them. A branch build compares with `origin/main`.
 - Every build runs the gates in this order ([ADR-0012](adr/0012-trivy-gate.md)); a failed gate stops it:
-  1. **Secret scan:** Gitleaks on the commits new since the last successful build.
+  1. **Secret scan:** Gitleaks on the same commits (since the last successful build of `main`, or since `origin/main` on a branch).
   2. **Lint and unit tests** of each changed service, in its own language image (`scripts/ci-test.sh`). Results: *Test Result* on the build page.
   3. **Build** with `--no-cache`.
   4. **Image scan:** Trivy stops on any Critical vulnerability or any secret in the image. High findings are saved for the [triage table](reports/trivy-triage.md).
   5. **SBOM:** Syft lists every package in each image.
   6. **Push and sign** (main only): push to ECR tagged with the short commit ([ADR-0011](adr/0011-image-tags.md)), sign the digest with Cosign and check the signature ([ADR-0013](adr/0013-cosign-signing.md)).
+  7. **Update DEV** (main only): Jenkins writes the new digests into `deploy/overlays/dev` and pushes one commit to `main`, named `refs #<ticket> Release <commit> to DEV: <services>` (`scripts/ci-deploy-dev.sh update`).
+  8. **Wait for DEV:** Argo CD deploys that commit by itself (it checks Git about every 3 minutes). Jenkins waits, at most 15 minutes, until the app is Synced and Healthy on that commit, then checks each changed deployment runs the new digest.
+  9. **Smoke test DEV:** the end-to-end test against `http://192.168.56.10` (Mailpit check skipped: not reachable from the ops VM).
+- Jenkins' own release commit starts one more build a few minutes later. It changes no service, so it runs only the secret scan and ends green.
 - All reports (Gitleaks, Trivy High, SBOMs, digests) are kept with the build: *Build Artifacts*, folder `reports`.
 - A commit already in ECR is not pushed again (tags cannot be overwritten), and an image already signed is not signed again.
 - Full log of build N: `vagrant ssh ops -c "docker exec vagrant-jenkins-1 cat /var/jenkins_home/jobs/flynest-build/builds/N/log"`.
@@ -250,6 +258,15 @@ Never print, paste or commit these files (except `cosign.pub`).
 4. Delete the branch when the test is done: `git push origin --delete <branch>`.
 
 To check any pushed image yourself (WSL, with Cosign installed): `cosign verify --key infra/cosign/cosign.pub <repository>@<digest>`.
+
+### 9.6 When a DEV release fails
+
+| Stage that failed | Likely cause | What to do |
+| --- | --- | --- |
+| Update DEV (Git) | The push key is missing or read-only; or `main` is protected | Check `secrets/jenkins/github-push-key` exists and its `.pub` is on GitHub **with write access**; `vagrant provision ops` |
+| Wait for DEV (Argo CD) | The DEV VM is off, or `dev-kubeconfig` is missing | `vagrant up dev`, then `vagrant provision dev` (rewrites `dev-kubeconfig`); then run the build again |
+| Wait for DEV (Argo CD) | A pod does not start | In DEV: `sudo kubectl -n flynest get pods`, then `describe pod` on the failing one |
+| Smoke test DEV | The app answers wrongly | Read the smoke output in the log; the release is in DEV only, PROD is not touched. Fix, merge, and Jenkins releases again |
 
 ## 10. Deploy the app with Argo CD
 
