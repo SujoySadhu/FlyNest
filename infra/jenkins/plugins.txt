@@ -8,6 +8,12 @@ credentials-binding:728.v902a_273b_8947
 timestamper:1.32
 pipeline-graph-view:1053.v9df19e6ceed2
 pipeline-stage-view:2.41
+# Shows the test results of each build (T3.1.1), with the three plugins it needs.
+# Versions from "jenkins-plugin-cli --list" after the first image build on 14 Dec 2026.
+junit:1458.1460.vd53b_087eeb_2c
+checks-api:441.v54e82638ca_71
+echarts-api:6.1.0-1392.v4a_7d145e6d11
+jquery3-api:3.8.0-763.vde263c2767db_
 
 # Their dependencies, pinned too (list from: jenkins-plugin-cli --list):
 antisamy-markup-formatter:173.v680e3a_b_69ff3

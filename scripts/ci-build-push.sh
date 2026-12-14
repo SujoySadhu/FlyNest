@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# One step of the FlyNest image pipeline for one service (ADR-0011).
-# Usage, from the repository root:  scripts/ci-build-push.sh <build|scan|push> <service>
+# One step of the FlyNest image pipeline for one service (ADR-0011, ADR-0012, ADR-0013).
+# Usage, from the repository root:  scripts/ci-build-push.sh <build|scan|sbom|push|sign> <service>
 #   build  builds the image locally as flynest/<service>:<short commit>
-#   scan   Trivy scan of that image; fails on any Critical vulnerability
-#   push   pushes it to ECR with the same tag and prints the digest (needs AWS credentials)
+#   scan   Trivy: stops on any Critical vulnerability or any secret; High goes to a report
+#   sbom   Syft: writes the image's software list (SPDX JSON) to reports/
+#   push   pushes it to ECR with the same tag; writes <repository>@<digest> to reports/<service>.image
+#   sign   signs that digest with Cosign, then checks the signature with the public key in Git
+# push and sign need the ECR login; sign also needs COSIGN_KEY_FILE and COSIGN_PASSWORD.
 set -euo pipefail
 
-STEP="${1:?usage: ci-build-push.sh <build|scan|push> <service>}"
-SERVICE="${2:?usage: ci-build-push.sh <build|scan|push> <service>}"
+STEP="${1:?usage: ci-build-push.sh <build|scan|sbom|push|sign> <service>}"
+SERVICE="${2:?usage: ci-build-push.sh <build|scan|sbom|push|sign> <service>}"
 COMMIT="$(git rev-parse --short HEAD)"
 LOCAL="flynest/${SERVICE}:${COMMIT}"
+REGION="us-east-1"
+REPO_NAME="trainee-30259-flynest-ecr-${SERVICE}"
 
 case "$STEP" in
   build)
@@ -24,30 +29,58 @@ case "$STEP" in
     ;;
 
   scan)
-    echo "=== Scanning ${SERVICE}: the build stops on any Critical vulnerability"
-    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
-      aquasec/trivy:0.77.0 image --quiet --scanners vuln --severity CRITICAL --exit-code 1 "$LOCAL"
+    # The rules are in ADR-0012. Reviewed exceptions, each with a reason and an end date: .trivyignore
+    echo "=== ${SERVICE}: Critical vulnerabilities (the build stops on any)"
+    trivy image --quiet --scanners vuln --severity CRITICAL \
+      --ignorefile .trivyignore --exit-code 1 "$LOCAL"
+    echo "=== ${SERVICE}: secrets baked into the image (the build stops on any)"
+    trivy image --quiet --scanners secret --exit-code 1 "$LOCAL"
+    echo "=== ${SERVICE}: High vulnerabilities, recorded for the triage table (they do not stop the build)"
+    trivy image --quiet --scanners vuln --severity HIGH \
+      --format table --output "reports/${SERVICE}-trivy-high.txt" "$LOCAL"
+    echo "=== ${SERVICE}: High report saved as reports/${SERVICE}-trivy-high.txt"
+    ;;
+
+  sbom)
+    echo "=== ${SERVICE}: SBOM (software bill of materials)"
+    syft scan "docker:${LOCAL}" --quiet --output "spdx-json=reports/${SERVICE}-sbom.spdx.json"
+    echo "=== ${SERVICE}: saved as reports/${SERVICE}-sbom.spdx.json"
     ;;
 
   push)
-    REGION="us-east-1"
-    REPO_NAME="trainee-30259-flynest-ecr-${SERVICE}"
     ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
-    REMOTE="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/${REPO_NAME}:${COMMIT}"
-    # Tags in ECR cannot be overwritten. If this commit is already there, there is nothing to do.
+    REPO_URL="${ACCOUNT}.dkr.ecr.${REGION}.amazonaws.com/${REPO_NAME}"
+    # Tags in ECR cannot be overwritten. If this commit is already there, there is nothing to push.
     if aws ecr describe-images --region "$REGION" --repository-name "$REPO_NAME" \
          --image-ids imageTag="$COMMIT" >/dev/null 2>&1; then
-      echo "=== ${SERVICE}:${COMMIT} is already in ECR, skipped"
-      exit 0
+      echo "=== ${SERVICE}:${COMMIT} is already in ECR, push skipped"
+    else
+      echo "=== Pushing ${SERVICE}"
+      docker tag "$LOCAL" "${REPO_URL}:${COMMIT}"
+      docker push "${REPO_URL}:${COMMIT}"
     fi
-    echo "=== Pushing ${SERVICE}"
-    docker tag "$LOCAL" "$REMOTE"
-    docker push "$REMOTE"
-    echo "=== Digest: $(docker inspect --format '{{index .RepoDigests 0}}' "$REMOTE")"
+    # The digest ECR holds for this tag: the exact image that is signed and deployed.
+    DIGEST="$(aws ecr describe-images --region "$REGION" --repository-name "$REPO_NAME" \
+                --image-ids imageTag="$COMMIT" --query 'imageDetails[0].imageDigest' --output text)"
+    echo "${REPO_URL}@${DIGEST}" > "reports/${SERVICE}.image"
+    echo "=== Digest: ${REPO_URL}@${DIGEST}"
+    ;;
+
+  sign)
+    IMAGE="$(cat "reports/${SERVICE}.image")"
+    # A digest already signed (the same commit built again) is not signed twice.
+    if cosign verify --key infra/cosign/cosign.pub "$IMAGE" >/dev/null 2>&1; then
+      echo "=== ${SERVICE} is already signed"
+    else
+      echo "=== Signing ${IMAGE}"
+      cosign sign --yes --key "$COSIGN_KEY_FILE" "$IMAGE"
+    fi
+    echo "=== ${SERVICE}: checking the signature with the public key in Git"
+    cosign verify --key infra/cosign/cosign.pub "$IMAGE"
     ;;
 
   *)
-    echo "usage: ci-build-push.sh <build|scan|push> <service>" >&2
+    echo "usage: ci-build-push.sh <build|scan|sbom|push|sign> <service>" >&2
     exit 1
     ;;
 esac

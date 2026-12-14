@@ -13,6 +13,7 @@
 | 0.7 | 10 Dec 2026 | Sujoy (trainee 30259) | Deploy with Argo CD: secrets, DEV, PROD release, checks, problems |
 | 0.8 | 11 Dec 2026 | Sujoy (trainee 30259) | Rebuild from zero: times and new problems (see the rebuild log) |
 | 0.9 | 11 Dec 2026 | Sujoy (trainee 30259) | Service window; one-command destroy and rebuild (10.7); PROD certificate trust (10.8); new problems |
+| 1.0 | 14 Dec 2026 | Sujoy (trainee 30259) | Jenkins gates: Cosign key secrets (9.1), the gates in each build (9.3), building a branch to test a gate (9.5) |
 
 ## 1. Purpose
 
@@ -208,8 +209,10 @@ The files live in `secrets/jenkins` (git-ignored) and are mounted read-only at `
 | `AWS_CI_ACCESS_KEY_ID`, `AWS_CI_SECRET_ACCESS_KEY` | Split from the JSON file without printing it (Python one-line command in the T2.3.2 ticket) |
 | `JENKINS_ADMIN_PASSWORD` | `openssl rand -base64 24 \| tr -d '\n' > secrets/jenkins/JENKINS_ADMIN_PASSWORD` |
 | `github-deploy-key` (and `.pub`) | `ssh-keygen -t ed25519 -N "" -C "flynest-jenkins-deploy-key" -f secrets/jenkins/github-deploy-key`; add the `.pub` file on GitHub under Settings → Deploy keys, **read-only** |
+| `COSIGN_PASSWORD` | `openssl rand -base64 24 \| tr -d '\n' > secrets/jenkins/COSIGN_PASSWORD` |
+| `cosign.key`, `cosign.pub` | Made once inside the ops VM (`vagrant ssh ops`) with the official Cosign image: `export COSIGN_PASSWORD="$(cat /vagrant/secrets/jenkins/COSIGN_PASSWORD)"`, then `docker run --rm -e COSIGN_PASSWORD -v /vagrant/secrets/jenkins:/keys -w /keys ghcr.io/sigstore/cosign/cosign:v3.0.5 generate-key-pair`, then `unset COSIGN_PASSWORD`. Copy `cosign.pub` to `infra/cosign/cosign.pub` and commit it: it is public. Keep `cosign.key` forever: a new key means old signatures can no longer be checked ([ADR-0013](adr/0013-cosign-signing.md)) |
 
-Never print, paste or commit these files.
+Never print, paste or commit these files (except `cosign.pub`).
 
 ### 9.2 Start, check and log in
 
@@ -222,8 +225,15 @@ Never print, paste or commit these files.
 ### 9.3 Builds
 
 - The job `flynest-build` checks `main` every 2 minutes. Each new commit builds only the services whose `apps/<service>` folder changed; with no earlier successful build, all of them.
-- For each service: build with `--no-cache`, Trivy scan (the build stops on any Critical), push to ECR tagged with the short commit, digest in the log ([ADR-0011](adr/0011-image-tags.md)).
-- A commit already in ECR is skipped: tags cannot be overwritten.
+- Every build runs the gates in this order ([ADR-0012](adr/0012-trivy-gate.md)); a failed gate stops it:
+  1. **Secret scan:** Gitleaks on the commits new since the last successful build.
+  2. **Lint and unit tests** of each changed service, in its own language image (`scripts/ci-test.sh`). Results: *Test Result* on the build page.
+  3. **Build** with `--no-cache`.
+  4. **Image scan:** Trivy stops on any Critical vulnerability or any secret in the image. High findings are saved for the [triage table](reports/trivy-triage.md).
+  5. **SBOM:** Syft lists every package in each image.
+  6. **Push and sign** (main only): push to ECR tagged with the short commit ([ADR-0011](adr/0011-image-tags.md)), sign the digest with Cosign and check the signature ([ADR-0013](adr/0013-cosign-signing.md)).
+- All reports (Gitleaks, Trivy High, SBOMs, digests) are kept with the build: *Build Artifacts*, folder `reports`.
+- A commit already in ECR is not pushed again (tags cannot be overwritten), and an image already signed is not signed again.
 - Full log of build N: `vagrant ssh ops -c "docker exec vagrant-jenkins-1 cat /var/jenkins_home/jobs/flynest-build/builds/N/log"`.
 
 ### 9.4 Rotate the CI access key
@@ -231,6 +241,15 @@ Never print, paste or commit these files.
 1. `aws iam create-access-key --user-name trainee-30259-flynest-ci --profile flynest > secrets/jenkins/aws-ci-key.json`, then split it into the two files again (9.1).
 2. `vagrant provision ops` so Jenkins reads the new key; run a build to check.
 3. `aws iam list-access-keys --user-name trainee-30259-flynest-ci --profile flynest`, then delete the old one: `aws iam delete-access-key --user-name trainee-30259-flynest-ci --access-key-id <old id> --profile flynest`.
+
+### 9.5 Build a branch (to test a gate)
+
+1. Push the branch to GitHub. Every commit still starts with `refs #<id>`.
+2. In Jenkins: `flynest-build` → *Build with Parameters* → `BRANCH` = the branch name (without `origin/`) → *Build*.
+3. A branch build runs every gate but never pushes to ECR: only `main` makes release images.
+4. Delete the branch when the test is done: `git push origin --delete <branch>`.
+
+To check any pushed image yourself (WSL, with Cosign installed): `cosign verify --key infra/cosign/cosign.pub <repository>@<digest>`.
 
 ## 10. Deploy the app with Argo CD
 
