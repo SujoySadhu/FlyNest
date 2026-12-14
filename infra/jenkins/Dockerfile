@@ -1,5 +1,5 @@
 # Jenkins for FlyNest CI (ADR-0019): LTS, plus the Docker CLI, BuildKit, the AWS CLI
-# and the security gate tools (Trivy, Gitleaks, Syft, Cosign).
+# the security gate tools (Trivy, Gitleaks, Syft, Cosign) and the DEV release tools (Kustomize, kubectl).
 # The Docker engine itself stays on the ops VM; Jenkins talks to it through its socket.
 FROM jenkins/jenkins:2.580.2-lts-jdk21@sha256:74401de6a6f92e1afe1b02d1c8e3d0c33f263bfb5275dd8813f9150355f2367b
 
@@ -58,6 +58,23 @@ RUN curl -fsSLO https://github.com/sigstore/cosign/releases/download/v${COSIGN_V
  && curl -fsSLO https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign_checksums.txt \
  && sha256sum --check --ignore-missing cosign_checksums.txt \
  && install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign \
+ && rm -f /tmp/tools/*
+
+# Kustomize: writes the new digests into deploy/overlays/dev (T3.1.2).
+ARG KUSTOMIZE_VERSION=5.7.1
+RUN curl -fsSLO https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz \
+ && curl -fsSLO https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/checksums.txt \
+ && sha256sum --check --ignore-missing checksums.txt \
+ && tar -xzf kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz -C /usr/local/bin kustomize \
+ && rm -f /tmp/tools/*
+
+# kubectl, the same version as k3s: waits for the DEV release, with read-only access (T3.1.2).
+# Its checksum file holds only the hash, so the line for sha256sum is written here.
+ARG KUBECTL_VERSION=1.34.13
+RUN curl -fsSLO https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl \
+ && curl -fsSLO https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256 \
+ && echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check \
+ && install -m 0755 kubectl /usr/local/bin/kubectl \
  && rm -f /tmp/tools/*
 
 WORKDIR /

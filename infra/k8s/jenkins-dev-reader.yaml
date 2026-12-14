@@ -1,0 +1,72 @@
+# Read-only access to DEV for Jenkins (T3.1.2, ADR-0006). Applied by scripts/bootstrap.sh in DEV only;
+# PROD never gets it. Jenkins uses it to wait until Argo CD has deployed a release and to check
+# which digest each deployment runs. It can read, never change: no create, update, patch or delete.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins-reader
+  namespace: flynest
+automountServiceAccountToken: false
+---
+# A long-lived token for that account. Kubernetes fills in the token by itself.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-reader-token
+  namespace: flynest
+  annotations:
+    kubernetes.io/service-account.name: jenkins-reader
+type: kubernetes.io/service-account-token
+---
+# Read the Argo CD application: which Git commit it runs, and whether it is synced and healthy.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-read-apps
+  namespace: argocd
+rules:
+  - apiGroups: ["argoproj.io"]
+    resources: ["applications"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-read-apps
+  namespace: argocd
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: jenkins-read-apps
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-reader
+    namespace: flynest
+---
+# Read the FlyNest deployments and pods: rollout status and the digest each pod pulled.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-read-workloads
+  namespace: flynest
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-read-workloads
+  namespace: flynest
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: jenkins-read-workloads
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-reader
+    namespace: flynest

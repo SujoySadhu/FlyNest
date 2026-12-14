@@ -29,7 +29,7 @@ Why:
 Kustomize and Helm, each where it fits:
 - **Our own six services: Kustomize.** One plain-YAML base plus small DEV and PROD overlays. It is built into `kubectl`, and Jenkins updates the image with one command (`kustomize edit set image`).
 - **Third-party tools** (monitoring stack, Argo Rollouts, External Secrets Operator): their **official Helm charts**, installed by Argo CD with our values files in Git. We use the charts their makers maintain instead of copying their YAML.
-- Jenkins only builds and records the new image version in Git; Argo CD deploys it. Cluster credentials never enter CI.
+- Jenkins only builds and records the new image version in Git; Argo CD deploys it. Jenkins can never change a cluster. In DEV only, it gets a **read-only** view, to wait for Argo CD and check the running digests (T3.1.2); PROD gives it nothing.
 
 ## How it is built (T2.3.3)
 - `deploy/base`: plain Kustomize YAML for the whole app. Argo CD sync waves set the order:
@@ -42,6 +42,11 @@ Kustomize and Helm, each where it fits:
 - Images are pulled from ECR by the kubelet's `ecr-credential-provider` plugin: on PROD with the server's role,
   on DEV with a pull-only IAM user. No registry password is stored in the cluster.
 - Until the canary step (ADR-0014), a new release is a commit that changes the digests in the overlays.
+- **DEV release (T3.1.2):** after a green build of `main`, Jenkins writes the new digests into
+  `deploy/overlays/dev` with `kustomize edit set image` and pushes that one commit
+  (`scripts/ci-deploy-dev.sh`). Argo CD deploys it; Jenkins waits until the app is Synced and Healthy
+  on that commit, checks each deployment runs the new digest, then runs the smoke test against DEV.
+  Its DEV access is a read-only service account (`infra/k8s/jenkins-dev-reader.yaml`, made by `bootstrap.sh` step 10).
 
 ## Things we learned
 - **Argo CD Core has no "default" project.** The API server normally creates it, and Core has none.
@@ -59,7 +64,8 @@ Kustomize and Helm, each where it fits:
 **Risks we accept**
 - No always-on UI: it is started locally when needed (checkpoints, debugging).
 - No Argo CD notifications: alerts come from Prometheus and Alertmanager instead.
-- Jenkins needs write access to the Git repository to record new image versions. It uses a deploy key limited to this one repository.
+- Jenkins needs write access to the Git repository to record new image versions. It uses a separate deploy key (`github-push-key`) limited to this one repository; it checks out with the read-only one.
+- Jenkins' DEV release commits go straight to `main`, without a pull request. They change only the DEV digests, and only after every gate passed; PROD still changes only through a reviewed pull request.
 - Rollback without downtime also needs canary releases (ADR-0014, planned).
 
 **Revisit if**

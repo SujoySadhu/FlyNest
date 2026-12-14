@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prepare a FlyNest cluster: ECR login for the kubelet, k3s, Argo CD Core,
 # the app secrets and the root Argo CD app. The same script runs in DEV and PROD.
+# In DEV it also gives Jenkins read-only access (step 10).
 # Usage (as root):  bootstrap.sh <dev|prod>
 # Secrets (ADR-0008):
 #   DEV   the Vagrantfile copies them into /etc/flynest before this script runs.
@@ -249,6 +250,40 @@ first_release() {
 kubectl annotate application root -n argocd argocd.argoproj.io/refresh=hard --overwrite
 if [ "$ENVIRONMENT" = prod ]; then
   first_release
+fi
+
+# 10. DEV only: read-only access for Jenkins (T3.1.2). Jenkins waits for Argo CD to deploy a
+#     release and checks the digests; it never changes the cluster. The kubeconfig goes to the
+#     git-ignored secrets/jenkins folder (shared with the ops VM), where Jenkins reads it.
+#     PROD gets no such access.
+dev_jenkins_reader() {
+  local token="" tries=0 ca_file kubeconfig_file
+  kubectl apply -f /vagrant/infra/k8s/jenkins-dev-reader.yaml
+  # Kubernetes fills in the token a moment after the Secret is created.
+  until [ -n "$token" ] || [ "$tries" -ge 30 ]; do
+    token=$(kubectl -n flynest get secret jenkins-reader-token -o jsonpath='{.data.token}' 2>/dev/null | base64 -d || true)
+    tries=$((tries + 1))
+    [ -n "$token" ] || sleep 2
+  done
+  [ -n "$token" ] || { echo "No token for jenkins-reader" >&2; exit 1; }
+
+  ca_file=$(mktemp)
+  kubeconfig_file=$(mktemp)
+  kubectl -n flynest get secret jenkins-reader-token -o jsonpath='{.data.ca\.crt}' | base64 -d > "$ca_file"
+  # The address the ops VM uses to reach DEV over the laptop-only network.
+  kubectl config --kubeconfig="$kubeconfig_file" set-cluster flynest-dev \
+    --server=https://192.168.56.10:6443 --certificate-authority="$ca_file" --embed-certs=true
+  kubectl config --kubeconfig="$kubeconfig_file" set-credentials jenkins-reader --token="$token"
+  kubectl config --kubeconfig="$kubeconfig_file" set-context flynest-dev \
+    --cluster=flynest-dev --user=jenkins-reader --namespace=flynest
+  kubectl config --kubeconfig="$kubeconfig_file" use-context flynest-dev
+  cp "$kubeconfig_file" /vagrant/secrets/jenkins/dev-kubeconfig
+  rm -f "$ca_file" "$kubeconfig_file"
+  log "Jenkins read-only access to DEV written to secrets/jenkins/dev-kubeconfig"
+}
+
+if [ "$ENVIRONMENT" = dev ]; then
+  dev_jenkins_reader
 fi
 
 log "Cluster ready ($ENVIRONMENT)"
