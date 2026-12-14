@@ -30,8 +30,9 @@ pipeline {
   }
 
   parameters {
-    // The same two parameters are declared on the job in infra/jenkins/jenkins.yaml.
-    string(name: 'BRANCH', defaultValue: 'main', description: 'Branch to build. Only main is pushed to ECR and released to DEV.')
+    // The same two parameters are declared on both jobs in infra/jenkins/jenkins.yaml.
+    // BRANCH is used only by flynest-branch-check; flynest-build always builds main.
+    string(name: 'BRANCH', defaultValue: 'main', description: 'Used only by flynest-branch-check. flynest-build always builds main.')
     booleanParam(name: 'BUILD_ALL', defaultValue: false, description: 'Build and scan every service')
   }
 
