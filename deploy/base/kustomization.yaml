@@ -28,6 +28,8 @@ resources:
   - ingress.yaml
   # After a successful sync: demo flights for the next 45 days
   - flight-seed.yaml
+  # What Prometheus watches, and the alert rules (T3.2.1)
+  - monitoring.yaml
 
 # The same files Docker Compose uses, so there is one copy of each.
 # Reading outside this folder needs "--load-restrictor LoadRestrictionsNone"

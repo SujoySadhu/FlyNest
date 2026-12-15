@@ -1,0 +1,119 @@
+# What Prometheus watches in FlyNest, and when it raises an alert (T3.2.1, ADR-0015).
+# The monitoring stack itself is installed by deploy/argocd/<env>/monitoring.yaml.
+# On a brand-new server the types "ServiceMonitor" and "PrometheusRule" exist only after the
+# monitoring chart is installed, so Argo CD is told not to test these objects before that.
+#
+# 1. Our five services: every Service labelled flynest.io/metrics: "true" publishes /metrics on
+#    its "http" port. podTargetLabels copies Argo Rollouts' pod label onto every number, so the
+#    canary checks (T3.1.4) can tell the new version's pods from the old ones.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: flynest-services
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  selector:
+    matchLabels:
+      flynest.io/metrics: "true"
+  podTargetLabels:
+    - rollouts-pod-template-hash
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+---
+# 2. RabbitMQ: its built-in Prometheus plugin answers on port 15692. The "detailed" page with
+#    family=queue_coarse_metrics gives the number of messages in each queue, which the
+#    dead-letter alert below needs.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: rabbitmq
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  selector:
+    matchLabels:
+      flynest.io/metrics: rabbitmq
+  endpoints:
+    - port: prometheus
+      path: /metrics/detailed
+      params:
+        family: [queue_coarse_metrics]
+      interval: 30s
+---
+# 3. The alert rules. "for" means the problem must last that long before an alert is sent,
+#    so one bad moment does not raise an alert.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flynest-alerts
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  groups:
+    - name: flynest
+      rules:
+        # A container restarted more than 3 times in 15 minutes.
+        - alert: PodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="flynest"}[15m]) > 3
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.pod }} restarted more than 3 times in 15 minutes"
+
+        # More than 5% of a service's requests failed with a server error (5xx) over 5 minutes.
+        - alert: HighErrorRate
+          expr: |
+            sum by (service) (rate(http_requests_total{namespace="flynest", status=~"5.."}[5m]))
+              /
+            sum by (service) (rate(http_requests_total{namespace="flynest"}[5m]))
+              > 0.05
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.service }}: more than 5% of requests fail with a server error"
+
+        # 95 out of 100 requests should take less than half a second (p95 latency).
+        - alert: HighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum by (service, le) (rate(http_request_duration_seconds_bucket{namespace="flynest"}[5m]))
+            ) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.service }}: p95 latency is above 500 ms"
+
+        # The server uses more than 85% of its memory.
+        - alert: NodeMemoryHigh
+          expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The server uses more than 85% of its memory"
+
+        # The server's main disk is more than 80% full.
+        - alert: NodeDiskHigh
+          expr: |
+            (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})
+              > 0.80
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "The server's disk is more than 80% full"
+
+        # Emails that failed for good wait in the dead-letter queue.
+        - alert: DeadLetterQueueNotEmpty
+          expr: rabbitmq_detailed_queue_messages{queue="notifications.dlq"} > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value }} email messages are waiting in the dead-letter queue"

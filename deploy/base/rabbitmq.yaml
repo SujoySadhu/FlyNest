@@ -3,6 +3,9 @@ apiVersion: v1
 kind: Service
 metadata:
   name: rabbitmq
+  labels:
+    # Prometheus reads RabbitMQ's queue numbers through this Service (deploy/base/monitoring.yaml).
+    flynest.io/metrics: rabbitmq
 spec:
   selector:
     app: rabbitmq
@@ -11,6 +14,10 @@ spec:
       port: 5672
     - name: management
       port: 15672
+    # The Prometheus plugin, on by default in the official image. Only the Service changes,
+    # so the RabbitMQ pod does not restart.
+    - name: prometheus
+      port: 15692
 ---
 apiVersion: apps/v1
 kind: StatefulSet
