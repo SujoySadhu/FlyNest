@@ -36,7 +36,7 @@ images:
 - digest: sha256:9b0e6414729dc4814d9892e1089a24e9db46dfad518f7fa4c580d00304a64951
   name: flynest/notification-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-notification-service
-- digest: sha256:31888b254daebd4da008151aab4e89ee211fb6a5ac79c029f6e03f13263ac9fd
+- digest: sha256:ebf678be20275be5ec6957bbc5e3c32c94fcde7cee530a68aef78d9d234f9e4a
   name: flynest/payment-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-payment-service
 - digest: sha256:027394ae2b6a7be2425486aae7f6c3a8e6fd76099b1d5e0ea77504482a15f081
