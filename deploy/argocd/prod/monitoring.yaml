@@ -1,0 +1,98 @@
+# The monitoring stack (T3.2.1, ADR-0015): kube-prometheus-stack from its official chart,
+# trimmed for a small server. What it watches and the alert rules are in deploy/base/monitoring.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    # An exact version, so nothing changes by itself.
+    targetRevision: 96.2.1
+    helm:
+      valuesObject:
+        # One Grafana on the ops VM shows both DEV and PROD (T3.2.2), so none here.
+        grafana:
+          enabled: false
+        # k3s runs these control-plane parts inside one program, so as separate targets
+        # they would always show DOWN. The API server's own metrics are large, so we skip them too.
+        kubeApiServer:
+          enabled: false
+        kubeControllerManager:
+          enabled: false
+        kubeScheduler:
+          enabled: false
+        kubeProxy:
+          enabled: false
+        kubeEtcd:
+          enabled: false
+        coreDns:
+          enabled: false
+        kubeDns:
+          enabled: false
+        # Only our own alert rules (deploy/base/monitoring.yaml), not the chart's long default list.
+        defaultRules:
+          create: false
+        prometheusOperator:
+          # No admission webhooks: they need extra jobs and certificates, and we do not need them.
+          # Without them the operator has no certificate, so its own TLS is turned off too.
+          admissionWebhooks:
+            enabled: false
+          tls:
+            enabled: false
+          resources:
+            requests: {cpu: 20m, memory: 40Mi}
+            limits: {memory: 96Mi}
+        kube-state-metrics:
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 96Mi}
+        prometheus-node-exporter:
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 48Mi}
+        alertmanager:
+          alertmanagerSpec:
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 64Mi}
+        prometheus:
+          prometheusSpec:
+            scrapeInterval: 30s
+            evaluationInterval: 30s
+            # 7 days of data for the weekly service level (T3.2.4), never more than 2 GB of disk.
+            retention: 7d
+            retentionSize: 2GB
+            # By default Prometheus only reads the ServiceMonitors and rules this chart made.
+            # "false" means: read all of them, including ours in the flynest namespace.
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            resources:
+              requests: {cpu: 50m, memory: 200Mi}
+              limits: {memory: 400Mi}
+            # The data is kept on the server's disk, so a Prometheus restart keeps its history.
+            storageSpec:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: local-path
+                  accessModes: [ReadWriteOnce]
+                  resources:
+                    requests: {storage: 3Gi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The chart's new object types (CRDs) are too large for the normal way of applying,
+      # which keeps a full copy in a note on each object. Server-side apply does not need it.
+      - ServerSideApply=true

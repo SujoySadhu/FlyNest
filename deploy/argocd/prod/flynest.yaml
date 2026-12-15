@@ -20,3 +20,12 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # On a new server or a first sync, the ServiceMonitor type exists only about a minute after
+    # the monitoring app installs it (T3.2.1). A failed sync is tried again instead of waiting
+    # for the next commit: up to 5 times, waiting 30 s, then 1 m, 2 m, 4 m (never over 5 m).
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

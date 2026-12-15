@@ -1,0 +1,32 @@
+# The "platform" Argo CD project (T3.2.1, ADR-0015): third-party tools from their official Helm charts.
+# Our "default" project stays strict: only our own repository, and nothing cluster-wide.
+# This project allows only the chart repository listed below, only into the "monitoring"
+# namespace, plus the few cluster-wide objects the monitoring chart needs.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    # Created before the apps that use it.
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  description: Third-party tools from their official Helm charts
+  sourceRepos:
+    - https://prometheus-community.github.io/helm-charts
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
+  # The only cluster-wide objects this project may create:
+  clusterResourceWhitelist:
+    # the "monitoring" namespace itself
+    - group: ""
+      kind: Namespace
+    # new object types, such as ServiceMonitor and PrometheusRule
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+    # read-only permissions Prometheus and kube-state-metrics need across the cluster
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
