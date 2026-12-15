@@ -32,12 +32,12 @@ resource "aws_iam_role_policy" "scheduler" {
   })
 }
 
-# Safety net: stop every night at 00:00 Dhaka time. The server is normally stopped by hand
-# when work ends (scripts/server.sh stop); this catches the nights it is forgotten.
-# Stopping a server that is already stopped is harmless. Runs every day, weekends included.
-resource "aws_scheduler_schedule" "stop" {
-  name                         = "${local.prefix}-sched-stop"
-  schedule_expression          = "cron(0 0 * * ? *)"
+# Evening stop: every day at 17:00 Dhaka time, the end of the office day (T4.2.1, brought
+# forward on 15 Dec to cut running time). Work after 17:00 means starting the server by hand.
+# Stopping a stopped server is harmless.
+resource "aws_scheduler_schedule" "stop_evening" {
+  name                         = "${local.prefix}-sched-stop-evening"
+  schedule_expression          = "cron(0 17 * * ? *)"
   schedule_expression_timezone = "Asia/Dhaka"
 
   flexible_time_window {
@@ -51,11 +51,30 @@ resource "aws_scheduler_schedule" "stop" {
   }
 }
 
-# Start at 07:45 Dhaka time on the project's working days only, ready for an 08:00 start:
-# no weekends, and not on 16 Dec (Victory Day) or 25 Dec (Christmas).
+# Safety nets: stop again at 20:00, 22:00 and 00:00 Dhaka time, for the evenings the server
+# was started by hand after 17:00 and not stopped. Runs every day, weekends included.
+# The hours field "0,20,22" is a list: one schedule fires at each of those hours.
+resource "aws_scheduler_schedule" "stop" {
+  name                         = "${local.prefix}-sched-stop"
+  schedule_expression          = "cron(0 0,20,22 * * ? *)"
+  schedule_expression_timezone = "Asia/Dhaka"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:ec2:stopInstances"
+    role_arn = aws_iam_role.scheduler.arn
+    input    = jsonencode({ InstanceIds = [aws_instance.app.id] })
+  }
+}
+
+# Start at 08:00 Dhaka time sharp on the project's working days only (changed from 07:45 on
+# 15 Dec to cut running time): no weekends, and not on 16 Dec (Victory Day) or 25 Dec (Christmas).
 resource "aws_scheduler_schedule" "start" {
   name                         = "${local.prefix}-sched-start"
-  schedule_expression          = "cron(45 7 7-11,14,15,17,18,21-24,28,29 12 ? 2026)"
+  schedule_expression          = "cron(0 8 7-11,14,15,17,18,21-24,28,29 12 ? 2026)"
   schedule_expression_timezone = "Asia/Dhaka"
 
   flexible_time_window {
