@@ -1,0 +1,29 @@
+# What Prometheus watches in FlyNest, and the alert rules (T3.2.1), listed by the root app.
+# A separate app from "flynest", so that it can never block the shop (deploy/monitoring).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: flynest-monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:SujoySadhu/FlyNest.git
+    targetRevision: main
+    path: deploy/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: flynest
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The ServiceMonitor and PrometheusRule types exist only after the monitoring app has
+    # installed them, which can take many minutes on a brand-new or slow server. A failed sync
+    # is tried again up to 10 times: 30 s, 1 m, 2 m, 4 m, then every 5 m (about 37 minutes).
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

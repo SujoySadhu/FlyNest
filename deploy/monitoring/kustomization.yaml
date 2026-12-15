@@ -1,0 +1,14 @@
+# What Prometheus watches in FlyNest, and the alert rules (T3.2.1, ADR-0015).
+# Its own Argo CD app, flynest-monitoring (deploy/argocd/<env>/flynest-monitoring.yaml), so that
+# these objects can never block the shop: they need the monitoring chart's object types, which
+# appear only after the monitoring app is installed. Same for DEV and PROD.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flynest
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: flynest
+
+resources:
+  - monitoring.yaml
