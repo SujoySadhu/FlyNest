@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-04 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in T3.2.1–T3.2.3 |
+| Accepted | 2026-12-04, accepted 2026-12-15 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in [T3.2.1 #660046](https://redmine.bjitgroup.com/issues/660046)–T3.2.3 |
 
 ## Context
 What the client needs:
@@ -46,6 +46,18 @@ How it works:
    - It shows CPU and memory for both DEV and PROD.
 6. **Service level:** PROD's Prometheus measures it, for example *"99% of booking requests succeed over 7 days"*, matching the 7 days of stored data.
 
+## How it was built (T3.2.1, 15 Dec)
+- **A separate Argo CD project, "platform".** Our "default" project stays strict: only our own repository, nothing cluster-wide. "platform" may install only from the official monitoring and Fluent Bit chart repositories, only into the `monitoring` namespace, with only four cluster-wide kinds (Namespace, CustomResourceDefinition, ClusterRole, ClusterRoleBinding). It is kept in Git (`deploy/argocd/<env>/platform-project.yaml`).
+- **The monitoring stack** is kube-prometheus-stack **96.2.1** (`deploy/argocd/<env>/monitoring.yaml`), trimmed for small servers:
+  - Grafana is off (one Grafana on `ops`, T3.2.2).
+  - The k3s control-plane targets are off, because k3s runs them inside one program, so they would always show DOWN. The API server target is off too, because its metrics are large.
+  - Only our own alert rules; the chart's default rules and admission webhooks are off.
+  - Prometheus scrapes every 30 seconds and keeps 7 days, at most 2 GB, on a 3 GB volume, with a 400 MB memory limit.
+- **What to watch and the alert rules** are in `deploy/monitoring/`: a ServiceMonitor for the five services (labelled `flynest.io/metrics`), one for RabbitMQ's queue numbers (port 15692), and six rules: crash looping, server errors above 5%, p95 latency above 500 ms, memory above 85%, disk above 80%, and messages in the dead-letter queue. The ServiceMonitor also copies the Argo Rollouts pod label onto every number, so the canary checks can tell new pods from old ones (T3.1.4).
+- **Its own Argo CD app, `flynest-monitoring`.** At first these objects were part of the `flynest` app. In DEV, the first sync came before the monitoring app had installed the ServiceMonitor type, and after 5 retries the app stayed OutOfSync. A failed object can also stop the later sync waves of the same app. So the objects moved to their own app, which retries up to 10 times (about 37 minutes) and can never block the shop.
+- **Email alerts, PROD only.** Alertmanager sends to the SNS topic `trainee-30259-flynest-sns-alerts` (`infra/terraform/prod/alerts.tf`), signing in with the server's role, which may publish to that topic only. Alerts are grouped by alert and service, repeated every 4 hours, and a second email says when a problem is over. DEV keeps the default, which sends nothing.
+- **Logs, PROD only.** Fluent Bit **0.59.0** (`deploy/argocd/prod/logging.yaml`) reads the log files of our six services, one input and one output per service, and sends each to its own CloudWatch log group. The service name comes from the file name, so Fluent Bit needs no access to the Kubernetes API. The web service's group stays almost empty, because nginx's access log is off; the backend services log every request.
+
 ## Consequences
 **Benefits**
 - No port is opened on PROD for monitoring.
@@ -67,6 +79,9 @@ This record replaces the earlier plan for ADR-0020 (copying metrics through port
 | Evidence | Proves | State |
 |---|---|---|
 | Grafana showing CPU and memory for DEV and PROD | Health of both environments is visible | Planned (T3.2.2) |
-| A test alert email from PROD Alertmanager through SNS | Alerts reach me | Planned (T3.2.1) |
+| DEV: the `up` table (every target 1) and the Alerts page (6 rules, Inactive). PROD: `count(up)` = 16 and `up == 0` empty (promtool) | Every target is watched and UP | Done (T3.2.1, 15 Dec) |
+| The emails "[FlyNest PROD] TestAlert (firing)" and "(resolved)" from SNS | Alerts reach me | Done (T3.2.1, 15 Dec) |
+| `aws logs tail /trainee-30259/flynest/booking-service`: the smoke test's requests | Logs reach CloudWatch | Done (T3.2.1, 15 Dec) |
+| `kubectl top nodes` on PROD with monitoring and logging: 2886 MB (75%) | It fits on PROD (under 3.5 GB) | Done (T3.2.1, 15 Dec) |
 | A CloudWatch alarm email when the heartbeat stops | The outside watcher works | Planned (T3.2.3) |
 | Security group of PROD with no monitoring port open | Nothing public that need not be | Planned (T3.2.2) |
