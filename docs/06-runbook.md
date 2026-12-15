@@ -17,6 +17,7 @@
 | 1.1 | 14 Dec 2026 | Sujoy (trainee 30259) | Automatic DEV release: push key (9.1), release steps (9.3), when a DEV release fails (9.6) |
 | 1.2 | 14 Dec 2026 | Sujoy (trainee 30259) | Branch tests move to their own job, flynest-branch-check (9.5); clean main after a test |
 | 1.3 | 14 Dec 2026 | Sujoy (trainee 30259) | Signing retries a Cosign log conflict; what to do if it still fails (9.6) |
+| 1.4 | 15 Dec 2026 | Sujoy (trainee 30259) | Shorter server day (6): start 08:00, stop 17:00, safety-net stops at 20:00, 22:00 and 00:00 |
 
 ## 1. Purpose
 
@@ -96,20 +97,22 @@ An edited `bootstrap.sh` is **not** applied to a running server automatically: T
 
 | When | What happens |
 | --- | --- |
-| 07:45 on working days | The server starts by itself (EventBridge Scheduler). No start on weekends, 16 Dec or 25 Dec |
-| End of your working day | Stop it yourself: `./scripts/server.sh stop` |
-| 00:00 every night | Safety net: the server is stopped if it is still running |
+| 08:00 on working days | The server starts by itself (EventBridge Scheduler). No start on weekends, 16 Dec or 25 Dec |
+| 17:00 every day | The server stops by itself |
+| 20:00, 22:00 and 00:00 every day | Safety nets: the server is stopped again if it was started by hand and is still running |
+| Work after 17:00 | Start it yourself, and stop it yourself before you leave: `./scripts/server.sh stop` |
 
 ```bash
 ./scripts/server.sh status    # running or stopped, and the public address
-./scripts/server.sh start     # start now (before 07:45, or at the weekend)
+./scripts/server.sh start     # start now (before 08:00, after 17:00, or at the weekend)
 ./scripts/server.sh stop      # stop now
 ```
 
 The public address changes after every start. Disk data is kept. k3s and the platform come back by themselves within about 5 minutes.
 
-**Service window (agreed):** PROD is available on working days from about 07:50 (after the 07:45 start) until it is
-stopped, at the latest 00:00. It is off at weekends and on holidays (16 and 25 December). Each shutdown before a
+**Service window (agreed):** PROD is available on working days from about 08:05 (after the 08:00 start) until
+17:00. After 17:00 it runs only when started by hand, and only until the next safety-net stop (20:00, 22:00
+or 00:00). It is off at weekends and on holidays (16 and 25 December). Each shutdown before a
 weekend or holiday is recorded in the [cost record](cost-record.md).
 
 ## 7. Destroy everything
