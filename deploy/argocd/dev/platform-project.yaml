@@ -1,7 +1,7 @@
 # The "platform" Argo CD project (T3.2.1, ADR-0015): third-party tools from their official Helm charts.
 # Our "default" project stays strict: only our own repository, and nothing cluster-wide.
-# This project allows only the chart repository listed below, only into the "monitoring"
-# namespace, plus the few cluster-wide objects the monitoring chart needs.
+# This project allows only the chart repositories listed below, only into the namespaces
+# listed below, plus the few cluster-wide objects these charts need.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -14,18 +14,24 @@ spec:
   description: Third-party tools from their official Helm charts
   sourceRepos:
     - https://prometheus-community.github.io/helm-charts
+    # Argo Rollouts (deploy/argocd/<env>/argo-rollouts.yaml)
+    - https://argoproj.github.io/argo-helm
   destinations:
     - server: https://kubernetes.default.svc
       namespace: monitoring
+    # Argo Rollouts, which releases the services step by step (T3.1.4)
+    - server: https://kubernetes.default.svc
+      namespace: argo-rollouts
   # The only cluster-wide objects this project may create:
   clusterResourceWhitelist:
-    # the "monitoring" namespace itself
+    # the namespaces listed above ("monitoring" and "argo-rollouts")
     - group: ""
       kind: Namespace
-    # new object types, such as ServiceMonitor and PrometheusRule
+    # new object types, such as ServiceMonitor, PrometheusRule and Rollout
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition
-    # read-only permissions Prometheus and kube-state-metrics need across the cluster
+    # the permissions these tools need across the cluster (Prometheus and kube-state-metrics
+    # read; the Argo Rollouts controller manages the services' pods and ReplicaSets)
     - group: rbac.authorization.k8s.io
       kind: ClusterRole
     - group: rbac.authorization.k8s.io
