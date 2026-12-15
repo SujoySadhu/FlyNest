@@ -12,6 +12,8 @@
 //   8. Wait for DEV   Argo CD deploys it by itself; Jenkins only watches, with read-only access
 //   9. Smoke test DEV the end-to-end journey against DEV
 // The job itself is defined in infra/jenkins/jenkins.yaml. It checks GitHub every 2 minutes.
+// PROD is never released from here: Jenkinsfile.promote (job flynest-promote-prod) does that,
+// after my approval (T3.1.3).
 // One stage per step, so the Stage View shows exactly which step stopped a build.
 
 // Only main produces release images and DEV releases. Other branches (used to prove each gate)

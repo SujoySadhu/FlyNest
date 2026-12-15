@@ -52,7 +52,7 @@ retry() {
   return 1
 }
 
-# Push each saved image back to ECR with its old tag.
+# Push each saved image (DEV's and PROD's) back to ECR with its old tag.
 # A saved image's digest is the sha256 checksum of its manifest.json. --preserve-digests makes
 # skopeo stop rather than push anything under a different digest; then ECR is asked to confirm.
 restore_images() {
@@ -64,10 +64,12 @@ restore_images() {
   registry=$(terraform -chdir=infra/terraform/prod output -json ecr_repository_urls \
                | python3 -c 'import json, sys; print(next(iter(json.load(sys.stdin).values())).split("/")[0])')
   aws_cli ecr get-login-password | skopeo login --authfile "$auth" --username AWS --password-stdin "$registry"
-  for dir in "$BACKUP_DIR"/*/; do
-    repo=$(basename "$dir")
+  # One folder per saved image: $BACKUP_DIR/<repository>/<digest>/ (destroy-all.sh).
+  for dir in "$BACKUP_DIR"/*/*/; do
+    dir=${dir%/}
+    repo=$(basename "$(dirname "$dir")")
     digest="sha256:$(sha256sum "$dir/manifest.json" | cut -d' ' -f1)"
-    tag=$(cat "$BACKUP_DIR/$repo.tag")
+    tag=$(cat "$dir.tag")
     url="$registry/$repo"
     if aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" >/dev/null 2>&1; then
       echo "Already in ECR: $repo@$digest"
@@ -135,7 +137,7 @@ done
 for file in "${REQUIRED_SECRETS[@]}"; do
   [ -s "$file" ] || { echo "Missing secret file: $file (Runbook section 10.1)" >&2; exit 1; }
 done
-ls "$BACKUP_DIR"/*/manifest.json >/dev/null 2>&1 \
+ls "$BACKUP_DIR"/*/*/manifest.json >/dev/null 2>&1 \
   || { echo "No saved images in $BACKUP_DIR. Run destroy-all.sh first, which saves them." >&2; exit 1; }
 if [ ! -x "$SMOKE_VENV/bin/python" ]; then
   python3 -m venv "$SMOKE_VENV"
@@ -172,7 +174,7 @@ sleep 15   # a new key takes a few seconds to work everywhere in AWS
 log "Building the ops and dev VMs"
 (cd infra/vagrant && vagrant.exe up --provision ops dev)
 
-# 7. The new PROD server releases the app by itself on first boot (bootstrap.sh, step 9).
+# 7. The new PROD server deploys the app by itself on first boot (Argo CD syncs PROD by itself).
 #    Wait for it with the smoke test, then check DEV the same way.
 log "Waiting for PROD ($instance) to set itself up and deploy the app"
 smoke PROD "https://$public_ip" false

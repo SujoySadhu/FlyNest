@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Accepted | 2026-12-10 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in [T2.3.3 #660035](https://redmine.bjitgroup.com/issues/660035) |
+| Accepted | 2026-12-10, updated 2026-12-15 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in [T2.3.3 #660035](https://redmine.bjitgroup.com/issues/660035); PROD promotion in [T3.1.3 #660042](https://redmine.bjitgroup.com/issues/660042) |
 
 ## Context
 - *"A change to one service reaches PROD without manual steps except our approval: tested, security-checked, and the same build that passed DEV. A bad release can be rolled back without downtime"* (*Project Handbook, §4, need 4*).
@@ -37,7 +37,8 @@ Kustomize and Helm, each where it fits:
   web and the Ingress (wave 3), then the flight seed after a successful sync (PostSync hook).
 - `deploy/overlays/dev` and `prod`: the image digests (the same in both, ADR-0011); PROD serves HTTPS only.
 - `deploy/argocd/<env>`: the apps the root app creates (app-of-apps). **DEV** syncs by itself, with self-heal.
-  **PROD** has no automatic sync: a person starts each release, and Argo CD records who.
+  **PROD** too, since T3.1.3 (15 Dec). Until then a person started each PROD sync on the server; that was a
+  second manual step, and the Handbook allows only one: the approval (need 4).
 - `scripts/bootstrap.sh` creates the root app, the repository credentials and the Argo CD project.
 - Images are pulled from ECR by the kubelet's `ecr-credential-provider` plugin: on PROD with the server's role,
   on DEV with a pull-only IAM user. No registry password is stored in the cluster.
@@ -47,6 +48,12 @@ Kustomize and Helm, each where it fits:
   (`scripts/ci-deploy-dev.sh`). Argo CD deploys it; Jenkins waits until the app is Synced and Healthy
   on that commit, checks each deployment runs the new digest, then runs the smoke test against DEV.
   Its DEV access is a read-only service account (`infra/k8s/jenkins-dev-reader.yaml`, made by `bootstrap.sh` step 10).
+- **PROD promotion (T3.1.3):** the `flynest-promote-prod` job, started by hand (`Jenkinsfile.promote`,
+  `scripts/ci-promote-prod.sh`). It lists the images DEV runs that PROD does not, checks that DEV really runs
+  them (Synced, Healthy), checks their Cosign signatures and runs the DEV smoke test. Then it stops and shows
+  all of this for approval; only `admin` can approve, and with no answer in 1 hour nothing happens. After the
+  approval it copies exactly those digests to `deploy/overlays/prod` and pushes one commit that names the
+  approver and the build. Argo CD on the PROD server deploys it. PROD gives Jenkins no access at all.
 
 ## Things we learned
 - **Argo CD Core has no "default" project.** The API server normally creates it, and Core has none.
@@ -65,7 +72,8 @@ Kustomize and Helm, each where it fits:
 - No always-on UI: it is started locally when needed (checkpoints, debugging).
 - No Argo CD notifications: alerts come from Prometheus and Alertmanager instead.
 - Jenkins needs write access to the Git repository to record new image versions. It uses a separate deploy key (`github-push-key`) limited to this one repository; it checks out with the read-only one.
-- Jenkins' DEV release commits go straight to `main`, without a pull request. They change only the DEV digests, and only after every gate passed; PROD still changes only through a reviewed pull request.
+- Jenkins' DEV release and PROD promotion commits go straight to `main`, without a pull request. A DEV release changes only the DEV digests, after every gate passed; a promotion changes only the PROD digests, to the ones DEV runs, after my approval.
+- PROD now syncs by itself, so a pull request that changes the PROD overlay by hand would also deploy once merged. That is still a person's decision, but it skips the promotion checks: the PROD overlay is changed only by the promotion job, and the Runbook says so (9.7).
 - Rollback without downtime also needs canary releases (ADR-0014, planned).
 
 **Revisit if**
@@ -79,4 +87,4 @@ Kustomize and Helm, each where it fits:
 | PROD release started by hand (`initiatedBy: sujoy`); DEV synced by itself after each merge | Promotion to PROD needs a person; DEV follows `main` | Done |
 | Smoke test `Booking journey passed` against DEV and PROD | The deployed app works end to end | Done |
 | `kubectl top nodes` in PROD: 2,194 MiB (57 %) with the whole app and Argo CD Core | The memory budget (under 3.2 GB) holds | Done |
-| The Git commit that promoted a new image to PROD | Releases go through Git | Planned (first new release) |
+| The Git commit that promoted a new image to PROD, naming the approver and the Jenkins build | Releases go through Git, after approval | Planned (first promotion, T3.1.3) |

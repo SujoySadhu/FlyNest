@@ -1,42 +1,44 @@
 # PROD overlay: the same base and the same image digests that passed DEV (ADR-0011),
-# served on HTTPS only (port 80 redirects to 443).
-# 11 Dec: the digests changed after the rebuild; same images, without the index wrapper (#662147).
+# served on HTTPS only (port 80 redirects to 443): the patch below makes the web Ingress answer
+# on port 443 only, with Traefik's built-in certificate.
+# Since T3.1.3 the digests below change only through the flynest-promote-prod job: it copies what
+# DEV runs, after my approval ("kustomize edit set image", which also keeps this file's layout).
+# "git log" on this file shows which promotion released what, and who approved it.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../../base
-  - https-redirect.yaml
+- ../../base
+- https-redirect.yaml
 
 patches:
-  # The web Ingress answers on HTTPS (port 443) only, with Traefik's built-in certificate.
-  - target:
-      kind: Ingress
-      name: web
-    patch: |-
-      - op: add
-        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.entrypoints
-        value: websecure
-      - op: add
-        path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.tls
-        value: "true"
+- patch: |-
+    - op: add
+      path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.entrypoints
+      value: websecure
+    - op: add
+      path: /metadata/annotations/traefik.ingress.kubernetes.io~1router.tls
+      value: "true"
+  target:
+    kind: Ingress
+    name: web
 
 images:
-  - name: flynest/auth-service
-    newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-auth-service
-    digest: sha256:872d721da54046ef55d089d3891a02d2f60a6c29b5412a748562ee495ce0efd2
-  - name: flynest/flight-service
-    newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-flight-service
-    digest: sha256:300a8d2961123695972bd63dd16a3fd0fd7f933de7de30db37273fbb4dba7fbb
-  - name: flynest/booking-service
-    newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-booking-service
-    digest: sha256:e75995067552aa606f94ad3501d1ee1c7030acddecd9476901f2c461f45e8a85
-  - name: flynest/payment-service
-    newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-payment-service
-    digest: sha256:31888b254daebd4da008151aab4e89ee211fb6a5ac79c029f6e03f13263ac9fd
-  - name: flynest/notification-service
-    newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-notification-service
-    digest: sha256:9b0e6414729dc4814d9892e1089a24e9db46dfad518f7fa4c580d00304a64951
-  - name: flynest/web
-    newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web
-    digest: sha256:027394ae2b6a7be2425486aae7f6c3a8e6fd76099b1d5e0ea77504482a15f081
+- digest: sha256:872d721da54046ef55d089d3891a02d2f60a6c29b5412a748562ee495ce0efd2
+  name: flynest/auth-service
+  newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-auth-service
+- digest: sha256:e75995067552aa606f94ad3501d1ee1c7030acddecd9476901f2c461f45e8a85
+  name: flynest/booking-service
+  newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-booking-service
+- digest: sha256:300a8d2961123695972bd63dd16a3fd0fd7f933de7de30db37273fbb4dba7fbb
+  name: flynest/flight-service
+  newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-flight-service
+- digest: sha256:9b0e6414729dc4814d9892e1089a24e9db46dfad518f7fa4c580d00304a64951
+  name: flynest/notification-service
+  newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-notification-service
+- digest: sha256:31888b254daebd4da008151aab4e89ee211fb6a5ac79c029f6e03f13263ac9fd
+  name: flynest/payment-service
+  newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-payment-service
+- digest: sha256:027394ae2b6a7be2425486aae7f6c3a8e6fd76099b1d5e0ea77504482a15f081
+  name: flynest/web
+  newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web
