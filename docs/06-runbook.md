@@ -19,6 +19,7 @@
 | 1.3 | 14 Dec 2026 | Sujoy (trainee 30259) | Signing retries a Cosign log conflict; what to do if it still fails (9.6) |
 | 1.4 | 15 Dec 2026 | Sujoy (trainee 30259) | Shorter server day (6): start 08:00, stop 17:00, safety-net stops at 20:00, 22:00 and 00:00 |
 | 1.5 | 15 Dec 2026 | Sujoy (trainee 30259) | Promote to PROD with approval in Jenkins (9.7); PROD syncs by itself (10.3); the rebuild saves DEV's and PROD's images (10.7) |
+| 1.6 | 15 Dec 2026 | Sujoy (trainee 30259) | Monitoring and logs (11): Prometheus in DEV and PROD, test alert, CloudWatch logs, problems we have met |
 
 ## 1. Purpose
 
@@ -424,3 +425,65 @@ its own **self-signed** certificate (`TRAEFIK DEFAULT CERT`), which no browser o
 
 A trusted certificate needs a domain name pointing at the server (for example with cert-manager and Let's Encrypt).
 That is out of scope while the public address changes at every start; it is listed as a follow-up.
+
+## 11. Monitoring and logs
+
+What we built and why is in [ADR-0015](adr/0015-monitoring.md). In short:
+
+| Part | DEV | PROD |
+| --- | --- | --- |
+| Prometheus, Alertmanager, node-exporter, kube-state-metrics (Argo CD app `monitoring`, namespace `monitoring`) | Yes | Yes |
+| What to watch and the six alert rules (Argo CD app `flynest-monitoring`, folder `deploy/monitoring/`) | Yes | Yes |
+| Alerts by email (SNS topic `trainee-30259-flynest-sns-alerts`) | No | Yes |
+| Logs to CloudWatch (Argo CD app `logging`, Fluent Bit) | No | Yes |
+
+### 11.1 Open Prometheus in DEV
+
+You need two connections, one inside the other. `kubectl port-forward` makes Prometheus reachable on port 9090 inside the dev VM, and the SSH option `-L` carries port 9090 from the laptop into the VM.
+
+1. PowerShell, in `infra\vagrant`: `vagrant ssh dev -- -L 9090:localhost:9090`
+2. Inside that session: `sudo kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090`
+3. On the laptop, open `http://localhost:9090`. **Status → Target health** lists every target. **Alerts** lists the six rules.
+4. When you are done, press Ctrl+C, then type `exit`.
+
+Useful queries: `up` (1 means the last scrape worked), `count(up)` (16 targets), and `up == 0` (should be empty).
+
+### 11.2 Ask PROD's Prometheus
+
+Open a shell on the server (section 4). The Prometheus image has no `wget` or `curl`, but it has `promtool`, Prometheus's own tool:
+
+```
+sudo kubectl -n monitoring exec prometheus-monitoring-kube-prometheus-prometheus-0 -c prometheus -- promtool query instant http://localhost:9090 'count(up)'
+```
+
+The answer looks like `{} => 16 @[…]`: 16 targets. Replace the query with `'up == 0'` to list the targets that are down; an empty answer means none are.
+
+### 11.3 Send a test alert (PROD)
+
+Inside the server shell. This adds a fake alert with Alertmanager's own tool, `amtool`:
+
+```
+sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool alert add TestAlert severity=warning service=test '--annotation=summary="Test alert from FlyNest PROD"' --alertmanager.url=http://localhost:9093
+```
+
+Within about a minute, an email "[FlyNest PROD] TestAlert (firing)" arrives; about five minutes later, a second email says "(resolved)". If no email arrives, read Alertmanager's last lines:
+`sudo kubectl -n monitoring logs alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager --tail 20`
+
+### 11.4 Read the logs (CloudWatch, PROD)
+
+From WSL. Each service has its own log group, `/trainee-30259/flynest/<service>`, kept for 7 days:
+
+```
+aws logs tail /trainee-30259/flynest/booking-service --since 10m --profile flynest --region us-east-1
+```
+
+Health checks are logged at "debug" level, which is not printed, so a quiet service writes almost nothing. Run the smoke test (10.3) to create real requests. The `web` group stays almost empty, because nginx's access log is off; the backend services log every request with its request ID.
+
+### 11.5 Problems we have met
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| No pods in `monitoring` right after `vagrant up` | The VM has just started; k3s needs a few minutes | Wait a few minutes and look again |
+| `flynest-monitoring` stays OutOfSync with "no matches for kind ServiceMonitor" | It synced before the monitoring app had installed that type, and all 10 retries ran out (very slow start) | Start a new sync by hand, inside the server or VM: `sudo kubectl -n argocd patch application flynest-monitoring --type merge -p '{"operation":{"initiatedBy":{"username":"sujoy"},"sync":{"revision":"main"}}}'` |
+| No alert emails after a rebuild (10.7) | `destroy-all.sh` deleted the SNS topic; the new topic has a new subscription | Click "Confirm subscription" in the new email from AWS Notifications (look in Spam too) |
+| "Server time is out of sync" on the Prometheus page in DEV | The dev VM's clock fell behind after the VM was halted | Harmless; graphs may look shifted by about a minute |
