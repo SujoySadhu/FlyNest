@@ -1,0 +1,42 @@
+# Argo Rollouts (T3.1.4, ADR-0014): the controller that releases booking-service, flight-service
+# and web step by step (a canary), checking Prometheus before it goes on. From its official chart.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argo-rollouts
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-rollouts
+    # An exact version, so nothing changes by itself (Argo Rollouts 1.11.0).
+    targetRevision: 2.44.1
+    helm:
+      valuesObject:
+        controller:
+          # One controller is enough on a one-server cluster (the chart's default is two).
+          replicas: 1
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 128Mi}
+        # We split traffic by counting pods, not through a traffic router (Istio, NGINX, ...),
+        # so the extra permissions for those routers are not needed.
+        providerRBAC:
+          enabled: false
+        # No web dashboard: we watch a release with kubectl.
+        dashboard:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argo-rollouts
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # The Rollout object type (CRD) is large, like the monitoring ones.
+      - ServerSideApply=true
