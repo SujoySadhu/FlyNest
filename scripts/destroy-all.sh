@@ -4,7 +4,8 @@
 #   ./scripts/destroy-all.sh           before a rebuild: first saves what setup-all.sh needs
 #   ./scripts/destroy-all.sh --final   at handover: also revokes the Databricks token
 # Destroys: the three Terraform stacks (everything in AWS) and the dev and ops VMs.
-# Keeps on the laptop, never in Git: the secrets/ folder and ~/flynest-backup (the saved images).
+# Keeps on the laptop, never in Git: the secrets/ folder and ~/flynest-backup (the saved images
+# of both overlays, DEV and PROD).
 set -euo pipefail
 
 PROFILE="flynest"
@@ -33,25 +34,35 @@ fi
 aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
 log() { echo "=== [$(date +%H:%M:%S)] $*"; }
 
-# The images PROD runs: one "repository-url digest" line each, read from the PROD overlay.
+# The images DEV and PROD run: one "repository-url digest" line each, read from both overlays.
+# DEV can run a newer image than PROD (a release not promoted yet), so both are saved.
+# Each overlay lists its images as "name", "newName" and "digest" lines, in any order.
 deployed_images() {
-  python3 - deploy/overlays/prod/kustomization.yaml <<'PY'
+  python3 - deploy/overlays/dev/kustomization.yaml deploy/overlays/prod/kustomization.yaml <<'PY'
 import re, sys
-text = open(sys.argv[1]).read()
-for url, digest in re.findall(r"newName: (\S+)\s+digest: (sha256:[0-9a-f]+)", text):
+found = set()
+for path in sys.argv[1:]:
+    images = open(path).read().split("images:", 1)[1]
+    for item in re.split(r"\n\s*- ", images):
+        url = re.search(r"newName: (\S+)", item)
+        digest = re.search(r"digest: (sha256:[0-9a-f]+)", item)
+        if url and digest:
+            found.add((url.group(1), digest.group(1)))
+for url, digest in sorted(found):
     print(url, digest)
 PY
 }
 
 # Save each deployed image to the laptop with skopeo, byte for byte, so setup-all.sh can push
 # back exactly the same digests. The ECR login lives in a temporary file, deleted at the end.
+# One folder per image: $BACKUP_DIR/<repository>/<digest>/, and its tag in <digest>.tag next to it.
 #   --all               keep the whole image, including an "image index" (the small wrapper file
 #                       docker buildx adds). Without it only the image inside is saved, and its
 #                       digest is different from the one in the overlay (the 11 Dec lesson).
 #   --preserve-digests  stop with an error instead of saving anything that would change the digest.
 # A saved image's digest is the sha256 checksum of its manifest.json, so we check it right away.
 backup_images() {
-  local first registry auth url digest repo tag saved
+  local first registry auth url digest repo dir tag saved entry wanted
   read -r first _ < <(deployed_images)
   registry=${first%%/*}
   # skopeo keeps its login in this file; it must start as an empty JSON object, not an empty file.
@@ -60,10 +71,13 @@ backup_images() {
   trap 'rm -f "$auth"' RETURN
   aws_cli ecr get-login-password | skopeo login --authfile "$auth" --username AWS --password-stdin "$registry"
   mkdir -p "$BACKUP_DIR"
+  wanted=""
   while read -r url digest; do
     repo=${url#*/}
-    if [ -f "$BACKUP_DIR/$repo/manifest.json" ]; then
-      saved="sha256:$(sha256sum "$BACKUP_DIR/$repo/manifest.json" | cut -d' ' -f1)"
+    dir="$BACKUP_DIR/$repo/${digest#sha256:}"
+    wanted="$wanted $dir $dir.tag"
+    if [ -f "$dir/manifest.json" ]; then
+      saved="sha256:$(sha256sum "$dir/manifest.json" | cut -d' ' -f1)"
       if [ "$saved" = "$digest" ]; then
         echo "Already saved: $repo@$digest"
         continue
@@ -71,16 +85,27 @@ backup_images() {
     fi
     tag=$(aws_cli ecr describe-images --repository-name "$repo" --image-ids "imageDigest=$digest" \
             --query 'imageDetails[0].imageTags[0]' --output text)
-    rm -rf "${BACKUP_DIR:?}/$repo"
-    skopeo copy --all --preserve-digests --authfile "$auth" "docker://$url@$digest" "dir:$BACKUP_DIR/$repo"
-    saved="sha256:$(sha256sum "$BACKUP_DIR/$repo/manifest.json" | cut -d' ' -f1)"
+    rm -rf "${dir:?}"
+    mkdir -p "$BACKUP_DIR/$repo"
+    skopeo copy --all --preserve-digests --authfile "$auth" "docker://$url@$digest" "dir:$dir"
+    saved="sha256:$(sha256sum "$dir/manifest.json" | cut -d' ' -f1)"
     if [ "$saved" != "$digest" ]; then
       echo "FAILED: the saved copy of $repo has digest $saved, not $digest" >&2
       return 1
     fi
-    echo "$tag" > "$BACKUP_DIR/$repo.tag"
+    echo "$tag" > "$dir.tag"
     echo "Saved: $repo:$tag ($digest)"
   done < <(deployed_images)
+
+  # Remove what neither overlay runs any more: older images, and the files of the
+  # one-image-per-repository layout used before 15 Dec. setup-all.sh restores everything left here.
+  rm -f "${BACKUP_DIR:?}"/*.tag
+  for entry in "$BACKUP_DIR"/*/*; do
+    case " $wanted " in
+      *" $entry "*) ;;
+      *) rm -rf "${entry:?}" ;;
+    esac
+  done
 }
 
 # Delete a user's access keys, so Terraform can delete the user (the key is not in Terraform).

@@ -18,6 +18,7 @@
 | 1.2 | 14 Dec 2026 | Sujoy (trainee 30259) | Branch tests move to their own job, flynest-branch-check (9.5); clean main after a test |
 | 1.3 | 14 Dec 2026 | Sujoy (trainee 30259) | Signing retries a Cosign log conflict; what to do if it still fails (9.6) |
 | 1.4 | 15 Dec 2026 | Sujoy (trainee 30259) | Shorter server day (6): start 08:00, stop 17:00, safety-net stops at 20:00, 22:00 and 00:00 |
+| 1.5 | 15 Dec 2026 | Sujoy (trainee 30259) | Promote to PROD with approval in Jenkins (9.7); PROD syncs by itself (10.3); the rebuild saves DEV's and PROD's images (10.7) |
 
 ## 1. Purpose
 
@@ -275,6 +276,32 @@ To check any pushed image yourself (WSL, with Cosign installed): `cosign verify 
 | Push and sign | `409 createLogEntryConflict` three times in a row (the step already retries) | Run the build again. If the image stays unsigned: delete its tag (`aws ecr batch-delete-image --repository-name trainee-30259-flynest-ecr-<service> --image-ids imageTag=<commit> --profile flynest --region us-east-1`) and run the build again, so a fresh image is pushed and signed. Never deploy an unsigned image |
 | Smoke test DEV | The app answers wrongly | Read the smoke output in the log; the release is in DEV only, PROD is not touched. Fix, merge, and Jenkins releases again |
 
+### 9.7 Promote to PROD (flynest-promote-prod)
+
+PROD gets exactly the images DEV runs, and only after you approve them ([ADR-0011](adr/0011-image-tags.md)).
+The job never builds anything, and Jenkins never touches the PROD server: it changes Git, Argo CD deploys.
+
+1. Check that the last `flynest-build` is green: DEV has the release and its smoke test passed.
+2. Jenkins → **flynest-promote-prod** → **Build Now**. These stages change nothing:
+   - **Check DEV:** lists the images DEV runs that PROD does not. If there are none, the build ends green
+     with `Nothing to promote`. DEV must be Synced and Healthy and really run each image.
+   - **Signatures:** each image must carry our Cosign signature (`infra/cosign/cosign.pub`).
+   - **Smoke test DEV:** the end-to-end journey against DEV, right now.
+3. The build stops at **Approve** and shows the DEV commit, each service with its PROD digest and the new
+   one, and the checks. Read it, then click **Promote to PROD**. Only `admin` can approve.
+   **Abort**, or no answer within 1 hour, changes nothing.
+4. **Promote (Git)** commits the new digests to `deploy/overlays/prod`
+   (`Promote <commit> to PROD: <services>`, with `Approved by admin in <build link>`) and pushes it to `main`.
+5. Argo CD on the PROD server deploys that commit by itself, within about 3 minutes while the server runs
+   (08:00 to 17:00 on working days). Check it and run the PROD smoke test: 10.3.
+
+| Stage that failed | Likely cause | What to do |
+| --- | --- | --- |
+| Check DEV | `DEV is not Synced and Healthy`, or `DEV does not run <image>` | Fix DEV first (9.6): PROD only gets what DEV runs and has tested |
+| Signatures | The image has no signature, for example one restored by `setup-all.sh` that was never re-signed | Do not promote it. Build that service again through `flynest-build` (a new commit to its folder), so a signed image reaches DEV |
+| Smoke test DEV | DEV answers wrongly | Nothing was promoted. Fix DEV first |
+| Promote (Git) | The push key is missing or read-only | As for "Update DEV (Git)" in 9.6, then run the job again |
+
 ## 10. Deploy the app with Argo CD
 
 Argo CD deploys what is in `deploy/` on `main` ([ADR-0006](adr/0006-gitops-argocd.md)). DEV follows `main` by itself; PROD waits for a person. `scripts/bootstrap.sh` sets up everything a cluster needs: the ECR login, the secrets, the Argo CD project and the root app.
@@ -307,15 +334,21 @@ Never print, paste or screenshot these files. A key that was shown anywhere is r
 
 ### 10.3 PROD release
 
-1. Merge the change to `main` and check DEV first.
-2. Open a shell on the server (section 4).
-3. Start the sync, recorded under your name:
-   `sudo kubectl -n argocd patch application flynest --type merge -p '{"operation":{"initiatedBy":{"username":"sujoy"},"sync":{"revision":"main"}}}'`
-4. Watch: `sudo kubectl get pods -n flynest --watch`, then `sudo kubectl get applications -n argocd` (Synced, Healthy).
-5. Smoke test (WSL), with the server's public address:
+Since 15 Dec (T3.1.3) a PROD release is a promotion in Jenkins (9.7): you approve, and Argo CD on the server
+deploys by itself. Nothing is started by hand on the server. After the promotion, check it:
+
+1. Open a shell on the server (section 4).
+2. Watch: `sudo kubectl get pods -n flynest --watch`, then `sudo kubectl get applications -n argocd` (Synced, Healthy).
+3. The same digest in DEV and PROD, for each promoted service (here payment-service):
+   - PROD: `sudo kubectl -n flynest get deployment payment-service -o jsonpath='{.spec.template.spec.containers[0].image}'`
+   - DEV (PowerShell, `infra\vagrant`): `vagrant ssh dev -c "sudo kubectl -n flynest get deployment payment-service -o jsonpath='{.spec.template.spec.containers[0].image}'"`
+4. Smoke test (WSL), with the server's public address:
    `SMOKE_BASE_URL=https://<public-ip> SMOKE_MAILPIT_URL= SMOKE_VERIFY_TLS=false ~/smoke-venv/bin/python tests/smoke/smoke_test.py`
    (`SMOKE_VERIFY_TLS=false` only while PROD uses Traefik's self-signed certificate.)
-6. Memory: `sudo kubectl top nodes` must stay under 3.2 GB.
+5. Memory: `sudo kubectl top nodes` must stay under 3.2 GB.
+
+**Roll back:** revert the promotion commit in a pull request (`git revert <commit>`). After the merge, Argo CD
+deploys the previous digests by itself.
 
 A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends with `Cluster ready (prod)`). To run a newer `bootstrap.sh` on the running server: upload it with `aws s3 cp scripts/bootstrap.sh s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh --profile flynest`, then on the server `sudo /snap/bin/aws s3 cp s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh /usr/local/bin/flynest-bootstrap` and `sudo flynest-bootstrap prod`.
 
@@ -341,7 +374,7 @@ A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends
 
 ### 10.6 Rebuild from zero
 
-- PROD: `terraform apply -replace=aws_instance.app` (in `infra/terraform/prod`), wait for `Cluster ready (prod)`, approve the release (10.3), smoke test. About 15 minutes.
+- PROD: `terraform apply -replace=aws_instance.app` (in `infra/terraform/prod`), wait for `Cluster ready (prod)` (Argo CD then deploys the PROD overlay by itself), smoke test. About 15 minutes.
 - DEV: `vagrant destroy -f dev`, then `vagrant up dev`; DEV syncs by itself; smoke test. About 17 minutes.
 - Times and findings: [rebuild log](reports/rebuild-log.md).
 
@@ -359,8 +392,10 @@ Database data is **not** kept: bookings start empty after a rebuild until backup
 ./scripts/destroy-all.sh
 ```
 
-It first saves every deployed image to `~/flynest-backup/images` with `skopeo copy --all --preserve-digests`, and
-checks that the saved copy has exactly the digest in the PROD overlay. Keep that folder: the rebuild needs it.
+It first saves every image the DEV and PROD overlays use to `~/flynest-backup/images/<repository>/<digest>`
+with `skopeo copy --all --preserve-digests`, and checks that each saved copy has exactly the digest in the
+overlay. DEV can run a newer image than PROD (not promoted yet), so both are kept; copies no overlay uses any
+more are removed. Keep that folder: the rebuild needs it.
 
 **Rebuild:**
 
@@ -371,7 +406,7 @@ checks that the saved copy has exactly the digest in the PROD overlay. Keep that
 It checks the tools, the secret files (10.1) and the saved images, asks you to type `build`, then: applies the
 three Terraform stacks, pushes the images back to ECR and confirms each digest, creates new access keys into
 `secrets/`, builds the ops and dev VMs, and waits until the PROD and DEV smoke tests pass. A brand-new PROD server
-releases the app by itself on first boot. If the PROD server already existed, release it by hand (10.3).
+deploys the app by itself on first boot (Argo CD syncs PROD by itself).
 
 **Check:** both smoke tests end with `Booking journey passed`, and `sudo kubectl -n argocd get applications` shows
 `flynest  Synced  Healthy` in both environments.
