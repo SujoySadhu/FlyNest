@@ -1,5 +1,6 @@
 # The monitoring stack (T3.2.1, ADR-0015): kube-prometheus-stack from its official chart,
-# trimmed for a small server. What it watches and the alert rules are in deploy/base/monitoring.yaml.
+# trimmed for a small server. What it watches and the alert rules are in deploy/monitoring/.
+# PROD also sends alerts by email (alertmanager.config below).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -61,6 +62,30 @@ spec:
             resources:
               requests: {cpu: 10m, memory: 32Mi}
               limits: {memory: 64Mi}
+          # PROD only: every alert goes by email through the SNS topic (infra/terraform/prod/alerts.tf).
+          # DEV keeps the chart's default, which sends nothing.
+          config:
+            route:
+              receiver: email
+              # One email per problem and service, not one per pod.
+              group_by: [alertname, service]
+              group_wait: 30s
+              group_interval: 5m
+              # If a problem goes on, a reminder every 4 hours.
+              repeat_interval: 4h
+              # The chart's default extra route is for an alert we do not create, and it uses a
+              # receiver we remove, so we empty the list.
+              routes: []
+            receivers:
+              - name: email
+                sns_configs:
+                  - topic_arn: arn:aws:sns:us-east-1:072262450408:trainee-30259-flynest-sns-alerts
+                    # Signs in with the server's own AWS role, so no keys are needed.
+                    sigv4:
+                      region: us-east-1
+                    subject: '[FlyNest PROD] {{ .CommonLabels.alertname }} ({{ .Status }})'
+                    # Also an email when the problem is over.
+                    send_resolved: true
         prometheus:
           prometheusSpec:
             scrapeInterval: 30s

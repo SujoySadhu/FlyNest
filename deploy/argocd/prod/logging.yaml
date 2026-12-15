@@ -1,0 +1,145 @@
+# Fluent Bit (T3.2.1, ADR-0015), PROD only: sends the logs of our six services to CloudWatch Logs.
+# It runs once on the server, reads the log files Kubernetes writes for each container, and sends
+# each service's lines to that service's log group (infra/terraform/prod/logs.tf, kept 7 days).
+# It signs in with the server's own AWS role, which may write only to those log groups.
+# The logs of Postgres, Redis, RabbitMQ and Mailpit are not sent: they have no log group.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: logging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://fluent.github.io/helm-charts
+    chart: fluent-bit
+    # An exact version, so nothing changes by itself.
+    targetRevision: 0.59.0
+    helm:
+      valuesObject:
+        # It needs no access to the Kubernetes API: the service name comes from the file name.
+        rbac:
+          create: false
+        # No "helm test" pod: Argo CD does not run Helm tests.
+        testFramework:
+          enabled: false
+        resources:
+          requests: {cpu: 10m, memory: 24Mi}
+          limits: {memory: 64Mi}
+        config:
+          # One input per service. A container's log file is named
+          # <pod>_<namespace>_<container>-<id>.log, so the pattern picks only that service in the
+          # flynest namespace. "cri" reads the format k3s writes, and joins lines that belong together.
+          inputs: |
+              [INPUT]
+                  Name tail
+                  Tag flynest.auth-service
+                  Path /var/log/containers/*_flynest_auth-service-*.log
+                  multiline.parser cri
+                  Mem_Buf_Limit 5MB
+                  Skip_Long_Lines On
+
+              [INPUT]
+                  Name tail
+                  Tag flynest.flight-service
+                  Path /var/log/containers/*_flynest_flight-service-*.log
+                  multiline.parser cri
+                  Mem_Buf_Limit 5MB
+                  Skip_Long_Lines On
+
+              [INPUT]
+                  Name tail
+                  Tag flynest.booking-service
+                  Path /var/log/containers/*_flynest_booking-service-*.log
+                  multiline.parser cri
+                  Mem_Buf_Limit 5MB
+                  Skip_Long_Lines On
+
+              [INPUT]
+                  Name tail
+                  Tag flynest.payment-service
+                  Path /var/log/containers/*_flynest_payment-service-*.log
+                  multiline.parser cri
+                  Mem_Buf_Limit 5MB
+                  Skip_Long_Lines On
+
+              [INPUT]
+                  Name tail
+                  Tag flynest.notification-service
+                  Path /var/log/containers/*_flynest_notification-service-*.log
+                  multiline.parser cri
+                  Mem_Buf_Limit 5MB
+                  Skip_Long_Lines On
+
+              [INPUT]
+                  Name tail
+                  Tag flynest.web
+                  Path /var/log/containers/*_flynest_web-*.log
+                  multiline.parser cri
+                  Mem_Buf_Limit 5MB
+                  Skip_Long_Lines On
+
+          # The chart's default filter needs the Kubernetes API, which we do not use.
+          filters: ""
+          # One output per service: its lines go to its own log group, in one stream called "prod".
+          # The log groups exist already (Terraform), so Fluent Bit must not create any.
+          outputs: |
+              [OUTPUT]
+                  Name cloudwatch_logs
+                  Match flynest.auth-service
+                  region us-east-1
+                  log_group_name /trainee-30259/flynest/auth-service
+                  log_stream_name prod
+                  auto_create_group Off
+
+              [OUTPUT]
+                  Name cloudwatch_logs
+                  Match flynest.flight-service
+                  region us-east-1
+                  log_group_name /trainee-30259/flynest/flight-service
+                  log_stream_name prod
+                  auto_create_group Off
+
+              [OUTPUT]
+                  Name cloudwatch_logs
+                  Match flynest.booking-service
+                  region us-east-1
+                  log_group_name /trainee-30259/flynest/booking-service
+                  log_stream_name prod
+                  auto_create_group Off
+
+              [OUTPUT]
+                  Name cloudwatch_logs
+                  Match flynest.payment-service
+                  region us-east-1
+                  log_group_name /trainee-30259/flynest/payment-service
+                  log_stream_name prod
+                  auto_create_group Off
+
+              [OUTPUT]
+                  Name cloudwatch_logs
+                  Match flynest.notification-service
+                  region us-east-1
+                  log_group_name /trainee-30259/flynest/notification-service
+                  log_stream_name prod
+                  auto_create_group Off
+
+              [OUTPUT]
+                  Name cloudwatch_logs
+                  Match flynest.web
+                  region us-east-1
+                  log_group_name /trainee-30259/flynest/web
+                  log_stream_name prod
+                  auto_create_group Off
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

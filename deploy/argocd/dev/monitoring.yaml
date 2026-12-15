@@ -1,5 +1,5 @@
 # The monitoring stack (T3.2.1, ADR-0015): kube-prometheus-stack from its official chart,
-# trimmed for a small server. What it watches and the alert rules are in deploy/base/monitoring.yaml.
+# trimmed for a small server. What it watches and the alert rules are in deploy/monitoring/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

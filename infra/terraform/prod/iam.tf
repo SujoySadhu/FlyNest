@@ -78,6 +78,12 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = [for group in aws_cloudwatch_log_group.service : "${group.arn}:*"]
       },
       {
+        Sid      = "PublishAlerts"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = aws_sns_topic.alerts.arn # Alertmanager's emails (alerts.tf)
+      },
+      {
         Sid      = "PublishMetrics"
         Effect   = "Allow"
         Action   = ["cloudwatch:PutMetricData"]
