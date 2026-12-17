@@ -12,7 +12,7 @@ images:
 - digest: sha256:872d721da54046ef55d089d3891a02d2f60a6c29b5412a748562ee495ce0efd2
   name: flynest/auth-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-auth-service
-- digest: sha256:e75995067552aa606f94ad3501d1ee1c7030acddecd9476901f2c461f45e8a85
+- digest: sha256:8b837d07ed643482c7bf95eda796886b6b52be7e0a0357605380579c282ae9c1
   name: flynest/booking-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-booking-service
 - digest: sha256:300a8d2961123695972bd63dd16a3fd0fd7f933de7de30db37273fbb4dba7fbb
