@@ -10,8 +10,11 @@ spec:
     - name: http
       port: 8080
 ---
-apiVersion: apps/v1
-kind: Deployment
+# A Rollout (T3.1.4, ADR-0014). nginx publishes no request numbers, so there is nothing for
+# Prometheus to check: the new version serves about half the visitors for 2 minutes, then
+# takes over. A release can still be stopped by hand during the pause (Runbook 9.8).
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: web
   annotations:
@@ -19,6 +22,11 @@ metadata:
     argocd.argoproj.io/sync-wave: "3"
 spec:
   replicas: 1
+  strategy:
+    canary:
+      steps:
+        - setWeight: 50
+        - pause: {duration: 2m}
   selector:
     matchLabels:
       app: web

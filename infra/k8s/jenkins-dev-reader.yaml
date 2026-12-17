@@ -43,7 +43,8 @@ subjects:
     name: jenkins-reader
     namespace: flynest
 ---
-# Read the FlyNest deployments and pods: rollout status and the digest each pod pulled.
+# Read the FlyNest deployments, rollouts and pods: rollout status and the digest each pod pulled.
+# Rollouts and their canary checks (AnalysisRuns) are Argo Rollouts objects (T3.1.4).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -52,6 +53,9 @@ metadata:
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["argoproj.io"]
+    resources: ["rollouts", "analysisruns"]
     verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["pods"]

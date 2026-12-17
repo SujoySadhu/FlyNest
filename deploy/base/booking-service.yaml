@@ -13,14 +13,50 @@ spec:
     - name: http
       port: 8003
 ---
-apiVersion: apps/v1
-kind: Deployment
+# Reaches only the new version's pod during a canary release (T3.1.4, ADR-0014). Argo Rollouts adds
+# the new pods' label to this selector by itself. The canary check sends its test traffic here.
+# No metrics label: Prometheus already reads these pods through the Service above.
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service-canary
+spec:
+  selector:
+    app: booking-service
+  ports:
+    - name: http
+      port: 8003
+---
+# A Rollout is a Deployment with a release strategy (T3.1.4, ADR-0014). A new version first gets
+# one pod next to the old one (about half the requests). The canary-health check then asks
+# Prometheus about the new pod only. If the check fails, the new pod is removed and the old
+# version keeps serving; if it passes, the new version takes over.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: booking-service
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: 1
+  strategy:
+    canary:
+      canaryService: booking-service-canary
+      steps:
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: canary-health
+            args:
+              - name: service
+                value: booking-service
+              # The label that marks the new version's pods (filled in by Argo Rollouts).
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+              # A real page: 401 without a login, 500 when the version is broken.
+              - name: traffic-url
+                value: http://booking-service-canary:8003/api/v1/bookings
   selector:
     matchLabels:
       app: booking-service
