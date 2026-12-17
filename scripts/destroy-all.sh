@@ -178,6 +178,7 @@ fi
 # 5. Delete the access keys made outside Terraform, then destroy every stack, then the VMs.
 delete_access_keys trainee-30259-flynest-ci
 delete_access_keys trainee-30259-flynest-dev-pull
+delete_access_keys trainee-30259-flynest-grafana-tunnel
 for stack in "${STACKS[@]}"; do
   log "Destroying: $stack"
   terraform -chdir="$stack" destroy -auto-approve

@@ -58,6 +58,13 @@ How it works:
 - **Email alerts, PROD only.** Alertmanager sends to the SNS topic `trainee-30259-flynest-sns-alerts` (`infra/terraform/prod/alerts.tf`), signing in with the server's role, which may publish to that topic only. Alerts are grouped by alert and service, repeated every 4 hours, and a second email says when a problem is over. DEV keeps the default, which sends nothing.
 - **Logs, PROD only.** Fluent Bit **0.59.0** (`deploy/argocd/prod/logging.yaml`) reads the log files of our six services, one input and one output per service, and sends each to its own CloudWatch log group. The service name comes from the file name, so Fluent Bit needs no access to the Kubernetes API. The web service's group stays almost empty, because nginx's access log is off; the backend services log every request.
 
+## How Grafana was built (T3.2.2, 17 Dec)
+- **A fixed port for Prometheus.** In both clusters the Prometheus Service is a NodePort on **30090** (`deploy/argocd/<env>/monitoring.yaml`). In DEV, Grafana reaches it over the laptop's private network (`192.168.56.10:30090`). In PROD the security group still opens only 80 and 443, so the port cannot be reached from the internet.
+- **A Session Manager tunnel to PROD.** On the `ops` VM, the systemd service `flynest-prod-tunnel` runs `infra/grafana/prod-tunnel.sh`. The script finds the running PROD server by its name tag and opens a port-forwarding session (`AWS-StartPortForwardingSessionToRemoteHost`) from `127.0.0.1:9091` on `ops` to port 30090 on the server. When the server is stopped, the script ends and systemd starts it again 30 seconds later, so the tunnel comes back by itself every morning.
+- **Its own AWS user.** The tunnel signs in as `trainee-30259-flynest-grafana-tunnel` (`infra/terraform/prod/grafana-tunnel.tf`), with the permissions boundary. It may only list servers, open a port-forwarding session to the PROD server (no shell), and end its own sessions. Its key is made by `setup-all.sh`, kept in the git-ignored `secrets/grafana/` folder, and deleted by `destroy-all.sh`, like the CI key.
+- **Grafana as code.** Grafana 13.3.0 runs on the `ops` VM's own network (`network_mode: host`), so it can reach the tunnel. Its two data sources (DEV and PROD) and its dashboards are files in `infra/grafana/`, loaded at start; changes made in the web page are not kept. The admin password comes from `secrets/grafana/admin-password`.
+- **The first dashboard, "FlyNest platform".** An **Environment** switch at the top chooses DEV or PROD. It shows node CPU, node memory, pod CPU, pod memory, and node CPU steal, which shows when PROD runs out of CPU credits (the 17 Dec problem).
+
 ## Consequences
 **Benefits**
 - No port is opened on PROD for monitoring.

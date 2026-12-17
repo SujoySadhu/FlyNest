@@ -1,0 +1,11 @@
+# Load every dashboard file in infra/grafana/dashboards into the "FlyNest" folder (T3.2.2).
+# The files in Git are the truth: changes made in the web page cannot be saved.
+apiVersion: 1
+providers:
+  - name: flynest
+    folder: FlyNest
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards
