@@ -29,9 +29,13 @@ resource "aws_instance" "app" {
     bootstrap = file("${path.module}/../../../scripts/bootstrap.sh")
   })
 
-  # Standard CPU credits: the server can never run up extra charges for CPU bursts.
+  # Unlimited CPU credits (changed from standard on 17 Dec 2026). In standard mode the server had
+  # no CPU credits left (balance zero all day on 17 Dec), so AWS held it at 20% of each CPU and
+  # health checks timed out across the cluster. Unlimited mode lets it use the CPU it needs,
+  # and AWS charges $0.05 per vCPU-hour above the baseline (at most about $0.72 per 9-hour day).
+  # CloudWatch tracks the extra use (CPUSurplusCreditBalance).
   credit_specification {
-    cpu_credits = "standard"
+    cpu_credits = "unlimited"
   }
 
   # IMDSv2 only: protects the server's role credentials from a common attack.
