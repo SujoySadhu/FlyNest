@@ -129,3 +129,89 @@ spec:
             severity: none
           annotations:
             summary: "The monitoring inside the cluster works (always firing)"
+
+    # Service levels (T3.2.4, docs/slo.md). Counted only in business hours, 09:00 to 17:00 Dhaka,
+    # which is 03:00 to 11:00 UTC (Prometheus works in UTC). Kubernetes' own checks are left out.
+    - name: slo
+      rules:
+        # SLO 1, booking availability (99.5%): booking requests per second, and those that failed
+        # with a server error. "or vector(0)" gives 0 errors when there were none.
+        - record: flynest:booking_requests:rate5m
+          expr: |
+            sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics"}[5m]))
+            and on() (hour() >= 3 and hour() < 11)
+        - record: flynest:booking_errors:rate5m
+          expr: |
+            (sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics", status=~"5.."}[5m])) or vector(0))
+            and on() (hour() >= 3 and hour() < 11)
+        # The share of failed booking requests over four windows, for the burn alerts below.
+        - record: flynest:booking_error_ratio:rate5m
+          expr: |
+            (
+              (sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics", status=~"5.."}[5m])) or vector(0))
+              /
+              sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics"}[5m]))
+            )
+            and on() (hour() >= 3 and hour() < 11)
+        - record: flynest:booking_error_ratio:rate30m
+          expr: |
+            (
+              (sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics", status=~"5.."}[30m])) or vector(0))
+              /
+              sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics"}[30m]))
+            )
+            and on() (hour() >= 3 and hour() < 11)
+        - record: flynest:booking_error_ratio:rate1h
+          expr: |
+            (
+              (sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics", status=~"5.."}[1h])) or vector(0))
+              /
+              sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics"}[1h]))
+            )
+            and on() (hour() >= 3 and hour() < 11)
+        - record: flynest:booking_error_ratio:rate6h
+          expr: |
+            (
+              (sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics", status=~"5.."}[6h])) or vector(0))
+              /
+              sum(rate(http_requests_total{namespace="flynest", service="booking-service", route!~"/healthz|/readyz|/version|/metrics"}[6h]))
+            )
+            and on() (hour() >= 3 and hour() < 11)
+
+        # SLO 2, fast search (95% under 250 ms): searches per second, and those answered within
+        # 0.25 s. Flight-service measures times in fixed steps (0.25 s, then 0.5 s), so 250 ms is
+        # the closest exact target to the planned 300 ms (docs/slo.md).
+        - record: flynest:search_requests:rate5m
+          expr: |
+            sum(rate(http_request_duration_seconds_count{namespace="flynest", service="flight-service", route="/api/v1/flights/search"}[5m]))
+            and on() (hour() >= 3 and hour() < 11)
+        - record: flynest:search_fast:rate5m
+          expr: |
+            sum(rate(http_request_duration_seconds_bucket{namespace="flynest", service="flight-service", route="/api/v1/flights/search", le="0.25"}[5m]))
+            and on() (hour() >= 3 and hour() < 11)
+
+        # Error-budget burn alerts for SLO 1. The budget is 0.5% of booking requests. A burn rate
+        # of 14.4 uses a 30-day budget in about 2 days; 6 uses it in 5 days. Two windows together
+        # make an alert fire quickly in a real problem and stop soon after it ends.
+        - alert: BookingErrorBudgetFastBurn
+          expr: |
+            flynest:booking_error_ratio:rate1h > (14.4 * 0.005)
+            and
+            flynest:booking_error_ratio:rate5m > (14.4 * 0.005)
+          for: 2m
+          labels:
+            severity: critical
+            service: booking-service
+          annotations:
+            summary: "Booking errors are using the error budget 14 times too fast (docs/slo.md)"
+        - alert: BookingErrorBudgetSlowBurn
+          expr: |
+            flynest:booking_error_ratio:rate6h > (6 * 0.005)
+            and
+            flynest:booking_error_ratio:rate30m > (6 * 0.005)
+          for: 15m
+          labels:
+            severity: warning
+            service: booking-service
+          annotations:
+            summary: "Booking errors are using the error budget 6 times too fast (docs/slo.md)"
