@@ -21,13 +21,25 @@ services:
       # Secrets from the laptop's git-ignored secrets/jenkins folder (Runbook, section 9).
       - /vagrant/secrets/jenkins:/run/secrets:ro
 
+  # One Grafana for DEV and PROD (T3.2.2, ADR-0015). Its data sources and dashboards are files in
+  # Git (infra/grafana), loaded at start; changes made in the web page are not kept.
   grafana:
     image: grafana/grafana:13.3.0
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    # The VM's own network, not Docker's: Grafana must reach the PROD tunnel, which listens only
+    # on this VM's 127.0.0.1:9091 (infra/grafana/prod-tunnel.sh). Grafana still answers on port 3000.
+    network_mode: host
+    environment:
+      # The admin password comes from the git-ignored secrets folder (Runbook 11.6).
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana/admin-password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
       - grafana_data:/var/lib/grafana
+      - /vagrant/infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - /vagrant/infra/grafana/dashboards:/etc/grafana/dashboards:ro
+      - /vagrant/secrets/grafana:/run/secrets/grafana:ro
 
 volumes:
   jenkins_home:

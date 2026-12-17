@@ -22,6 +22,7 @@
 | 1.6 | 15 Dec 2026 | Sujoy (trainee 30259) | Monitoring and logs (11): Prometheus in DEV and PROD, test alert, CloudWatch logs, problems we have met |
 | 1.7 | 17 Dec 2026 | Sujoy (trainee 30259) | Canary releases with Argo Rollouts (9.8): watch, stop or finish a release; a failed canary in a DEV release (9.6) |
 | 1.8 | 17 Dec 2026 | Sujoy (trainee 30259) | VM clocks kept correct by Ubuntu's time service; two new problems in 8.3 (clock behind, damaged Vagrant state file) |
+| 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): secrets, the PROD tunnel, checks and problems |
 
 ## 1. Purpose
 
@@ -546,3 +547,48 @@ Health checks are logged at "debug" level, which is not printed, so a quiet serv
 | `flynest-monitoring` stays OutOfSync with "no matches for kind ServiceMonitor" | It synced before the monitoring app had installed that type, and all 10 retries ran out (very slow start) | Start a new sync by hand, inside the server or VM: `sudo kubectl -n argocd patch application flynest-monitoring --type merge -p '{"operation":{"initiatedBy":{"username":"sujoy"},"sync":{"revision":"main"}}}'` |
 | No alert emails after a rebuild (10.7) | `destroy-all.sh` deleted the SNS topic; the new topic has a new subscription | Click "Confirm subscription" in the new email from AWS Notifications (look in Spam too) |
 | "Server time is out of sync" on the Prometheus page in DEV | The dev VM's clock fell behind after the VM was halted | Harmless; graphs may look shifted by about a minute |
+
+### 11.6 Grafana for DEV and PROD (ops VM)
+
+One Grafana on the ops VM shows both environments ([ADR-0015](adr/0015-monitoring.md)). Its data sources and
+dashboards are files in `infra/grafana/`; changes made in the web page are not kept.
+
+**Secrets (once, on the laptop, in WSL).** Both files are git-ignored. The first command makes the folder.
+The second makes a random admin password without a line break (`tr -d '\n'` removes it).
+
+```bash
+mkdir -p secrets/grafana
+```
+```bash
+openssl rand -base64 24 | tr -d '\n' > secrets/grafana/admin-password
+```
+
+The tunnel's access key is made by `setup-all.sh`. To make it by hand (for example, the first time), after
+`terraform apply` has created the user:
+
+```bash
+aws iam create-access-key --profile flynest --user-name trainee-30259-flynest-grafana-tunnel --output json > secrets/grafana/aws-tunnel-key.json
+```
+
+Then `vagrant provision ops` (in PowerShell, in `infra\vagrant`) installs the tunnel and sets the password.
+
+**Open Grafana:** `http://192.168.56.20:3000`, user `admin`, password from `secrets/grafana/admin-password`.
+Dashboards → FlyNest → **FlyNest platform**. Choose DEV or PROD with **Environment** at the top.
+
+**Check the PROD tunnel** (inside the ops VM, `vagrant ssh ops`). The first command shows whether the service runs;
+the second shows its last messages, which say why if it does not.
+
+```bash
+systemctl status flynest-prod-tunnel
+```
+```bash
+sudo journalctl -u flynest-prod-tunnel -n 20
+```
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| PROD graphs empty, DEV fine | The PROD server is stopped (nights, weekends), or it started less than a minute ago | Expected while stopped. After a start, the tunnel reconnects within 30 seconds |
+| The tunnel log says `AccessDeniedException` | The key is missing, old, or the user was rebuilt | Make a new key (above), then `vagrant provision ops` |
+| The tunnel log says `Signature expired` | The ops VM's clock is behind | 8.3, the clock row |
+| DEV graphs empty | The dev VM is off, or Prometheus is not ready yet | `vagrant up dev`, wait a few minutes |
+| Cannot log in as `admin` | The password was changed in the web page, or the file changed | `vagrant provision ops` sets it again from the file |

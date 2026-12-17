@@ -33,6 +33,7 @@ REQUIRED_SECRETS=(
   secrets/jenkins/cosign.key
   secrets/jenkins/COSIGN_PASSWORD
   secrets/jenkins/github-push-key
+  secrets/grafana/admin-password
 )
 
 aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
@@ -82,7 +83,8 @@ restore_images() {
   done
 }
 
-# New access key for a user that has none: the CI user (Jenkins) and the DEV pull user.
+# New access key for a user that has none: the CI user (Jenkins), the DEV pull user and the
+# Grafana tunnel user (T3.2.2).
 # The key goes straight from AWS into the git-ignored secrets/ folder and is never printed.
 create_key_if_missing() {
   local user=$1 json_file=$2 count
@@ -163,10 +165,13 @@ public_ip=$(terraform -chdir=infra/terraform/prod output -raw public_ip)
 log "Restoring the saved images to ECR"
 restore_images
 
-# 5. New access keys for Jenkins and the DEV cluster (their old keys died with the users).
+# 5. New access keys for Jenkins, the DEV cluster and Grafana's PROD tunnel (their old keys died
+#    with the users).
 log "Creating access keys"
 create_key_if_missing trainee-30259-flynest-ci secrets/jenkins/aws-ci-key.json
 create_key_if_missing trainee-30259-flynest-dev-pull secrets/dev/aws-ecr-pull.json
+mkdir -p secrets/grafana
+create_key_if_missing trainee-30259-flynest-grafana-tunnel secrets/grafana/aws-tunnel-key.json
 write_key_files
 sleep 15   # a new key takes a few seconds to work everywhere in AWS
 

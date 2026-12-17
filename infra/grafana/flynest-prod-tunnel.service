@@ -1,0 +1,15 @@
+# The Session Manager tunnel to PROD's Prometheus (T3.2.2). Installed by infra/vagrant/ops-setup.sh.
+# It starts at boot and is started again 30 seconds after it stops for any reason (for example,
+# the PROD server is stopped at night), so Grafana's PROD graphs come back by themselves.
+[Unit]
+Description=FlyNest tunnel to Prometheus on the PROD server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/flynest-prod-tunnel
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

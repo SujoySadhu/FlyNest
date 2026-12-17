@@ -87,6 +87,12 @@ spec:
                     # Also an email when the problem is over.
                     send_resolved: true
         prometheus:
+          # A fixed port on the node (30090) for the one Grafana on the ops VM (T3.2.2, ADR-0015).
+          # DEV: reached over the laptop's private network. PROD: the security group opens only 80
+          # and 443, so this port is reached only through a Session Manager tunnel.
+          service:
+            type: NodePort
+            nodePort: 30090
           prometheusSpec:
             scrapeInterval: 30s
             evaluationInterval: 30s
