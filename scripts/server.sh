@@ -16,15 +16,13 @@ case "$ACTION" in
             --query "Reservations[0].Instances[0].[State.Name,PublicIpAddress]" --output text ;;
   # A Session Manager tunnel, as you, from this laptop's port 9091 to Prometheus on the server
   # (node port 30090), for Grafana on the ops VM (T3.2.2, Runbook 11.6). It stays open until
-  # Ctrl+C. The server's private address changes when it is rebuilt, so it is looked up here.
+  # Ctrl+C. Our AWS users may use only the plain port-forwarding type (to a port on the server
+  # itself), not the "...ToRemoteHost" type.
   tunnel)
-    ip=$(aws_cli ec2 describe-instances --instance-ids "$id" \
-           --query "Reservations[0].Instances[0].PrivateIpAddress" --output text)
     echo "Running: aws ssm start-session --profile flynest --region us-east-1 --target $id \\"
-    echo "  --document-name AWS-StartPortForwardingSessionToRemoteHost \\"
-    echo "  --parameters host=$ip,portNumber=30090,localPortNumber=9091"
+    echo "  --document-name AWS-StartPortForwardingSession --parameters portNumber=30090,localPortNumber=9091"
     aws_cli ssm start-session --target "$id" \
-      --document-name AWS-StartPortForwardingSessionToRemoteHost \
-      --parameters "host=$ip,portNumber=30090,localPortNumber=9091" ;;
+      --document-name AWS-StartPortForwardingSession \
+      --parameters "portNumber=30090,localPortNumber=9091" ;;
   *) echo "usage: server.sh start|stop|status|tunnel" >&2; exit 1 ;;
 esac
