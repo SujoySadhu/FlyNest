@@ -22,7 +22,7 @@
 | 1.6 | 15 Dec 2026 | Sujoy (trainee 30259) | Monitoring and logs (11): Prometheus in DEV and PROD, test alert, CloudWatch logs, problems we have met |
 | 1.7 | 17 Dec 2026 | Sujoy (trainee 30259) | Canary releases with Argo Rollouts (9.8): watch, stop or finish a release; a failed canary in a DEV release (9.6) |
 | 1.8 | 17 Dec 2026 | Sujoy (trainee 30259) | VM clocks kept correct by Ubuntu's time service; two new problems in 8.3 (clock behind, damaged Vagrant state file) |
-| 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): secrets, the PROD tunnel, checks and problems |
+| 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): the admin password, the one-time Windows setup, the PROD tunnel opened by a person, problems |
 
 ## 1. Purpose
 
@@ -553,8 +553,13 @@ Health checks are logged at "debug" level, which is not printed, so a quiet serv
 One Grafana on the ops VM shows both environments ([ADR-0015](adr/0015-monitoring.md)). Its data sources and
 dashboards are files in `infra/grafana/`; changes made in the web page are not kept.
 
-**Secrets (once, on the laptop, in WSL).** Both files are git-ignored. The first command makes the folder.
-The second makes a random admin password without a line break (`tr -d '\n'` removes it).
+- **DEV** is always there: Grafana reads `192.168.56.10:30090` over the VirtualBox network.
+- **PROD** shows numbers only while **you** have the tunnel open on the laptop (below). The trainee
+  permissions boundary does not let any user we create open Session Manager sessions, so the tunnel runs
+  under your own AWS sign-in.
+
+**Admin password (once, WSL).** The file is git-ignored. The first command makes the folder; the second makes a
+random password without a line break (`tr -d '\n'` removes it). Then `vagrant provision ops` sets it.
 
 ```bash
 mkdir -p secrets/grafana
@@ -563,32 +568,38 @@ mkdir -p secrets/grafana
 openssl rand -base64 24 | tr -d '\n' > secrets/grafana/admin-password
 ```
 
-The tunnel's access key is made by `setup-all.sh`. To make it by hand (for example, the first time), after
-`terraform apply` has created the user:
-
-```bash
-aws iam create-access-key --profile flynest --user-name trainee-30259-flynest-grafana-tunnel --output json > secrets/grafana/aws-tunnel-key.json
-```
-
-Then `vagrant provision ops` (in PowerShell, in `infra\vagrant`) installs the tunnel and sets the password.
-
 **Open Grafana:** `http://192.168.56.20:3000`, user `admin`, password from `secrets/grafana/admin-password`.
 Dashboards → FlyNest → **FlyNest platform**. Choose DEV or PROD with **Environment** at the top.
 
-**Check the PROD tunnel** (inside the ops VM, `vagrant ssh ops`). The first command shows whether the service runs;
-the second shows its last messages, which say why if it does not.
+**One-time Windows setup (PowerShell as administrator).** WSL 1 shares Windows' network, so the tunnel started
+in WSL listens on Windows' `127.0.0.1:9091`. The ops VM cannot reach that address, so a forwarding rule passes
+`192.168.56.1:9091` (the laptop on the VirtualBox network only, not the Wi-Fi) on to it. The firewall rule lets only
+the ops VM in. Both rules stay after a restart.
+
+```powershell
+netsh interface portproxy add v4tov4 listenaddress=192.168.56.1 listenport=9091 connectaddress=127.0.0.1 connectport=9091
+```
+```powershell
+New-NetFirewallRule -DisplayName "FlyNest Grafana to PROD tunnel" -Direction Inbound -Protocol TCP -LocalAddress 192.168.56.1 -LocalPort 9091 -RemoteAddress 192.168.56.20 -Action Allow
+```
+
+Check the forwarding rule (it should list `192.168.56.1  9091  127.0.0.1  9091`):
+
+```powershell
+netsh interface portproxy show v4tov4
+```
+
+**Open the PROD tunnel (WSL, PROD running).** It prints the exact `aws ssm start-session` command it runs, then
+waits with `Waiting for connections...`. Leave the window open while you use Grafana; press Ctrl+C to close it.
 
 ```bash
-systemctl status flynest-prod-tunnel
-```
-```bash
-sudo journalctl -u flynest-prod-tunnel -n 20
+bash scripts/server.sh tunnel
 ```
 
 | Problem | Cause | What to do |
 | --- | --- | --- |
-| PROD graphs empty, DEV fine | The PROD server is stopped (nights, weekends), or it started less than a minute ago | Expected while stopped. After a start, the tunnel reconnects within 30 seconds |
-| The tunnel log says `AccessDeniedException` | The key is missing, old, or the user was rebuilt | Make a new key (above), then `vagrant provision ops` |
-| The tunnel log says `Signature expired` | The ops VM's clock is behind | 8.3, the clock row |
+| PROD graphs empty, DEV fine | The tunnel is closed, or the PROD server is stopped | Start the server if needed (`bash scripts/server.sh start`), then open the tunnel |
+| PROD graphs empty with the tunnel open | The Windows forwarding or firewall rule is missing | Check with `netsh interface portproxy show v4tov4`; add the rules above |
+| The tunnel says `TargetNotConnected` | The server started less than a few minutes ago | Wait 2 to 3 minutes and run it again |
 | DEV graphs empty | The dev VM is off, or Prometheus is not ready yet | `vagrant up dev`, wait a few minutes |
 | Cannot log in as `admin` | The password was changed in the web page, or the file changed | `vagrant provision ops` sets it again from the file |

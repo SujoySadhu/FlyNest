@@ -12,13 +12,14 @@ datasources:
     editable: false
     jsonData:
       timeInterval: 30s
-  # PROD: the Session Manager tunnel on this VM (infra/grafana/prod-tunnel.sh). Empty while the
-  # PROD server is stopped.
+  # PROD: the laptop (192.168.56.1 on the VirtualBox network), where a person opens a Session
+  # Manager tunnel to PROD with "scripts/server.sh tunnel" (Runbook 11.6). Empty while the tunnel
+  # is closed or the PROD server is stopped.
   - name: PROD
     uid: prometheus-prod
     type: prometheus
     access: proxy
-    url: http://127.0.0.1:9091
+    url: http://192.168.56.1:9091
     editable: false
     jsonData:
       timeInterval: 30s
