@@ -13,14 +13,47 @@ spec:
     - name: http
       port: 8002
 ---
-apiVersion: apps/v1
-kind: Deployment
+# Reaches only the new version's pod during a canary release (T3.1.4, ADR-0014). Argo Rollouts adds
+# the new pods' label to this selector by itself. The canary check sends its test traffic here.
+# No metrics label: Prometheus already reads these pods through the Service above.
+apiVersion: v1
+kind: Service
+metadata:
+  name: flight-service-canary
+spec:
+  selector:
+    app: flight-service
+  ports:
+    - name: http
+      port: 8002
+---
+# A Rollout is a Deployment with a release strategy (T3.1.4, ADR-0014): the same steps as
+# booking-service (see deploy/base/booking-service.yaml).
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: flight-service
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
   replicas: 1
+  strategy:
+    canary:
+      canaryService: flight-service-canary
+      steps:
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: canary-health
+            args:
+              - name: service
+                value: flight-service
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+              # A real page: the list of airports.
+              - name: traffic-url
+                value: http://flight-service-canary:8002/api/v1/airports
   selector:
     matchLabels:
       app: flight-service

@@ -1,0 +1,94 @@
+# The check every canary release of booking-service and flight-service must pass (T3.1.4, ADR-0014).
+# Argo Rollouts runs it while the new version serves about half the requests, and looks only at the
+# new version's pods (the canary-hash label, which Prometheus copies onto every number,
+# deploy/monitoring/monitoring.yaml). The three checks run at the same time:
+#   traffic     calls a real page of the new pod about once a second for 2.5 minutes, so there are
+#               always numbers to judge, also in DEV where nobody uses the website.
+#   error-rate  under 2% of its answers may be server errors (5xx).
+#   latency     95% of its answers must come within 0.5 seconds.
+# One failed measurement is enough: the new pods are removed and the old version keeps serving.
+# No numbers at all (no traffic, or Prometheus cannot see the pod) also counts as a failure.
+# Kubernetes' own checks (/healthz, /readyz, /version) are left out: they would hide real errors.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+spec:
+  args:
+    - name: service      # booking-service or flight-service
+    - name: canary-hash  # the new version's pod label, filled in by Argo Rollouts
+    - name: traffic-url  # a real page of the service, through its -canary Service
+  metrics:
+    - name: traffic
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 300
+            template:
+              spec:
+                restartPolicy: Never
+                automountServiceAccountToken: false
+                securityContext:
+                  runAsNonRoot: true
+                  # 999 is the redis user in the image below.
+                  runAsUser: 999
+                  runAsGroup: 999
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: traffic
+                    # The Redis image is already on the node and contains BusyBox wget, so this
+                    # check needs no extra download. A failed answer (401 or 500) is not an error
+                    # here: the numbers in Prometheus decide.
+                    image: redis:7-alpine
+                    command:
+                      - sh
+                      - -c
+                      - for i in $(seq 1 150); do wget -q -O /dev/null -T 2 "{{args.traffic-url}}" || true; sleep 1; done
+                    resources:
+                      requests: {cpu: 10m, memory: 8Mi}
+                      limits: {memory: 32Mi}
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities: {drop: [ALL]}
+
+    # The share of 5xx answers from the new pods over the last minute. "or vector(0)" turns
+    # "no 5xx answer yet" into 0, so a healthy version is not failed for having no errors.
+    - name: error-rate
+      initialDelay: 60s
+      interval: 30s
+      count: 4
+      failureLimit: 0
+      successCondition: len(result) > 0 && result[0] < 0.02
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+          query: |
+            (
+              sum(rate(http_requests_total{namespace="flynest", service="{{args.service}}",
+                rollouts_pod_template_hash="{{args.canary-hash}}", status=~"5..",
+                route!~"/healthz|/readyz|/version"}[1m]))
+              or vector(0)
+            )
+            /
+            sum(rate(http_requests_total{namespace="flynest", service="{{args.service}}",
+              rollouts_pod_template_hash="{{args.canary-hash}}",
+              route!~"/healthz|/readyz|/version"}[1m]))
+
+    # The time within which 95% of the new pods' answers came, over the last minute, in seconds.
+    - name: latency
+      initialDelay: 60s
+      interval: 30s
+      count: 4
+      failureLimit: 0
+      successCondition: len(result) > 0 && result[0] < 0.5
+      provider:
+        prometheus:
+          address: http://monitoring-kube-prometheus-prometheus.monitoring:9090
+          query: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{namespace="flynest",
+                service="{{args.service}}", rollouts_pod_template_hash="{{args.canary-hash}}",
+                route!~"/healthz|/readyz|/version"}[1m])))

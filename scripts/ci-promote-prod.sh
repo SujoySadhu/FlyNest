@@ -62,7 +62,8 @@ case "$STEP" in
       exit 1
     fi
     # ...and must really run each image, so PROD gets only what was tested in DEV.
-    kubectl -n flynest get deployments \
+    # booking-service, flight-service and web are Rollouts (T3.1.4), the rest Deployments.
+    kubectl -n flynest get deployments,rollouts \
       -o jsonpath='{range .items[*]}{range .spec.template.spec.containers[*]}{.image}{"\n"}{end}{end}' \
       | sort -u > reports/dev-running.images
     while read -r service image; do

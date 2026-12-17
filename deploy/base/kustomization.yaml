@@ -16,6 +16,8 @@ resources:
   - mailpit.yaml
   # Sync wave 1: database migrations (Argo CD runs them on every sync)
   - migrations.yaml
+  # The check every canary release must pass (T3.1.4)
+  - canary-analysis.yaml
   # Sync wave 2: the services
   - auth-service.yaml
   - flight-service.yaml

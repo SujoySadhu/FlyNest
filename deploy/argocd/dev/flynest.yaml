@@ -19,9 +19,11 @@ spec:
       prune: true
       selfHeal: true
     # A sync that fails for a short time (a slow start, for example) is tried again instead of
-    # waiting for the next commit: up to 5 times, waiting 30 s, then 1 m, 2 m, 4 m (never over 5 m).
+    # waiting for the next commit: up to 10 times, waiting 30 s, then 1 m, 2 m, 4 m, then 5 m each
+    # time. On a new server the Rollout type exists only after the argo-rollouts app has
+    # installed it, which can take several minutes (T3.1.4).
     retry:
-      limit: 5
+      limit: 10
       backoff:
         duration: 30s
         factor: 2

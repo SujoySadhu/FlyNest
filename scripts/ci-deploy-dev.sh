@@ -22,6 +22,15 @@ deployments_of() {
   fi
 }
 
+# booking-service, flight-service and web are Argo Rollouts: they are released as a canary
+# (T3.1.4, ADR-0014). The other services are Deployments.
+kind_of() {
+  case "$1" in
+    booking-service|flight-service|web) echo "rollout" ;;
+    *) echo "deployment" ;;
+  esac
+}
+
 # Only services that DEV runs are released. data-generator is built but not deployed.
 in_overlay() {
   grep -q "name: flynest/$1\$" "$OVERLAY/kustomization.yaml"
@@ -90,6 +99,13 @@ case "$STEP" in
       if [ "$revision" = "$TARGET" ] && [ "$sync" = "Synced" ] && [ "$health" = "Healthy" ]; then
         break
       fi
+      # A canary that failed its check is rolled back by Argo Rollouts, and Argo CD shows the app as
+      # Degraded. Waiting longer would not change that, so the build stops at once (Runbook 9.8).
+      if [ "$revision" = "$TARGET" ] && [ "$health" = "Degraded" ]; then
+        echo "=== DEV is Degraded: a release failed, most likely a canary check (Runbook 9.8)" >&2
+        kubectl -n flynest get rollouts,analysisruns 2>/dev/null || true
+        exit 1
+      fi
       if [ "$try" -eq 90 ]; then
         echo "=== DEV did not reach commit ${TARGET:0:7}, Synced and Healthy within 15 minutes" >&2
         exit 1
@@ -104,8 +120,19 @@ case "$STEP" in
       fi
       IMAGE="$(cat "reports/${service}.image")"
       for deployment in $(deployments_of "$service"); do
-        kubectl -n flynest rollout status "deployment/${deployment}" --timeout=300s
-        RUNNING="$(kubectl -n flynest get deployment "$deployment" \
+        kind="$(kind_of "$deployment")"
+        if [ "$kind" = "rollout" ]; then
+          # Argo CD reports Healthy only after the canary has passed every step, so this
+          # only confirms it: Healthy means the new version took over.
+          PHASE="$(kubectl -n flynest get rollout "$deployment" -o jsonpath='{.status.phase}')"
+          if [ "$PHASE" != "Healthy" ]; then
+            echo "=== ${deployment}: the canary release is ${PHASE}, not Healthy (Runbook 9.8)" >&2
+            exit 1
+          fi
+        else
+          kubectl -n flynest rollout status "deployment/${deployment}" --timeout=300s
+        fi
+        RUNNING="$(kubectl -n flynest get "$kind" "$deployment" \
                      -o jsonpath='{.spec.template.spec.containers[0].image}')"
         if [ "$RUNNING" != "$IMAGE" ]; then
           echo "=== ${deployment} runs ${RUNNING}, expected ${IMAGE}" >&2
