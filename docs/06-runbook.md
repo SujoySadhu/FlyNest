@@ -601,5 +601,6 @@ bash scripts/server.sh tunnel
 | PROD graphs empty, DEV fine | The tunnel is closed, or the PROD server is stopped | Start the server if needed (`bash scripts/server.sh start`), then open the tunnel |
 | PROD graphs empty with the tunnel open | The Windows forwarding or firewall rule is missing | Check with `netsh interface portproxy show v4tov4`; add the rules above |
 | The tunnel says `TargetNotConnected` | The server started less than a few minutes ago | Wait 2 to 3 minutes and run it again |
+| `AccessDeniedException ... document/AWS-StartPortForwardingSessionToRemoteHost` | The trainees' group policy allows only the plain port-forwarding type | Use `scripts/server.sh tunnel`, which uses `AWS-StartPortForwardingSession` |
 | DEV graphs empty | The dev VM is off, or Prometheus is not ready yet | `vagrant up dev`, wait a few minutes |
 | Cannot log in as `admin` | The password was changed in the web page, or the file changed | `vagrant provision ops` sets it again from the file |
