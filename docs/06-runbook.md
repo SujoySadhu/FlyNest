@@ -21,6 +21,7 @@
 | 1.5 | 15 Dec 2026 | Sujoy (trainee 30259) | Promote to PROD with approval in Jenkins (9.7); PROD syncs by itself (10.3); the rebuild saves DEV's and PROD's images (10.7) |
 | 1.6 | 15 Dec 2026 | Sujoy (trainee 30259) | Monitoring and logs (11): Prometheus in DEV and PROD, test alert, CloudWatch logs, problems we have met |
 | 1.7 | 17 Dec 2026 | Sujoy (trainee 30259) | Canary releases with Argo Rollouts (9.8): watch, stop or finish a release; a failed canary in a DEV release (9.6) |
+| 1.8 | 17 Dec 2026 | Sujoy (trainee 30259) | VM clocks kept correct by Ubuntu's time service; two new problems in 8.3 (clock behind, damaged Vagrant state file) |
 
 ## 1. Purpose
 
@@ -203,6 +204,8 @@ Run these in PowerShell, from `infra\vagrant`:
 | `vagrant ssh` asks for a password | The first boot timed out during the SSH key swap | `vagrant destroy -f <vm>`, then `vagrant up <vm>` |
 | `Could not rename the directory ... VERR_ALREADY_EXISTS` | `destroy` left the old VM folder behind | `vagrant destroy -f <vm>`; check `VBoxManage list vms` no longer shows it; delete `$HOME\VirtualBox VMs\<vm name>`; `vagrant up <vm>` |
 | `Config mismatch ... VERR_SSM_LOAD_CONFIG_MISMATCH` when resuming | The VM's memory was saved under a different VirtualBox mode | `VBoxManage discardstate <vm name>` (keeps the disk), then `vagrant up <vm>` |
+| Jenkins: `SignatureDoesNotMatch ... Signature expired` from AWS; or `timedatectl` in a VM shows `System clock synchronized: no` | The VM's clock fell behind (the laptop slept, or the VM stopped suddenly) and its time service was not running. AWS refuses requests more than 15 minutes off | `vagrant provision <vm> --provision-with clock` (or `vagrant up`, which runs that step every time). Check with `timedatectl`: `synchronized: yes` and the right UTC time. Then run the Jenkins job again |
+| `vagrant up` fails with `JSON::ParserError ... unexpected token at ''` in `cleanup_disks.rb` | Vagrant's small state file `.vagrant\machines\<vm>\virtualbox\disk_meta` was damaged (filled with zero bytes) when the VM stopped suddenly | In `infra\vagrant`: `Set-Content -Path .vagrant\machines\<vm>\virtualbox\disk_meta -Value '{}' -NoNewline`, then `vagrant up <vm>` |
 
 ## 9. Jenkins (CI)
 

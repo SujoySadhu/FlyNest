@@ -1,6 +1,7 @@
 # DEV environment on the laptop (ADR-0005): two VMs from one file.
 #   dev  192.168.56.10  4 GB  k3s and Argo CD, the same bootstrap as PROD
 #   ops  192.168.56.20  4 GB + 2 GB swap  Jenkins and Grafana in Docker
+# Both keep their clocks correct with Ubuntu's time service (the "clock" step below).
 # Usage, from this folder:  vagrant up   |   vagrant destroy -f
 BOX         = "bento/ubuntu-24.04"
 BOX_VERSION = "202510.26.0"   # pinned so every rebuild uses the same image
@@ -12,6 +13,20 @@ Vagrant.configure("2") do |config|
   config.vm.boot_timeout = 600
   # The repository root is shared into each VM as /vagrant, so the VMs run the same scripts as PROD.
   config.vm.synced_folder "../..", "/vagrant"
+
+  # Keep each VM's clock correct (17 Dec 2026). Ubuntu's time service was not running in the VMs,
+  # so a clock fell behind after the laptop slept or a VM stopped suddenly, and AWS refused
+  # Jenkins's requests ("Signature expired": AWS allows at most 15 minutes of difference).
+  #   set-ntp true           starts the time service now and at every boot
+  #   PollIntervalMaxSec=300 checks the time at least every 5 minutes (the default can be 34)
+  # run: "always" repeats this on every "vagrant up", so the clock is right from the start.
+  config.vm.provision "clock", type: "shell", run: "always", inline: <<-SHELL
+    set -euo pipefail
+    mkdir -p /etc/systemd/timesyncd.conf.d
+    printf '[Time]\\nPollIntervalMaxSec=300\\n' > /etc/systemd/timesyncd.conf.d/flynest.conf
+    timedatectl set-ntp true
+    systemctl restart systemd-timesyncd
+  SHELL
 
   config.vm.define "dev" do |dev|
     dev.vm.hostname = "flynest-dev"
