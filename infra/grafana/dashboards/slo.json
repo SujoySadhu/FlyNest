@@ -1,0 +1,335 @@
+{
+  "uid": "flynest-slo",
+  "title": "FlyNest service levels",
+  "description": "The two service levels and the error budget (T3.2.4, docs/slo.md). Counted in business hours only, 09:00 to 17:00 Dhaka. The values use the selected time range (24 hours by default). The panels calculate from the raw numbers (the same formulas as the recording rules in docs/slo.md), so they also show the time before the rules existed.",
+  "tags": [
+    "flynest"
+  ],
+  "timezone": "Asia/Dhaka",
+  "refresh": "1m",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "env",
+        "label": "Environment",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "DEV",
+          "value": "prometheus-dev"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "regex": ""
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Booking availability (target 99.5%)",
+      "description": "Share of booking requests in the selected time that did not fail with a server error.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "1 - (sum_over_time(((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) or vector(0)) and on() (hour() >= 3 and hour() < 11))[$__range:1m]) / sum_over_time((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.995
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Fast searches (target 95% under 250 ms)",
+      "description": "Share of flight searches in the selected time answered within 0.25 seconds.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "sum_over_time((sum(rate(http_request_duration_seconds_bucket{namespace=\"flynest\", service=\"flight-service\", route=\"/api/v1/flights/search\", le=\"0.25\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m]) / sum_over_time((sum(rate(http_request_duration_seconds_count{namespace=\"flynest\", service=\"flight-service\", route=\"/api/v1/flights/search\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m])",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Booking error budget left",
+      "description": "How much of the 0.5% error budget is left in the selected time. Below 0% means the target was missed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "1 - ((sum_over_time(((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) or vector(0)) and on() (hour() >= 3 and hour() < 11))[$__range:1m]) / sum_over_time((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m])) / 0.005)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 0.25
+              }
+            ]
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Booking error-budget burn rate",
+      "description": "How fast the budget is used: 1 = exactly on budget. The fast alert fires above 14.4 (1 hour and 5 minutes); the slow alert above 6 (6 hours and 30 minutes).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[1h])) or vector(0)) / sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[1h])) and on() (hour() >= 3 and hour() < 11)) / 0.005",
+          "legendFormat": "1 hour"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[6h])) or vector(0)) / sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[6h])) and on() (hour() >= 3 and hour() < 11)) / 0.005",
+          "legendFormat": "6 hours"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Service levels over time (5-minute windows)",
+      "description": "Booking availability and fast-search share, in business hours.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "1 - (((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) or vector(0)) and on() (hour() >= 3 and hour() < 11)) / (sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m])) and on() (hour() >= 3 and hour() < 11)))",
+          "legendFormat": "Booking availability"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "(sum(rate(http_request_duration_seconds_bucket{namespace=\"flynest\", service=\"flight-service\", route=\"/api/v1/flights/search\", le=\"0.25\"}[5m])) and on() (hour() >= 3 and hour() < 11)) / (sum(rate(http_request_duration_seconds_count{namespace=\"flynest\", service=\"flight-service\", route=\"/api/v1/flights/search\"}[5m])) and on() (hour() >= 3 and hour() < 11))",
+          "legendFormat": "Fast searches"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": null
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

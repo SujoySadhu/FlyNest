@@ -24,6 +24,7 @@
 | 1.8 | 17 Dec 2026 | Sujoy (trainee 30259) | VM clocks kept correct by Ubuntu's time service; two new problems in 8.3 (clock behind, damaged Vagrant state file) |
 | 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): the admin password, the one-time Windows setup, the PROD tunnel opened by a person (reopens itself after the 20-minute idle limit), problems |
 | 1.10 | 17 Dec 2026 | Sujoy (trainee 30259) | Outside alarms and heartbeat (11.7): what each alarm email means, the CloudWatch agent on the running server, the heartbeat test |
+| 1.11 | 17 Dec 2026 | Sujoy (trainee 30259) | Service levels and the four dashboards (11.8); heartbeat test silence 30 minutes (11.7) |
 
 ## 1. Purpose
 
@@ -665,11 +666,12 @@ AGENT
 sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/flynest.json -s
 ```
 
-**Test the heartbeat alarm (PROD running).** Silence the `Watchdog` alert for 20 minutes, inside the PROD server.
-Alertmanager then stops sending the heartbeat, and after about 15 minutes the `heartbeat` alarm email arrives.
+**Test the heartbeat alarm (PROD running).** Silence the `Watchdog` alert for 30 minutes, inside the PROD server.
+Alertmanager then stops sending the heartbeat. The alarm needs three empty 5-minute periods plus CloudWatch's own
+delay, so the `heartbeat` alarm email arrives after about 20 to 25 minutes.
 
 ```bash
-sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool silence add alertname=Watchdog --duration=20m --comment="T3.2.3 heartbeat test" --alertmanager.url=http://localhost:9093
+sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool silence add alertname=Watchdog --duration=30m --comment="T3.2.3 heartbeat test" --alertmanager.url=http://localhost:9093
 ```
 
 The command prints the silence's ID. To end the test early, expire it (put the ID in place of `<ID>`). The `OK`
@@ -678,3 +680,27 @@ email follows within about 5 minutes.
 ```bash
 sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool silence expire <ID> --alertmanager.url=http://localhost:9093
 ```
+
+### 11.8 Service levels and dashboards
+
+The two service levels, how they are measured and the burn alerts are in [docs/slo.md](slo.md): booking
+availability 99.5%, and 95% of searches under 250 ms, both in business hours (09:00 to 17:00 Dhaka).
+
+Grafana (11.6), folder **FlyNest**, has four dashboards, all loaded from `infra/grafana/dashboards/` and all with the
+DEV / PROD **Environment** switch:
+
+| Dashboard | Shows |
+| --- | --- |
+| FlyNest platform | Node CPU, memory, disk and CPU steal; CPU and memory per pod |
+| FlyNest services | Requests per second, server errors and p95 response time per service; restarts; RabbitMQ queues |
+| FlyNest business | Bookings, payments, seat holds and refunds per hour; refunded taka; search cache hits |
+| FlyNest service levels | Both service levels and the error budget for the selected time; the burn rate |
+
+To change a dashboard, edit its JSON file in Git and run `vagrant provision ops` (Grafana loads the files again);
+changes made in the web page cannot be saved.
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| Service level panels say "No data" | Outside business hours there are no values by design, or there were no requests | Choose a time range that includes 09:00 to 17:00 on a working day |
+| `BookingErrorBudgetFastBurn` email | About 7% of booking requests fail now | FlyNest services dashboard, then 11.7; after a release, see 9.8 |
+| `BookingErrorBudgetSlowBurn` email | A slower problem that will use the budget within days | Look at the errors per service; plan a fix before the budget is gone |
