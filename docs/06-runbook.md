@@ -20,6 +20,7 @@
 | 1.4 | 15 Dec 2026 | Sujoy (trainee 30259) | Shorter server day (6): start 08:00, stop 17:00, safety-net stops at 20:00, 22:00 and 00:00 |
 | 1.5 | 15 Dec 2026 | Sujoy (trainee 30259) | Promote to PROD with approval in Jenkins (9.7); PROD syncs by itself (10.3); the rebuild saves DEV's and PROD's images (10.7) |
 | 1.6 | 15 Dec 2026 | Sujoy (trainee 30259) | Monitoring and logs (11): Prometheus in DEV and PROD, test alert, CloudWatch logs, problems we have met |
+| 1.7 | 17 Dec 2026 | Sujoy (trainee 30259) | Canary releases with Argo Rollouts (9.8): watch, stop or finish a release; a failed canary in a DEV release (9.6) |
 
 ## 1. Purpose
 
@@ -275,6 +276,7 @@ To check any pushed image yourself (WSL, with Cosign installed): `cosign verify 
 | Wait for DEV (Argo CD) | The DEV VM is off, or `dev-kubeconfig` is missing | `vagrant up dev`, then `vagrant provision dev` (rewrites `dev-kubeconfig`); then run the build again |
 | Wait for DEV (Argo CD) | A pod does not start | In DEV: `sudo kubectl -n flynest get pods`, then `describe pod` on the failing one |
 | Push and sign | `409 createLogEntryConflict` three times in a row (the step already retries) | Run the build again. If the image stays unsigned: delete its tag (`aws ecr batch-delete-image --repository-name trainee-30259-flynest-ecr-<service> --image-ids imageTag=<commit> --profile flynest --region us-east-1`) and run the build again, so a fresh image is pushed and signed. Never deploy an unsigned image |
+| Wait for DEV (Argo CD) | `DEV is Degraded`: a canary check failed | Argo Rollouts has already put the old version back. See why in 9.8, fix, merge, and Jenkins releases again |
 | Smoke test DEV | The app answers wrongly | Read the smoke output in the log; the release is in DEV only, PROD is not touched. Fix, merge, and Jenkins releases again |
 
 ### 9.7 Promote to PROD (flynest-promote-prod)
@@ -302,6 +304,60 @@ The job never builds anything, and Jenkins never touches the PROD server: it cha
 | Signatures | The image has no signature, for example one restored by `setup-all.sh` that was never re-signed | Do not promote it. Build that service again through `flynest-build` (a new commit to its folder), so a signed image reaches DEV |
 | Smoke test DEV | DEV answers wrongly | Nothing was promoted. Fix DEV first |
 | Promote (Git) | The push key is missing or read-only | As for "Update DEV (Git)" in 9.6, then run the job again |
+
+### 9.8 Canary releases (Argo Rollouts)
+
+booking-service, flight-service and web are **Rollouts**, not Deployments ([ADR-0014](adr/0014-canary-argo-rollouts.md)).
+A new version first gets one pod next to the old one, so it serves about half of the requests:
+
+- **booking-service and flight-service:** the `canary-health` check runs for about 3 minutes. It sends test
+  traffic to the new pod and asks Prometheus about the new pod only: under 2% server errors, and 95% of
+  answers within 0.5 seconds. If it passes, the new version takes over. If it fails, or finds no numbers,
+  the new pod is removed and the old version keeps serving.
+- **web:** a 2-minute pause, then the new version takes over.
+
+You start nothing by hand: a DEV release (9.3) or a PROD promotion (9.7) changes the digest in Git, and the
+Rollout does the steps. The commands below run inside the dev VM (`vagrant ssh dev`) or the PROD server
+(Session Manager, section 4), with `sudo`.
+
+**Watch a release.** The first command lists the Rollouts with their step and state. The second follows one
+of them live (Ctrl+C to stop). The third lists the canary checks, newest last.
+
+```bash
+sudo kubectl -n flynest get rollouts
+```
+```bash
+sudo kubectl -n flynest get rollout booking-service -w
+```
+```bash
+sudo kubectl -n flynest get analysisruns
+```
+
+**See why a check failed.** Each measurement and its value are in the AnalysisRun. Use the name from the list above.
+
+```bash
+sudo kubectl -n flynest describe analysisrun <name>
+```
+
+**Stop a release now** (for example, web during its pause). Argo Rollouts removes the new pods at once and the
+old version keeps serving. Git still names the new digest, so the Rollout stays `Degraded` until Git changes:
+revert the release commit (or merge a fix), and Argo CD deploys it.
+
+```bash
+sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '{"status":{"abort":true}}'
+```
+
+**Finish a release now** (skip the remaining steps). Only when you are sure the new version is good.
+
+```bash
+sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '{"status":{"promoteFull":true}}'
+```
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| A Rollout is `Degraded` and its AnalysisRun is `Failed` | The new version failed the check | Expected protection. Read the AnalysisRun (above), fix the code, merge; the next release starts a new canary |
+| The AnalysisRun failed on `error-rate` or `latency` with an empty result | Prometheus has no numbers for the new pod: Prometheus was down, or the traffic Job did not run | Check `sudo kubectl -n monitoring get pods` and `sudo kubectl -n flynest get jobs`. Then revert and release again, or finish the release by hand if the version is known to be good |
+| The Rollout object type is missing on a new server ("no matches for kind Rollout") | The `flynest` app synced before `argo-rollouts` installed it | The app retries 10 times. If all retries ran out, start a sync by hand as in 11.5, with `flynest` in place of `flynest-monitoring` |
 
 ## 10. Deploy the app with Argo CD
 

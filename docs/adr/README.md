@@ -20,7 +20,7 @@
 | [0011](0011-image-tags.md) | Images tagged by commit, promoted by digest | T2.3.2 | Accepted |
 | [0012](0012-trivy-gate.md) | Trivy gate rules and exceptions | T3.1.1 | Accepted |
 | [0013](0013-cosign-signing.md) | Image signing with Cosign | T3.1.1 | Accepted |
-| 0014 | Canary releases with Argo Rollouts | T3.1.4 | Planned |
+| [0014](0014-canary-argo-rollouts.md) | Canary releases with Argo Rollouts | T3.1.4 | Proposed |
 | [0015](0015-monitoring.md) | How we monitor DEV and PROD (each cluster monitors itself; one Grafana on ops; CloudWatch from outside) | T1.4.1 → T3.2.1 | Accepted |
 | 0016 | Daily export by `updated_at` to S3, then Databricks | T3.3.1 | Planned |
 | 0017 | Backup strategy (pg_dump every 4 h + EBS snapshots) | T4.1.1 | Planned |
