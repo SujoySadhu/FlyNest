@@ -28,6 +28,8 @@ docs/guidelines/
 .github/pull_request_template.md
 # Terraform working files and local state
 .terraform/
+# The heartbeat Lambda's zip, made by Terraform (infra/terraform/prod/heartbeat.tf)
+.build/
 *.tfstate
 *.tfstate.*
 *.tfplan

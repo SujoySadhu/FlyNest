@@ -8,6 +8,11 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    # Zips the heartbeat Lambda's code (heartbeat.tf, T3.2.3).
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
+    }
   }
 
   # State lives in the bootstrap bucket, with S3-native locking.
