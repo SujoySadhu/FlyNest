@@ -22,7 +22,7 @@
 | 1.6 | 15 Dec 2026 | Sujoy (trainee 30259) | Monitoring and logs (11): Prometheus in DEV and PROD, test alert, CloudWatch logs, problems we have met |
 | 1.7 | 17 Dec 2026 | Sujoy (trainee 30259) | Canary releases with Argo Rollouts (9.8): watch, stop or finish a release; a failed canary in a DEV release (9.6) |
 | 1.8 | 17 Dec 2026 | Sujoy (trainee 30259) | VM clocks kept correct by Ubuntu's time service; two new problems in 8.3 (clock behind, damaged Vagrant state file) |
-| 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): the admin password, the one-time Windows setup, the PROD tunnel opened by a person, problems |
+| 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): the admin password, the one-time Windows setup, the PROD tunnel opened by a person (reopens itself after the 20-minute idle limit), problems |
 
 ## 1. Purpose
 
@@ -591,6 +591,8 @@ netsh interface portproxy show v4tov4
 
 **Open the PROD tunnel (WSL, PROD running).** It prints the exact `aws ssm start-session` command it runs, then
 waits with `Waiting for connections...`. Leave the window open while you use Grafana; press Ctrl+C to close it.
+AWS closes a session after 20 minutes without traffic (for example, while you look only at DEV); the script then
+opens it again by itself after 5 seconds. Session Manager costs nothing extra for EC2 servers.
 
 ```bash
 bash scripts/server.sh tunnel
@@ -601,6 +603,7 @@ bash scripts/server.sh tunnel
 | PROD graphs empty, DEV fine | The tunnel is closed, or the PROD server is stopped | Start the server if needed (`bash scripts/server.sh start`), then open the tunnel |
 | PROD graphs empty with the tunnel open | The Windows forwarding or firewall rule is missing | Check with `netsh interface portproxy show v4tov4`; add the rules above |
 | The tunnel says `TargetNotConnected` | The server started less than a few minutes ago | Wait 2 to 3 minutes and run it again |
+| PROD graphs empty after a while, tunnel window shows `Exiting session` | AWS closed the idle session (20 minutes without traffic) | The script reopens it within 5 seconds; click Refresh in Grafana. If the window shows the prompt again, run the script again |
 | `AccessDeniedException ... document/AWS-StartPortForwardingSessionToRemoteHost` | The trainees' group policy allows only the plain port-forwarding type | Use `scripts/server.sh tunnel`, which uses `AWS-StartPortForwardingSession` |
 | DEV graphs empty | The dev VM is off, or Prometheus is not ready yet | `vagrant up dev`, wait a few minutes |
 | Cannot log in as `admin` | The password was changed in the web page, or the file changed | `vagrant provision ops` sets it again from the file |
