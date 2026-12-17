@@ -78,10 +78,20 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = [for group in aws_cloudwatch_log_group.service : "${group.arn}:*"]
       },
       {
-        Sid      = "PublishAlerts"
+        Sid    = "PublishAlerts"
+        Effect = "Allow"
+        Action = ["sns:Publish"]
+        Resource = [
+          aws_sns_topic.alerts.arn,    # Alertmanager's emails (alerts.tf)
+          aws_sns_topic.heartbeat.arn, # the Watchdog heartbeat (heartbeat.tf, T3.2.3)
+        ]
+      },
+      {
+        # The CloudWatch agent (bootstrap.sh, step 11) reads the server's own details.
+        Sid      = "CloudWatchAgentReads"
         Effect   = "Allow"
-        Action   = ["sns:Publish"]
-        Resource = aws_sns_topic.alerts.arn # Alertmanager's emails (alerts.tf)
+        Action   = ["ec2:DescribeTags", "ec2:DescribeInstances", "ec2:DescribeVolumes"]
+        Resource = "*" # these actions do not support a narrower resource
       },
       {
         Sid      = "PublishMetrics"

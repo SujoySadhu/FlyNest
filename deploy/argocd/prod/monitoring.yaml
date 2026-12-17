@@ -73,9 +73,15 @@ spec:
               group_interval: 5m
               # If a problem goes on, a reminder every 4 hours.
               repeat_interval: 4h
-              # The chart's default extra route is for an alert we do not create, and it uses a
-              # receiver we remove, so we empty the list.
-              routes: []
+              # The heartbeat (T3.2.3): the always-firing "Watchdog" alert goes every minute to its
+              # own SNS topic, never by email. A Lambda turns each one into a CloudWatch number,
+              # and a CloudWatch alarm emails us when the numbers stop (infra/terraform/prod/heartbeat.tf).
+              routes:
+                - receiver: heartbeat
+                  matchers: ['alertname = "Watchdog"']
+                  group_wait: 0s
+                  group_interval: 1m
+                  repeat_interval: 1m
             receivers:
               - name: email
                 sns_configs:
@@ -86,6 +92,13 @@ spec:
                     subject: '[FlyNest PROD] {{ .CommonLabels.alertname }} ({{ .Status }})'
                     # Also an email when the problem is over.
                     send_resolved: true
+              - name: heartbeat
+                sns_configs:
+                  - topic_arn: arn:aws:sns:us-east-1:072262450408:trainee-30259-flynest-sns-heartbeat
+                    sigv4:
+                      region: us-east-1
+                    subject: '[FlyNest PROD] heartbeat'
+                    send_resolved: false
         prometheus:
           # A fixed port on the node (30090) for the one Grafana on the ops VM (T3.2.2, ADR-0015).
           # DEV: reached over the laptop's private network. PROD: the security group opens only 80

@@ -2,6 +2,7 @@
 # Prepare a FlyNest cluster: ECR login for the kubelet, k3s, Argo CD Core,
 # the app secrets and the root Argo CD app. The same script runs in DEV and PROD.
 # In DEV it also gives Jenkins read-only access (step 10).
+# In PROD it also installs the CloudWatch agent for memory and disk (step 11).
 # Usage (as root):  bootstrap.sh <dev|prod>
 # Secrets (ADR-0008):
 #   DEV   the Vagrantfile copies them into /etc/flynest before this script runs.
@@ -263,6 +264,41 @@ dev_jenkins_reader() {
 
 if [ "$ENVIRONMENT" = dev ]; then
   dev_jenkins_reader
+fi
+
+# 11. PROD only: the CloudWatch agent (T3.2.3, ADR-0015). It sends the server's memory and disk use
+#     to CloudWatch every minute (namespace FlyNest), for the alarms memory-high and disk-high
+#     (infra/terraform/prod/cloudwatch-alarms.tf). It signs in with the server's own role.
+CLOUDWATCH_AGENT_VERSION="1.300075.0b2061"   # pinned agent release
+install_cloudwatch_agent() {
+  if ! dpkg -s amazon-cloudwatch-agent >/dev/null 2>&1; then
+    log "Installing the CloudWatch agent $CLOUDWATCH_AGENT_VERSION"
+    retry curl -sfL -o /tmp/amazon-cloudwatch-agent.deb \
+      "https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/$CLOUDWATCH_AGENT_VERSION/amazon-cloudwatch-agent.deb"
+    dpkg -i /tmp/amazon-cloudwatch-agent.deb
+    rm -f /tmp/amazon-cloudwatch-agent.deb
+  fi
+  log "Configuring the CloudWatch agent (memory and disk)"
+  cat > /opt/aws/amazon-cloudwatch-agent/etc/flynest.json <<'AGENT'
+{
+  "agent": { "metrics_collection_interval": 60, "run_as_user": "cwagent" },
+  "metrics": {
+    "namespace": "FlyNest",
+    "append_dimensions": { "InstanceId": "${aws:InstanceId}" },
+    "metrics_collected": {
+      "mem": { "measurement": ["mem_used_percent"] },
+      "disk": { "measurement": ["used_percent"], "resources": ["/"], "drop_device": true }
+    }
+  }
+}
+AGENT
+  # Loads the file above and (re)starts the agent; it also starts after every reboot.
+  /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 \
+    -c file:/opt/aws/amazon-cloudwatch-agent/etc/flynest.json -s
+}
+
+if [ "$ENVIRONMENT" = prod ]; then
+  install_cloudwatch_agent
 fi
 
 log "Cluster ready ($ENVIRONMENT)"

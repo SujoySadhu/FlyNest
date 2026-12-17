@@ -117,3 +117,15 @@ spec:
             severity: warning
           annotations:
             summary: "{{ $value }} email messages are waiting in the dead-letter queue"
+
+    # The heartbeat (T3.2.3, ADR-0015): an alert that always fires. If it stops arriving outside
+    # the cluster, Prometheus or Alertmanager is not working. In PROD, Alertmanager sends it to
+    # CloudWatch through SNS and a Lambda; in DEV it goes nowhere.
+    - name: heartbeat
+      rules:
+        - alert: Watchdog
+          expr: vector(1)
+          labels:
+            severity: none
+          annotations:
+            summary: "The monitoring inside the cluster works (always firing)"

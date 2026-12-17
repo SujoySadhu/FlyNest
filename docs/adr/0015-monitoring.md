@@ -66,6 +66,14 @@ How it works:
 - **Grafana as code.** Grafana 13.3.0 on the `ops` VM loads its two data sources (DEV and PROD) and its dashboards from `infra/grafana/` at start; changes made in the web page are not kept. The admin password comes from `secrets/grafana/admin-password`.
 - **The first dashboard, "FlyNest platform".** An **Environment** switch chooses DEV or PROD. It shows node CPU, node memory, pod CPU, pod memory, and node CPU steal, which shows when PROD runs out of CPU credits (the 17 Dec problem).
 
+## How the outside watcher was built (T3.2.3, 17 Dec)
+- **Six CloudWatch alarms** in Terraform (`infra/terraform/prod/cloudwatch-alarms.tf`), all emailing through the alerts topic when they start and when they end: AWS health check failed; CPU above 80% for 10 minutes; extra CPU cost above US$0.50 (`CPUSurplusCreditBalance` above 600, replacing the planned "credit balance under 50", which means nothing since the server moved to unlimited CPU credits on 17 Dec); the heartbeat; memory above 90%; root disk above 85%.
+- **The heartbeat.** A Prometheus rule, `Watchdog`, always fires. PROD's Alertmanager sends it every minute to its own SNS topic, `trainee-30259-flynest-sns-heartbeat`; SNS calls the Lambda `trainee-30259-flynest-lambda-heartbeat` (`infra/heartbeat/lambda_function.py`), which writes `FlyNest/Heartbeat = 1`. The Lambda's role has the permissions boundary and may only write that number and its own log.
+- **No email every night.** The heartbeat alarm uses metric math: `IF(FILL(cpu, 0) > 0 AND FILL(hb, 0) == 0, 1, 0)`. The server's CPU number exists only while it runs, so a stopped server never counts as "no heartbeat". It waits 15 minutes, not 10, because after the 08:00 start the cluster needs several minutes before the first heartbeat.
+- **Memory and disk from the CloudWatch agent** (pinned 1.300075.0b2061), installed by `scripts/bootstrap.sh` (step 11, PROD only) into the namespace `FlyNest`, which the server's role may already write.
+- **Permissions checked first.** Before the design, the academy's group policies (ACCESS, SERVICES, ISOLATION) and the boundary were read: alarms, SNS topics, Lambda functions and roles are allowed when their names start with `trainee-30259-`.
+- **Cost:** 6 of the 10 free alarms, 3 custom numbers (heartbeat, memory, disk) of the 10 free, and about 540 Lambda calls per working day, inside the free monthly allowance.
+
 ## Consequences
 **Benefits**
 - No port is opened on PROD for monitoring.

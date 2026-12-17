@@ -23,6 +23,7 @@
 | 1.7 | 17 Dec 2026 | Sujoy (trainee 30259) | Canary releases with Argo Rollouts (9.8): watch, stop or finish a release; a failed canary in a DEV release (9.6) |
 | 1.8 | 17 Dec 2026 | Sujoy (trainee 30259) | VM clocks kept correct by Ubuntu's time service; two new problems in 8.3 (clock behind, damaged Vagrant state file) |
 | 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): the admin password, the one-time Windows setup, the PROD tunnel opened by a person (reopens itself after the 20-minute idle limit), problems |
+| 1.10 | 17 Dec 2026 | Sujoy (trainee 30259) | Outside alarms and heartbeat (11.7): what each alarm email means, the CloudWatch agent on the running server, the heartbeat test |
 
 ## 1. Purpose
 
@@ -607,3 +608,73 @@ bash scripts/server.sh tunnel
 | `AccessDeniedException ... document/AWS-StartPortForwardingSessionToRemoteHost` | The trainees' group policy allows only the plain port-forwarding type | Use `scripts/server.sh tunnel`, which uses `AWS-StartPortForwardingSession` |
 | DEV graphs empty | The dev VM is off, or Prometheus is not ready yet | `vagrant up dev`, wait a few minutes |
 | Cannot log in as `admin` | The password was changed in the web page, or the file changed | `vagrant provision ops` sets it again from the file |
+
+### 11.7 Alarms from outside the server (CloudWatch, PROD)
+
+Six CloudWatch alarms watch PROD from outside ([ADR-0015](adr/0015-monitoring.md)). Each sends an email when it
+starts (`ALARM`) and when it ends (`OK`). None fires while the server is stopped.
+
+| Alarm (`trainee-30259-flynest-alarm-...`) | Email means | What to do |
+| --- | --- | --- |
+| `status-check` | AWS's health check of the server failed | `bash scripts/server.sh stop`, wait until `stopped`, then `start` (AWS moves it to healthy hardware) |
+| `cpu-high` | CPU above 80% for 10 minutes | Grafana PROD: which pod uses the CPU (11.6) |
+| `cpu-extra-cost` | Extra CPU credits today are worth more than US$0.50 | Look for a busy pod; record it in `docs/cost-record.md` |
+| `heartbeat` | The server runs, but its monitoring sent no heartbeat for 15 minutes | `sudo kubectl -n monitoring get pods` on PROD; Prometheus or Alertmanager is down |
+| `memory-high` | Memory above 90% for 10 minutes | `sudo kubectl top pods -A --sort-by=memory` on PROD |
+| `disk-high` | The root disk is more than 85% full | `sudo du -xh / --max-depth=2 \| sort -h \| tail` on PROD |
+
+**List the alarms and their state (WSL):**
+
+```bash
+aws cloudwatch describe-alarms --profile flynest --region us-east-1 --alarm-name-prefix trainee-30259-flynest --query "MetricAlarms[].[AlarmName,StateValue]" --output table
+```
+
+**Check that the heartbeat arrives** (a number about every minute, WSL). Change the times to the last 15 minutes, in UTC.
+
+```bash
+aws cloudwatch get-metric-statistics --profile flynest --region us-east-1 --namespace FlyNest --metric-name Heartbeat --dimensions Name=Environment,Value=prod --start-time 2026-12-17T16:00:00Z --end-time 2026-12-17T16:15:00Z --period 60 --statistics Sum --output table
+```
+
+**The CloudWatch agent on a server that already runs.** A new server installs it by itself (bootstrap step 11).
+The current server needs the same step once by hand, in a Session Manager shell (section 4). The first command
+downloads the pinned agent; the second installs it; the third writes its settings (paste all of it, up to `AGENT`);
+the fourth loads the settings and starts the agent, also after every reboot.
+
+```bash
+curl -sfL -o /tmp/amazon-cloudwatch-agent.deb https://amazoncloudwatch-agent.s3.amazonaws.com/ubuntu/amd64/1.300075.0b2061/amazon-cloudwatch-agent.deb
+```
+```bash
+sudo dpkg -i /tmp/amazon-cloudwatch-agent.deb
+```
+```bash
+sudo tee /opt/aws/amazon-cloudwatch-agent/etc/flynest.json > /dev/null <<'AGENT'
+{
+  "agent": { "metrics_collection_interval": 60, "run_as_user": "cwagent" },
+  "metrics": {
+    "namespace": "FlyNest",
+    "append_dimensions": { "InstanceId": "${aws:InstanceId}" },
+    "metrics_collected": {
+      "mem": { "measurement": ["mem_used_percent"] },
+      "disk": { "measurement": ["used_percent"], "resources": ["/"], "drop_device": true }
+    }
+  }
+}
+AGENT
+```
+```bash
+sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -c file:/opt/aws/amazon-cloudwatch-agent/etc/flynest.json -s
+```
+
+**Test the heartbeat alarm (PROD running).** Silence the `Watchdog` alert for 20 minutes, inside the PROD server.
+Alertmanager then stops sending the heartbeat, and after about 15 minutes the `heartbeat` alarm email arrives.
+
+```bash
+sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool silence add alertname=Watchdog --duration=20m --comment="T3.2.3 heartbeat test" --alertmanager.url=http://localhost:9093
+```
+
+The command prints the silence's ID. To end the test early, expire it (put the ID in place of `<ID>`). The `OK`
+email follows within about 5 minutes.
+
+```bash
+sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool silence expire <ID> --alertmanager.url=http://localhost:9093
+```
