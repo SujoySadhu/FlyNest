@@ -94,10 +94,10 @@ This record replaces the earlier plan for ADR-0020 (copying metrics through port
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
-| Grafana showing CPU and memory for DEV and PROD | Health of both environments is visible | Planned (T3.2.2) |
+| Grafana showing CPU and memory for DEV and PROD | Health of both environments is visible | Done (T3.2.2, 17 Dec) |
 | DEV: the `up` table (every target 1) and the Alerts page (6 rules, Inactive). PROD: `count(up)` = 16 and `up == 0` empty (promtool) | Every target is watched and UP | Done (T3.2.1, 15 Dec) |
 | The emails "[FlyNest PROD] TestAlert (firing)" and "(resolved)" from SNS | Alerts reach me | Done (T3.2.1, 15 Dec) |
 | `aws logs tail /trainee-30259/flynest/booking-service`: the smoke test's requests | Logs reach CloudWatch | Done (T3.2.1, 15 Dec) |
 | `kubectl top nodes` on PROD with monitoring and logging: 2886 MB (75%) | It fits on PROD (under 3.5 GB) | Done (T3.2.1, 15 Dec) |
-| A CloudWatch alarm email when the heartbeat stops | The outside watcher works | Planned (T3.2.3) |
-| Security group of PROD with no monitoring port open | Nothing public that need not be | Planned (T3.2.2) |
+| A CloudWatch alarm email when the heartbeat stops: "ALARM: trainee-30259-flynest-alarm-heartbeat" at 21:57, then "OK" at 22:11 once Watchdog reached it | The outside watcher works | Done (T3.2.3, 17 Dec) |
+| Security group of PROD with no monitoring port open (inbound 80 and 443 only) | Nothing public that need not be | Done (T3.2.2, 17 Dec) |

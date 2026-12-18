@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-17 | [T3.1.4 #660043](https://redmine.bjitgroup.com/issues/660043) |
+| Accepted | 2026-12-17, accepted 2026-12-18 | [T3.1.4 #660043](https://redmine.bjitgroup.com/issues/660043); rehearsed in [T3.1.5 #660044](https://redmine.bjitgroup.com/issues/660044) |
 
 ## Context
 - The client needs *"a bad release rolls back automatically with no failed customer requests"* (*Project Handbook, §4 "Client Must-haves", need 4*).
@@ -52,6 +52,7 @@ Why:
 - One extra pod of the service runs during a release, plus the small traffic Job (32 Mi). PROD has room for this today.
 - The other services (auth, payment, notification, hold-expiry) still use normal rolling updates.
 - No Rollouts dashboard or kubectl plugin (about 145 MB): we use `kubectl get rollout` and `kubectl get analysisrun` instead (Runbook 9.8).
+- Only image digests go through the approval ([ADR-0011](0011-image-tags.md)). A change to `deploy/base`, such as a Rollout's steps, reaches PROD as soon as it is merged. Planned fix (Week 4): PROD follows a tested commit that the promotion job sets.
 
 **Revisit if**
 - Services run more than one pod: then finer steps (for example 25%) are possible without a traffic router.
@@ -61,8 +62,8 @@ Why:
 | Evidence | Proves | State |
 |---|---|---|
 | Argo Rollouts controller running in DEV and PROD (T3.1.4 part A) | The controller works with our Argo CD setup (not yet the canary itself) | Done (15 Dec) |
-| A good release in DEV: Rollout steps and a Successful AnalysisRun | The check passes a healthy version | Planned (T3.1.4) |
-| The same in PROD after promotion | Works in PROD | Planned (T3.1.4) |
-| A release with `FAULT_ERROR_RATE` above 0 is rolled back by itself | Automatic rollback | Planned (T3.1.5) |
+| A good release in DEV: Rollout steps and a Successful AnalysisRun (Jenkins build #17) | The check passes a healthy version | Done (T3.1.4, 17 Dec) |
+| The same in PROD after promotion (booking-service digest `8b837d07`, AnalysisRun Successful) | Works in PROD | Done (T3.1.4, 17 Dec) |
+| A PROD release with `FAULT_ERROR_RATE=0.3`: the check measured 0.274 errors and Argo Rollouts aborted it 60 seconds after it started; no failed connection during the release ([rollback rehearsal report](../reports/rollback-rehearsal.md)) | Automatic rollback without downtime | Done (T3.1.5, 18 Dec) |
 
 Status becomes **Accepted** only when at least one item is Done.
