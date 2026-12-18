@@ -21,11 +21,30 @@ export class Failure extends Error {
     super(problem.detail);
   }
 }
+// A random version-4 UUID, for request IDs and idempotency keys.
+// crypto.randomUUID() exists only on secure pages (HTTPS or localhost), and DEV is plain
+// HTTP on 192.168.56.10, so the UUID is built from crypto.getRandomValues(), which works on
+// every page. The services accept only well-formed UUIDs, so the version and variant are set.
+export function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // standard variant
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(
+    "",
+  );
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
 export async function api<T>(
   path: string,
   opts: { method?: string; body?: unknown; key?: string } = {},
 ): Promise<T> {
-  const id = crypto.randomUUID();
+  const id = newId();
   const headers: Record<string, string> = { "X-Request-ID": id };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (current) headers.Authorization = "Bearer " + current.access_token;
@@ -69,21 +88,16 @@ export async function api<T>(
   }
   return res.json();
 }
+// One idempotency key per form content: sending the same form again (a retry) reuses the key,
+// so the server does not create a second booking; a changed form gets a new key.
 export function submissionKey() {
-  let signature = "",
-    key = "";
+  let lastBody = "";
+  let key = "";
   return async (body: unknown) => {
-    const digest = Array.from(
-      new Uint8Array(
-        await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(JSON.stringify(body)),
-        ),
-      ),
-    ).join(".");
-    if (digest !== signature) {
-      signature = digest;
-      key = crypto.randomUUID();
+    const text = JSON.stringify(body);
+    if (text !== lastBody) {
+      lastBody = text;
+      key = newId();
     }
     return key;
   };

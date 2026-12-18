@@ -153,3 +153,31 @@ describe("booking display and session", () => {
     expect(assign).toHaveBeenCalledWith("/login?next=%2Fmy-trips");
   });
 });
+describe("plain-HTTP pages (DEV on 192.168.56.10)", () => {
+  // Browsers give crypto.randomUUID() and crypto.subtle only to secure pages, so this
+  // crypto has getRandomValues() alone, like a browser on http://192.168.56.10.
+  const plainHttpCrypto = {
+    getRandomValues: (array: Uint8Array) => webcrypto.getRandomValues(array),
+  };
+  // The same check the services use for request IDs (version 1-8, variant 8, 9, a or b).
+  const uuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  it("sends a well-formed request ID", async () => {
+    vi.stubGlobal("crypto", plainHttpCrypto);
+    const requests = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify([]), { status: 200 }));
+    vi.stubGlobal("fetch", requests);
+    await api("/airports");
+    const headers = requests.mock.calls[0][1].headers;
+    expect(headers["X-Request-ID"]).toMatch(uuid);
+  });
+  it("reuses the booking key for the same form and changes it for a changed form", async () => {
+    vi.stubGlobal("crypto", plainHttpCrypto);
+    const key = submissionKey();
+    const first = await key({ seats: 1 });
+    expect(first).toMatch(uuid);
+    expect(await key({ seats: 1 })).toBe(first);
+    expect(await key({ seats: 2 })).not.toBe(first);
+  });
+});
