@@ -19,6 +19,7 @@ configMapGenerator:
   files:
   - daily-export/export-db.sh
   - daily-export/upload.sh
+  - daily-export/aws-config
 
 patches:
 - patch: |-

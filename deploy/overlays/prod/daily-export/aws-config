@@ -1,0 +1,7 @@
+# AWS CLI settings for the daily export's upload step (ADR-0016). The Job starts with the PROD
+# server's role and switches into its own role, which may only add raw files and read the
+# Databricks token (infra/terraform/prod/iam.tf).
+[default]
+role_arn = arn:aws:iam::072262450408:role/trainee-30259-flynest-role-export
+credential_source = Ec2InstanceMetadata
+region = us-east-1

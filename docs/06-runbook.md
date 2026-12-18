@@ -26,6 +26,7 @@
 | 1.10 | 17 Dec 2026 | Sujoy (trainee 30259) | Outside alarms and heartbeat (11.7): what each alarm email means, the CloudWatch agent on the running server, the heartbeat test |
 | 1.11 | 17 Dec 2026 | Sujoy (trainee 30259) | Service levels and the four dashboards (11.8); heartbeat test silence 30 minutes (11.7) |
 | 1.12 | 18 Dec 2026 | Sujoy (trainee 30259) | Rollback rehearsal and the probe (9.8); reload the dashboards with a Grafana restart, and "No requests yet" (11.8) |
+| 1.13 | 18 Dec 2026 | Sujoy (trainee 30259) | Daily data export to S3 and Databricks (12): check a run, run it by hand, export a day again, the failure email, the token |
 
 ## 1. Purpose
 
@@ -726,3 +727,72 @@ variable DOCKER_GID is missing a value", because only `ops-setup.sh` sets that v
 | "Error budget left" is far below 0% for a short time range | The budget is small for a short range: a few minutes of errors use it many times over | Judge the budget over 24 hours or longer |
 | `BookingErrorBudgetFastBurn` email | About 7% of booking requests fail now | FlyNest services dashboard, then 11.7; after a release, see 9.8 |
 | `BookingErrorBudgetSlowBurn` email | A slower problem that will use the budget within days | Look at the errors per service; plan a fix before the budget is gone |
+
+## 12. Daily data export (S3 and Databricks)
+
+Every day at 16:30 Dhaka time, the CronJob `daily-export` in PROD exports the rows of `bookings`, `payments` and
+`flights` changed that day, copies them to the raw bucket and to the Databricks volume, and starts the Databricks
+job ([ADR-0016](adr/0016-daily-export.md)). Each run adds new files; raw files are never changed:
+
+- S3: `s3://trainee-30259-flynest-s3-data-raw/<table>/date=YYYY-MM-DD/run=<UTC time>.jsonl`, and `manifest/…` with
+  the row count and amount per table.
+- Databricks: the same files in `/Volumes/workspace/flynest/raw/`, then the job `trainee-30259-flynest-count-bookings`
+  in the Free Edition workspace `https://dbc-5778f818-1694.cloud.databricks.com`.
+
+The commands below run on the PROD server (Session Manager, section 4), except the S3 one (laptop, WSL).
+
+**Check the last runs.** The list shows each run and whether it is `Complete` or `Failed`. Then read a run's two
+steps, with the name from the list.
+
+```bash
+sudo kubectl -n flynest get jobs
+```
+```bash
+sudo kubectl -n flynest logs job/<name> -c export
+```
+```bash
+sudo kubectl -n flynest logs job/<name> -c upload
+```
+
+A good run's upload log starts with `AWS identity: …assumed-role/trainee-30259-flynest-role-export/…` and ends
+with the Databricks `run_id` and `Export finished`.
+
+**See the files in S3** (laptop, WSL; put in the date):
+
+```bash
+aws s3 ls s3://trainee-30259-flynest-s3-data-raw/bookings/date=2026-12-18/ --profile flynest
+```
+
+**Run it now, by hand.** The name must be new each time (for example `export-manual-5`).
+
+```bash
+sudo kubectl -n flynest create job export-manual-5 --from=cronjob/daily-export
+```
+
+**Export an earlier day again.** Write the Job to a file, set `RUN_DATE` to the day (for example `"2026-12-18"`)
+in the editor, then create it. The new files are added next to the earlier ones.
+
+```bash
+sudo kubectl -n flynest create job export-again-1 --from=cronjob/daily-export --dry-run=client -o yaml > export-again.yaml
+```
+```bash
+nano export-again.yaml
+```
+```bash
+sudo kubectl -n flynest apply -f export-again.yaml
+```
+
+**The `DailyExportFailed` email.** A run failed; failed runs are not retried by themselves. Read its logs (above),
+fix the cause, run it again by hand, then delete the failed Job so the alert clears ("resolved" email):
+
+```bash
+sudo kubectl -n flynest delete job <failed name>
+```
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| The export step fails (`psql` error) | PostgreSQL is not ready, or a password changed | `sudo kubectl -n flynest get pods`; wait for `postgres-0`, then run it again by hand |
+| The upload step fails at the first `aws` command | The Job could not switch into the export role | Check that `trainee-30259-flynest-role-export` exists (`terraform -chdir=infra/terraform/prod plan` shows no change) |
+| `curl: (22) … 403` after "Uploading the same files" | The Databricks token is wrong or expired (30 days), or `DATABRICKS_HOST` is a different workspace | Make a new token in the Free Edition workspace (Settings, Developer, Access tokens), save it in `secrets/databricks-token`, raise `secrets_version` in `infra/terraform/prod/app-secrets.tf`, run `terraform apply`, then run the export again |
+| No run on a day | PROD was stopped at 16:30 | Export that day again (above) once PROD runs |
+

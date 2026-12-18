@@ -55,14 +55,13 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = [for repo in aws_ecr_repository.app : repo.arn]
       },
       {
-        Sid    = "WriteBackupsAndRawData"
+        # The raw-data bucket is written only by the daily export, with its own role (below).
+        Sid    = "WriteBackups"
         Effect = "Allow"
         Action = ["s3:PutObject", "s3:GetObject", "s3:ListBucket"]
         Resource = [
           aws_s3_bucket.backup.arn,
           "${aws_s3_bucket.backup.arn}/*",
-          "arn:aws:s3:::${local.prefix}-s3-data-raw",
-          "arn:aws:s3:::${local.prefix}-s3-data-raw/*",
         ]
       },
       {
@@ -70,6 +69,20 @@ resource "aws_iam_role_policy" "ec2_access" {
         Effect   = "Allow"
         Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
         Resource = "arn:aws:ssm:us-east-1:${local.account_id}:parameter/trainee-30259/flynest/*"
+      },
+      {
+        # The Databricks token is for the daily export's role only, not for the server itself.
+        Sid      = "NotTheDatabricksToken"
+        Effect   = "Deny"
+        Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+        Resource = aws_ssm_parameter.app["databricks-token"].arn
+      },
+      {
+        # The daily export switches from the server's role into its own role (below).
+        Sid      = "UseTheExportRole"
+        Effect   = "Allow"
+        Action   = ["sts:AssumeRole"]
+        Resource = aws_iam_role.export.arn
       },
       {
         Sid      = "WriteFlyNestLogs"
@@ -111,4 +124,49 @@ resource "aws_iam_instance_profile" "ec2" {
   name = "${local.prefix}-profile-ec2"
   role = aws_iam_role.ec2.name
   tags = { Name = "${local.prefix}-profile-ec2" }
+}
+
+# The daily export's own role (T3.3.1, ADR-0016): write raw files and read the Databricks token,
+# nothing else (Data Engineering Guideline, section 5). k3s has no per-pod AWS identity, so the
+# export Job starts with the server's role and switches into this one (its AWS CLI config,
+# deploy/overlays/prod/daily-export/aws-config). The trainee boundary allows switching only into
+# our own roles (trainee-30259-*).
+resource "aws_iam_role" "export" {
+  name                 = "${local.prefix}-role-export"
+  permissions_boundary = local.boundary_arn
+  tags                 = { Name = "${local.prefix}-role-export" }
+
+  # Only the PROD server's role may switch into it.
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = aws_iam_role.ec2.arn }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "export" {
+  name = "${local.prefix}-policy-export"
+  role = aws_iam_role.export.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # Add new raw files only: no reading, listing or deleting.
+        Sid      = "WriteRawFiles"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject"]
+        Resource = "arn:aws:s3:::${local.prefix}-s3-data-raw/*"
+      },
+      {
+        Sid      = "ReadDatabricksToken"
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = aws_ssm_parameter.app["databricks-token"].arn
+      },
+    ]
+  })
 }
