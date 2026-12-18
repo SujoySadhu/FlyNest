@@ -7,6 +7,9 @@ set -eu
 RUN_DATE=$(cat /export/run-date)
 RUN_ID=$(cat /export/run-id)
 
+# Which AWS identity this step uses: it should be the export's own role (ADR-0016).
+echo "AWS identity: $(aws sts get-caller-identity --query Arn --output text)"
+
 echo "Copying run $RUN_ID of $RUN_DATE to s3://$BUCKET"
 for table in bookings payments flights; do
   aws s3 cp "/export/$table.jsonl" "s3://$BUCKET/$table/date=$RUN_DATE/run=$RUN_ID.jsonl" --only-show-errors

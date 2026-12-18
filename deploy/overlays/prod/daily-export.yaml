@@ -3,8 +3,8 @@
 #   1. export (postgres image): the rows of bookings, payments and flights changed that day, as
 #      JSON lines, plus manifest.json with rows and amounts (daily-export/export-db.sh).
 #   2. upload (aws-cli image): the files to S3 and to the Databricks volume, then the Databricks job
-#      (daily-export/upload.sh). It uses the PROD server's role, which may already write the raw
-#      bucket and read FlyNest parameters (ADR-0016).
+#      (daily-export/upload.sh). It switches from the server's role into its own role, which may only
+#      add raw files and read the Databricks token (daily-export/aws-config, ADR-0016).
 # Start a run by hand:  sudo kubectl -n flynest create job export-manual-1 --from=cronjob/daily-export
 apiVersion: batch/v1
 kind: CronJob
@@ -67,6 +67,8 @@ spec:
               command: ["/bin/sh", "/scripts/upload.sh"]
               env:
                 - {name: AWS_REGION, value: us-east-1}
+                # The export's own role (daily-export/aws-config).
+                - {name: AWS_CONFIG_FILE, value: /scripts/aws-config}
                 - {name: HOME, value: /tmp}
                 - {name: BUCKET, value: trainee-30259-flynest-s3-data-raw}
                 - {name: TOKEN_PARAMETER, value: /trainee-30259/flynest/prod/databricks-token}
