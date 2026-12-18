@@ -10,6 +10,15 @@ kind: Kustomization
 resources:
 - ../../base
 - https-redirect.yaml
+# The daily export to S3 and Databricks (T3.3.1): PROD only.
+- daily-export.yaml
+
+# The export's two scripts (daily-export.yaml mounts them at /scripts).
+configMapGenerator:
+- name: daily-export-scripts
+  files:
+  - daily-export/export-db.sh
+  - daily-export/upload.sh
 
 patches:
 - patch: |-

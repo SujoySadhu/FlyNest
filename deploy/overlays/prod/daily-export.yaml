@@ -1,0 +1,97 @@
+# The daily export to S3 and Databricks (T3.3.1), in PROD only: DEV has no AWS role.
+# Every day at 16:30 Dhaka time (before the 17:00 stop), one Job runs two steps that share /export:
+#   1. export (postgres image): the rows of bookings, payments and flights changed that day, as
+#      JSON lines, plus manifest.json with rows and amounts (daily-export/export-db.sh).
+#   2. upload (aws-cli image): the files to S3 and to the Databricks volume, then the Databricks job
+#      (daily-export/upload.sh). It uses the PROD server's role, which may already write the raw
+#      bucket and read FlyNest parameters (ADR-0016).
+# Start a run by hand:  sudo kubectl -n flynest create job export-manual-1 --from=cronjob/daily-export
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-export
+spec:
+  schedule: "30 16 * * *"
+  timeZone: Asia/Dhaka
+  # Never two runs at once; a run missed by more than 10 minutes (server stopped) is skipped.
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A failed run is not retried by itself: it is looked at first, then run again by hand.
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          # No pod here talks to the Kubernetes API, so no API token is mounted.
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: export
+              # The same image as the database (deploy/base/postgres.yaml), already on the server.
+              image: postgres:16-alpine
+              command: ["/bin/sh", "/scripts/export-db.sh"]
+              env:
+                # Empty means today in Dhaka. Set a date (YYYY-MM-DD) only to export an earlier day again.
+                - {name: RUN_DATE, value: ""}
+                - {name: HOME, value: /tmp}
+                - name: BOOKING_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: BOOKING_DB_PASSWORD}}
+                - name: PAYMENT_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: PAYMENT_DB_PASSWORD}}
+                - name: FLIGHT_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: FLIGHT_DB_PASSWORD}}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: export, mountPath: /export}
+                - {name: tmp, mountPath: /tmp}
+              resources:
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                # 70 is the postgres user in the postgres Alpine image.
+                runAsUser: 70
+                runAsGroup: 70
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+          containers:
+            - name: upload
+              image: amazon/aws-cli:2.44.3
+              command: ["/bin/sh", "/scripts/upload.sh"]
+              env:
+                - {name: AWS_REGION, value: us-east-1}
+                - {name: HOME, value: /tmp}
+                - {name: BUCKET, value: trainee-30259-flynest-s3-data-raw}
+                - {name: TOKEN_PARAMETER, value: /trainee-30259/flynest/prod/databricks-token}
+                - {name: DATABRICKS_HOST, value: "https://dbc-a749d548-dfb8.cloud.databricks.com"}
+                - {name: DATABRICKS_VOLUME, value: /Volumes/workspace/flynest/raw}
+                # trainee-30259-flynest-count-bookings, the job from the Week 1 data path test (T1.3.1).
+                - {name: DATABRICKS_JOB_ID, value: "39062037077815"}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: export, mountPath: /export, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              securityContext:
+                runAsUser: 1000
+                runAsGroup: 1000
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+          volumes:
+            - name: scripts
+              configMap:
+                name: daily-export-scripts
+            - name: export
+              emptyDir: {sizeLimit: 100Mi}
+            - name: tmp
+              emptyDir: {sizeLimit: 50Mi}
