@@ -22,21 +22,6 @@ patches:
   target:
     kind: Ingress
     name: web
-# T3.1.5 rollback rehearsal (18 Dec): a deliberately bad booking-service release in PROD.
-# FAULT_ERROR_RATE=0.3 makes about 30% of its /api/ answers fail with 500, while its health pages
-# stay fine. The canary check must stop it and keep the old version. This patch is removed again
-# with "git revert" (the manual rollback), see docs/reports/rollback-rehearsal.md.
-# The "test" step stops the build if the 4th variable is not FAULT_ERROR_RATE.
-- patch: |-
-    - op: test
-      path: /spec/template/spec/containers/0/env/3/name
-      value: FAULT_ERROR_RATE
-    - op: replace
-      path: /spec/template/spec/containers/0/env/3/value
-      value: "0.3"
-  target:
-    kind: Rollout
-    name: booking-service
 
 images:
 - digest: sha256:872d721da54046ef55d089d3891a02d2f60a6c29b5412a748562ee495ce0efd2
