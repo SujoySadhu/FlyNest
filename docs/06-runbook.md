@@ -25,6 +25,7 @@
 | 1.9 | 17 Dec 2026 | Sujoy (trainee 30259) | Grafana on the ops VM for DEV and PROD (11.6): the admin password, the one-time Windows setup, the PROD tunnel opened by a person (reopens itself after the 20-minute idle limit), problems |
 | 1.10 | 17 Dec 2026 | Sujoy (trainee 30259) | Outside alarms and heartbeat (11.7): what each alarm email means, the CloudWatch agent on the running server, the heartbeat test |
 | 1.11 | 17 Dec 2026 | Sujoy (trainee 30259) | Service levels and the four dashboards (11.8); heartbeat test silence 30 minutes (11.7) |
+| 1.12 | 18 Dec 2026 | Sujoy (trainee 30259) | Rollback rehearsal and the probe (9.8); reload the dashboards with a Grafana restart, and "No requests yet" (11.8) |
 
 ## 1. Purpose
 
@@ -365,6 +366,18 @@ sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '
 | The AnalysisRun failed on `error-rate` or `latency` with an empty result | Prometheus has no numbers for the new pod: Prometheus was down, or the traffic Job did not run | Check `sudo kubectl -n monitoring get pods` and `sudo kubectl -n flynest get jobs`. Then revert and release again, or finish the release by hand if the version is known to be good |
 | The Rollout object type is missing on a new server ("no matches for kind Rollout") | The `flynest` app synced before `argo-rollouts` installed it | The app retries 10 times. If all retries ran out, start a sync by hand as in 11.5, with `flynest` in place of `flynest-monitoring` |
 
+**Rehearse a bad release.** On 18 Dec 2026 a broken booking-service release in PROD was removed by itself after
+60 seconds, with no downtime; the steps, times and results are in the
+[rollback rehearsal report](reports/rollback-rehearsal.md). To see whether customers could still connect during
+a release, run the probe on the ops VM before you start, with today's PROD address
+(`bash scripts/server.sh status`). It prints the time and answer code about every 2 seconds (it waits 1 second after each
+answer); Ctrl+C prints a summary.
+`401` means booking-service answered, `500` a failed answer, `000` no answer within 2 seconds.
+
+```bash
+bash /vagrant/scripts/probe.sh https://<PROD IP>/api/v1/bookings /home/vagrant/probe.log
+```
+
 ## 10. Deploy the app with Argo CD
 
 Argo CD deploys what is in `deploy/` on `main` ([ADR-0006](adr/0006-gitops-argocd.md)). DEV follows `main` by itself; PROD waits for a person. `scripts/bootstrap.sh` sets up everything a cluster needs: the ECR login, the secrets, the Argo CD project and the root app.
@@ -696,11 +709,20 @@ DEV / PROD **Environment** switch:
 | FlyNest business | Bookings, payments, seat holds and refunds per hour; refunded taka; search cache hits |
 | FlyNest service levels | Both service levels and the error budget for the selected time; the burn rate |
 
-To change a dashboard, edit its JSON file in Git and run `vagrant provision ops` (Grafana loads the files again);
-changes made in the web page cannot be saved.
+To change a dashboard, edit its JSON file in Git; changes made in the web page cannot be saved. The ops VM reads
+the files from the laptop folder (`/vagrant`), so restart Grafana there to load them again (`vagrant provision ops`
+does not restart it when nothing else changed):
+
+```bash
+docker restart vagrant-grafana-1
+```
+
+Use plain `docker` commands for this. A `docker compose` command typed in the ops VM stops with "required
+variable DOCKER_GID is missing a value", because only `ops-setup.sh` sets that value.
 
 | Problem | Cause | What to do |
 | --- | --- | --- |
-| Service level panels say "No data" | Outside business hours there are no values by design, or there were no requests | Choose a time range that includes 09:00 to 17:00 on a working day |
+| Service level panels say "No requests yet" (grey) | Outside business hours there are no values by design, or there were no requests (for example, no searches in PROD) | Choose a time range that includes 09:00 to 17:00 on a working day, or wait for real traffic |
+| "Error budget left" is far below 0% for a short time range | The budget is small for a short range: a few minutes of errors use it many times over | Judge the budget over 24 hours or longer |
 | `BookingErrorBudgetFastBurn` email | About 7% of booking requests fail now | FlyNest services dashboard, then 11.7; after a release, see 9.8 |
 | `BookingErrorBudgetSlowBurn` email | A slower problem that will use the budget within days | Look at the errors per service; plan a fix before the budget is gone |
