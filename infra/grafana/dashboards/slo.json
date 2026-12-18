@@ -75,7 +75,21 @@
               }
             ]
           },
-          "decimals": 2
+          "decimals": 2,
+          "noValue": "No requests yet",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests yet",
+                  "color": "#808080",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -134,7 +148,21 @@
               }
             ]
           },
-          "decimals": 2
+          "decimals": 2,
+          "noValue": "No requests yet",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests yet",
+                  "color": "#808080",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -197,7 +225,21 @@
               }
             ]
           },
-          "decimals": 1
+          "decimals": 1,
+          "noValue": "No requests yet",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests yet",
+                  "color": "#808080",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -309,7 +351,8 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "min": null
+          "min": null,
+          "max": 1
         },
         "overrides": []
       },

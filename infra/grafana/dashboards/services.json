@@ -103,7 +103,7 @@
             "type": "prometheus",
             "uid": "${env}"
           },
-          "expr": "sum by (service) (rate(http_requests_total{namespace=\"flynest\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) / sum by (service) (rate(http_requests_total{namespace=\"flynest\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m]))",
+          "expr": "(sum by (service) (rate(http_requests_total{namespace=\"flynest\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) or sum by (service) (rate(http_requests_total{namespace=\"flynest\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m])) * 0) / sum by (service) (rate(http_requests_total{namespace=\"flynest\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m]))",
           "legendFormat": "{{service}}"
         }
       ],
