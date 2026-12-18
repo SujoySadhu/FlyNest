@@ -1,7 +1,8 @@
 # The PROD app secrets (ADR-0008, option D).
 # Terraform reads each value from the git-ignored secrets/ folder and writes it as a write-only
 # value: AWS stores it encrypted, but it never appears in Terraform plans or state.
-# The server reads them at bootstrap with its own role (scripts/bootstrap.sh, step 5).
+# The server reads them at bootstrap with its own role (scripts/bootstrap.sh, step 5); the daily
+# export reads the Databricks token when it runs (deploy/overlays/prod/daily-export.yaml).
 # After changing a secret file, raise secrets_version by one so Terraform sends the new value.
 
 locals {
@@ -19,6 +20,10 @@ locals {
     argocd-deploy-key = {
       description = "Read-only GitHub deploy key Argo CD reads the repository with"
       file        = "argocd/github-deploy-key"
+    }
+    databricks-token = {
+      description = "Databricks token the daily export uses to upload files and start the job (T3.3.1)"
+      file        = "databricks-token"
     }
   }
 }
