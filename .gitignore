@@ -14,6 +14,8 @@ __pycache__/
 coverage/
 # CI reports (test results, scans, SBOMs): kept with each Jenkins build, not in Git
 reports/
+# ...but our written reports (rebuild log, rollback rehearsal) belong in Git.
+!docs/reports/
 
 # Local-only folders (not for the repository)
 _local-notes/
