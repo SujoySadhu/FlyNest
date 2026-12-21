@@ -796,3 +796,72 @@ sudo kubectl -n flynest delete job <failed name>
 | `curl: (22) … 403` after "Uploading the same files" | The Databricks token is wrong or expired (30 days), or `DATABRICKS_HOST` is a different workspace | Make a new token in the Free Edition workspace (Settings, Developer, Access tokens), save it in `secrets/databricks-token`, raise `secrets_version` in `infra/terraform/prod/app-secrets.tf`, run `terraform apply`, then run the export again |
 | No run on a day | PROD was stopped at 16:30 | Export that day again (above) once PROD runs |
 
+
+## 13. Database backups and disk snapshots
+
+Three times a day while PROD runs (08:40, 12:40 and 16:40 Dhaka time), the CronJob `db-backup` dumps all five
+databases with `pg_dump` and copies the dumps to the backup bucket with its own role
+([ADR-0017](adr/0017-backup-strategy.md)). At most about four hours of changes can be lost. Dumps are kept 7 days:
+
+- S3: `s3://trainee-30259-flynest-s3-backup/pg/<database>/<UTC time>.dump`, one file per database per run.
+
+The commands below run on the PROD server (Session Manager, section 4), except the S3 and snapshot ones (laptop, WSL).
+
+**Check the last runs.** The list shows each run and whether it is `Complete` or `Failed`. Then read a run's two
+steps, with the name from the list.
+
+```bash
+sudo kubectl -n flynest get jobs
+```
+```bash
+sudo kubectl -n flynest logs job/<name> -c dump
+```
+```bash
+sudo kubectl -n flynest logs job/<name> -c upload
+```
+
+A good run's dump log lists the five databases with their sizes. Its upload log starts with
+`AWS identity: …assumed-role/trainee-30259-flynest-role-backup/…`, lists five `s3://` paths and ends with
+`Backup finished`.
+
+**See the dumps in S3** (laptop, WSL; one folder per database):
+
+```bash
+aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
+```
+
+**Back up now, by hand.** Do this before a risky change, a failure test or a rebuild. The name must be new each
+time (for example `backup-manual-2`).
+
+```bash
+sudo kubectl -n flynest create job backup-manual-1 --from=cronjob/db-backup
+```
+
+**Take a disk snapshot by hand** (laptop, WSL). Trainee roles cannot create snapshots, so a person does it before
+the failure tests and before any rebuild. First find the server's disk (volume ID):
+
+```bash
+aws ec2 describe-instances --profile flynest --region us-east-1 --instance-ids i-0206835c87ffe2236 --query "Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId" --output text
+```
+
+Then create the snapshot with that volume ID. Our Owner tag is required, or AWS refuses:
+
+```bash
+aws ec2 create-snapshot --profile flynest --region us-east-1 --volume-id <volume ID> --description "FlyNest PROD before <reason>" --tag-specifications "ResourceType=snapshot,Tags=[{Key=Owner,Value=trainee-30259},{Key=Project,Value=flynest},{Key=Name,Value=trainee-30259-flynest-snap-prod}]"
+```
+
+Snapshots are not removed by themselves: delete them when the rebuild or test is done, and at teardown.
+
+**The `DbBackupFailed` email.** A run failed; failed runs are not retried by themselves. Read its logs (above),
+fix the cause, back up again by hand, then delete the failed Job so the alert clears ("resolved" email):
+
+```bash
+sudo kubectl -n flynest delete job <failed name>
+```
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| The dump step fails (`pg_dump` error) | PostgreSQL is not ready, or a database password changed | `sudo kubectl -n flynest get pods`; wait for `postgres-0`, then back up again by hand |
+| The upload step fails at the first `aws` command | The Job could not switch into the backup role | Check that `trainee-30259-flynest-role-backup` exists (`terraform -chdir=infra/terraform/prod plan` shows no change) |
+| `AccessDenied` on `s3 cp` | The dump path is outside `pg/`, or the role's policy changed | Compare `upload.sh` and the `AddDumps` statement in `infra/terraform/prod/iam.tf` |
+| No run at 08:40 | PROD started late (the run is skipped after 10 minutes) | Back up by hand once PROD runs |

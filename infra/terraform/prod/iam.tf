@@ -55,14 +55,19 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = [for repo in aws_ecr_repository.app : repo.arn]
       },
       {
-        # The raw-data bucket is written only by the daily export, with its own role (below).
-        Sid    = "WriteBackups"
-        Effect = "Allow"
-        Action = ["s3:PutObject", "s3:GetObject", "s3:ListBucket"]
-        Resource = [
-          aws_s3_bucket.backup.arn,
-          "${aws_s3_bucket.backup.arn}/*",
-        ]
+        # Dumps are written only by the backup job, with its own role (below). The server may
+        # read them, so a person can restore from the PROD shell (Runbook 13). The raw-data
+        # bucket is written only by the daily export, with its own role (below).
+        Sid      = "ListBackups"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = aws_s3_bucket.backup.arn
+      },
+      {
+        Sid      = "ReadBackups"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${aws_s3_bucket.backup.arn}/pg/*"
       },
       {
         Sid      = "ReadFlyNestParameters"
@@ -78,11 +83,11 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = aws_ssm_parameter.app["databricks-token"].arn
       },
       {
-        # The daily export switches from the server's role into its own role (below).
-        Sid      = "UseTheExportRole"
+        # The daily export and the backup switch from the server's role into their own roles (below).
+        Sid      = "UseTheJobRoles"
         Effect   = "Allow"
         Action   = ["sts:AssumeRole"]
-        Resource = aws_iam_role.export.arn
+        Resource = [aws_iam_role.export.arn, aws_iam_role.backup.arn]
       },
       {
         Sid      = "WriteFlyNestLogs"
@@ -168,5 +173,39 @@ resource "aws_iam_role_policy" "export" {
         Resource = aws_ssm_parameter.app["databricks-token"].arn
       },
     ]
+  })
+}
+
+# The database backup's own role (T4.1.1, ADR-0017): add dumps under pg/ in the backup bucket,
+# nothing else. It cannot read, list or delete dumps. The backup Job starts with the server's role
+# and switches into this one (deploy/overlays/prod/db-backup/aws-config), like the daily export.
+resource "aws_iam_role" "backup" {
+  name                 = "${local.prefix}-role-backup"
+  permissions_boundary = local.boundary_arn
+  tags                 = { Name = "${local.prefix}-role-backup" }
+
+  # Only the PROD server's role may switch into it.
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { AWS = aws_iam_role.ec2.arn }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "backup" {
+  name = "${local.prefix}-policy-backup"
+  role = aws_iam_role.backup.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "AddDumps"
+      Effect   = "Allow"
+      Action   = ["s3:PutObject"]
+      Resource = "${aws_s3_bucket.backup.arn}/pg/*"
+    }]
   })
 }
