@@ -25,7 +25,7 @@
 | [0014](0014-canary-argo-rollouts.md) | Canary releases with Argo Rollouts | T3.1.4 | Accepted |
 | [0015](0015-monitoring.md) | How we monitor DEV and PROD (each cluster monitors itself; one Grafana on ops; CloudWatch from outside) | T1.4.1 → T3.2.1 | Accepted |
 | [0016](0016-daily-export.md) | Daily export by `updated_at` to S3, then Databricks (its own IAM role) | T3.3.1 | Accepted |
-| [0017](0017-backup-strategy.md) | Database backups with pg_dump to S3 (its own IAM role); disk snapshots by hand, as trainees cannot automate them | T4.1.1 | Proposed |
+| [0017](0017-backup-strategy.md) | Database backups with pg_dump to S3 (its own IAM role); no disk snapshots, as trainees may not create them | T4.1.1 → T4.1.2 | Accepted |
 | 0018 | Databricks medallion pipeline with Asset Bundles | T4.3.1 | Planned (reserved) |
 | [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Accepted |
 | 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |

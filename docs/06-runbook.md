@@ -797,7 +797,7 @@ sudo kubectl -n flynest delete job <failed name>
 | No run on a day | PROD was stopped at 16:30 | Export that day again (above) once PROD runs |
 
 
-## 13. Database backups and disk snapshots
+## 13. Database backups and restore
 
 Three times a day while PROD runs (08:40, 12:40 and 16:40 Dhaka time), the CronJob `db-backup` dumps all five
 databases with `pg_dump` and copies the dumps to the backup bucket with its own role
@@ -805,7 +805,7 @@ databases with `pg_dump` and copies the dumps to the backup bucket with its own 
 
 - S3: `s3://trainee-30259-flynest-s3-backup/pg/<database>/<UTC time>.dump`, one file per database per run.
 
-The commands below run on the PROD server (Session Manager, section 4), except the S3 and snapshot ones (laptop, WSL).
+The commands below run on the PROD server (Session Manager, section 4), except where it says laptop.
 
 **Check the last runs.** The list shows each run and whether it is `Complete` or `Failed`. Then read a run's two
 steps, with the name from the list.
@@ -830,27 +830,83 @@ A good run's dump log lists the five databases with their sizes. Its upload log 
 aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
 ```
 
-**Back up now, by hand.** Do this before a risky change, a failure test or a rebuild. The name must be new each
+**Back up now, by hand.** Do this before a risky change, a failure test or a rebuild, and before a restore. The name must be new each
 time (for example `backup-manual-2`).
 
 ```bash
 sudo kubectl -n flynest create job backup-manual-1 --from=cronjob/db-backup
 ```
 
-**Take a disk snapshot by hand** (laptop, WSL). Trainee roles cannot create snapshots, so a person does it before
-the failure tests and before any rebuild. First find the server's disk (volume ID):
+**Disk snapshots are not possible.** The academy's policies deny `ec2:CreateSnapshot` to trainees, even by
+hand (tested 21 Dec, ADR-0017). If the server's disk is lost, rebuild the server from code (section 10.7), then
+restore each database from its newest dump (below).
 
-```bash
-aws ec2 describe-instances --profile flynest --region us-east-1 --instance-ids i-0206835c87ffe2236 --query "Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId" --output text
-```
+**Restore one database from S3.** Measured on 21 Dec for `bookings`: 9 minutes 17 seconds from the loss to the
+data back; the restore steps alone take about 3 minutes. The example restores `bookings`; for another database,
+change the database name, its user (`auth_user`, `flight_user`, `booking_user`, `payment_user`,
+`notification_user`) and the programs to restart.
 
-Then create the snapshot with that volume ID. Our Owner tag is required, or AWS refuses:
+Watch the prompt: `bjit@…$` is the laptop, a bare `$` is the PROD server. Every step below runs on the server, where
+the `aws` commands use the server's own read-only access to the dumps. The session closes after 20 minutes
+without typing, so run the steps in one go.
 
-```bash
-aws ec2 create-snapshot --profile flynest --region us-east-1 --volume-id <volume ID> --description "FlyNest PROD before <reason>" --tag-specifications "ResourceType=snapshot,Tags=[{Key=Owner,Value=trainee-30259},{Key=Project,Value=flynest},{Key=Name,Value=trainee-30259-flynest-snap-prod}]"
-```
+1. If the database still exists but is damaged, take a fresh dump first (`backup-manual-<n>`, above), then remove it:
 
-Snapshots are not removed by themselves: delete them when the rebuild or test is done, and at teardown.
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "DROP DATABASE bookings WITH (FORCE);"
+   ```
+
+2. List the dumps; the newest is at the bottom:
+
+   ```bash
+   aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --region us-east-1
+   ```
+
+3. Download it (put in its name), and copy it into the database pod:
+
+   ```bash
+   aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/bookings/<file name> /tmp/bookings.dump --region us-east-1
+   ```
+   ```bash
+   sudo kubectl -n flynest cp /tmp/bookings.dump postgres-0:/tmp/bookings.dump
+   ```
+
+4. Create the empty database for its own user, and restore into it. `pg_restore` prints nothing when it succeeds:
+
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "CREATE DATABASE bookings OWNER booking_user;"
+   ```
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- pg_restore -U postgres --dbname=bookings --exit-on-error /tmp/bookings.dump
+   ```
+
+5. Restart the programs that use it, so they open new connections (booking-service is a Rollout, so its pod is
+   deleted and started again; hold-expiry is a Deployment), and wait for `1/1 Running`:
+
+   ```bash
+   sudo kubectl -n flynest delete pod -l app=booking-service
+   ```
+   ```bash
+   sudo kubectl -n flynest rollout restart deployment hold-expiry
+   ```
+   ```bash
+   sudo kubectl -n flynest get pods -l 'app in (booking-service,hold-expiry)'
+   ```
+
+6. Check the rows, then remove both dump copies (they hold customer data):
+
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -d bookings -c "SELECT count(*) FROM bookings;"
+   ```
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- rm /tmp/bookings.dump
+   ```
+   ```bash
+   rm /tmp/bookings.dump
+   ```
+
+While a database is missing, booking requests fail, and the `HighErrorRate` alert emails after about 7 minutes (only
+when there is traffic). It sends a "resolved" email a few minutes after the restore.
 
 **The `DbBackupFailed` email.** A run failed; failed runs are not retried by themselves. Read its logs (above),
 fix the cause, back up again by hand, then delete the failed Job so the alert clears ("resolved" email):
