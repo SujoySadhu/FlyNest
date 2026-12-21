@@ -118,6 +118,17 @@ spec:
           annotations:
             summary: "{{ $value }} email messages are waiting in the dead-letter queue"
 
+        # Redis is not ready (Bug #664032, found in failure test (b)). Login keeps working without it,
+        # but the login rate limit is then off and search runs without its cache, so someone should
+        # know. Redis holds no data, so a restart is enough in most cases (Runbook 11.5).
+        - alert: RedisDown
+          expr: kube_deployment_status_replicas_available{namespace="flynest", deployment="redis"} < 1
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Redis is not ready: the login rate limit is off and search runs without its cache"
+
         # The daily export (T3.3.1, ADR-0016) failed. Its Jobs never retry, so a failed run stays
         # failed: one email per failed run. The alert clears when the failed Job is deleted (Runbook 12).
         - alert: DailyExportFailed
