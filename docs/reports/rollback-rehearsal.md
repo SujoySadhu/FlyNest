@@ -1,6 +1,6 @@
 # Rollback rehearsal: a bad release in PROD
 
-> Version 1.0, 18 Dec 2026.
+> Version 1.1, 21 Dec 2026: the errors users saw, the three timeouts and the probe's limit, after the Checkpoint 3 review.
 
 > Ticket: [T3.1.5 #660044](https://redmine.bjitgroup.com/issues/660044). Pull requests: #57 (the bad release) and
 > #58 (the manual rollback). How canary releases work: [ADR-0014](../adr/0014-canary-argo-rollouts.md) and
@@ -10,7 +10,8 @@
 
 A deliberately broken booking-service release reached PROD on Fri 18 Dec 2026. The canary check found it and
 **Argo Rollouts removed it by itself 60 seconds after it started**. The bad version never served more than about
-half of the requests and never took over. The old version served without a break the whole time. Afterwards,
+half of the requests and never took over. The old version served without a break the whole time, but during those
+60 seconds about 15% of the requests failed: a canary limits the damage of a bad release, it does not prevent it. Afterwards,
 `git revert` of the release commit brought PROD back to the state in Git (the manual rollback).
 
 | Acceptance (T3.1.5) | Result |
@@ -18,6 +19,7 @@ half of the requests and never took over. The old version served without a break
 | The bad version never reaches 100% | Met: it stopped at the first step (about 50%) |
 | Automatic rollback in under 5 minutes | Met: **60 seconds** from the new pod starting to its removal |
 | No downtime: no failed connection, and the old pods served throughout | Met: no failed connection during either release; the old version always had 1 pod available |
+| Errors that users saw (added after the review) | **5 of about 33 probe requests (about 15%) failed with 500** in the 60 seconds the bad pod served (11:49:14 to 11:50:10). Expected with a 50% canary: about half the requests reached the bad pod, and about 27% of those failed |
 
 ## What was released
 
@@ -78,9 +80,23 @@ touched.
 | `000` (no answer within 2 seconds) | 3 | 11:41:59, 12:05:18, 12:51:14: none during either release |
 
 The three `000` answers came 7 minutes before the release, in the quiet time between the abort and the revert,
-and 40 minutes after the end. Nothing was changing in PROD at those times. They are most likely slow trips over
-the internet (Dhaka to Virginia, for almost two hours), not downtime. The probe cannot prove this, because it
-does not record why curl got no answer (see "What we learned").
+and 40 minutes after the end, when nothing was changing in PROD.
+
+**What caused them (checked on 21 Dec).** A probe request travels from the ops VM over the internet to
+Traefik on the server, then to web (nginx), which passes `/api` requests to booking-service. CloudWatch still
+holds booking-service's logs for 18 Dec, so we read one minute around each `000` (four minutes for the third).
+
+| `000` at | booking-service's log | Reading |
+| --- | --- | --- |
+| 11:41:59 | Every request answered `401` in 0 ms; one gap of 3.3 s between two requests (normal: 1.8 to 1.9 s) | One request was slow on the network: it reached booking-service late and was answered at once, but the answer came back after the probe's 2-second limit |
+| 12:05:18 | The same, with one gap of 3.0 s | The same pattern |
+| 12:51:14 | In the minute around it, every request answered `401` in 0 ms. Over 4 minutes, 130 requests at a steady rhythm (gaps 1.76 to 2.11 s), none missing | The request reached booking-service on time and was answered; the answer was lost on the way back. A broken connection also gives `000`, without the 2-second wait |
+
+So in all three cases booking-service answered every request it received, at once, and without errors. The three
+lost answers (3 of 2,360, about 0.13%) happened on the path between the ops VM and the pods, outside our
+services: the office internet, the trip from Dhaka to Virginia, Traefik or web. We cannot name the exact hop,
+for two reasons: the probe did not record curl's exit code (lesson 5), and web's nginx writes no line for the
+requests it passes on, so that step is invisible in CloudWatch (lesson 7).
 
 **What customers experienced.** About half of the booking requests went to the bad pod for 60 seconds, and about
 27% of those failed. The probe saw 5 failed answers out of about 33 in that minute (about 15%). In Grafana, the
@@ -101,6 +117,13 @@ share of errors than the dashboard shows.
 4. **Argo CD's 3-minute check adds up to 3 minutes** before a revert reaches PROD.
 5. **The probe should record curl's exit code.** Then a timeout (exit code 28) and a refused connection (exit
    code 7) can be told apart, and a `000` no longer needs explaining. This is a small change for the next run.
+
+6. **A `401` proves that booking-service answered, not that a booking works.** The probe calls
+   `/api/v1/bookings` without logging in. In the next rehearsal, the probe also logs in and searches flights (or makes a
+   test booking) every few seconds, so a failed booking path shows up even when the service still answers.
+7. **web should log the requests it passes on.** An nginx access log line with the status, the total time and
+   booking-service's time (`$request_time`, `$upstream_response_time`) would show where a slow request spent its
+   time. This is a small change, planned with the security review (T4.2.1).
 
 ## How to repeat it
 
