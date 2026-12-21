@@ -563,6 +563,7 @@ Health checks are logged at "debug" level, which is not printed, so a quiet serv
 | `flynest-monitoring` stays OutOfSync with "no matches for kind ServiceMonitor" | It synced before the monitoring app had installed that type, and all 10 retries ran out (very slow start) | Start a new sync by hand, inside the server or VM: `sudo kubectl -n argocd patch application flynest-monitoring --type merge -p '{"operation":{"initiatedBy":{"username":"sujoy"},"sync":{"revision":"main"}}}'` |
 | No alert emails after a rebuild (10.7) | `destroy-all.sh` deleted the SNS topic; the new topic has a new subscription | Click "Confirm subscription" in the new email from AWS Notifications (look in Spam too) |
 | "Server time is out of sync" on the Prometheus page in DEV | The dev VM's clock fell behind after the VM was halted | Harmless; graphs may look shifted by about a minute |
+| Email "[FlyNest PROD] RedisDown" | Redis has not been ready for 2 minutes. Login still works, but its rate limit is off, and search runs without its cache | `sudo kubectl -n flynest get pods -l app=redis`. If it is not `1/1 Running`, delete the pod so a new one starts: `sudo kubectl -n flynest delete pod -l app=redis` (Redis holds no data). A "resolved" email follows |
 
 ### 11.6 Grafana for DEV and PROD (ops VM)
 
