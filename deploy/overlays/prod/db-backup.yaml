@@ -1,0 +1,99 @@
+# Database backups (T4.1.1, ADR-0017), in PROD only: DEV has no AWS role.
+# Three times a day while PROD runs (08:40, 12:40 and 16:40 Dhaka time), one Job runs two steps that
+# share /backup:
+#   1. dump (postgres image): one pg_dump per database, in PostgreSQL's own compressed format, each by
+#      that database's own user (db-backup/backup-db.sh).
+#   2. upload (aws-cli image): the five dumps to
+#      s3://trainee-30259-flynest-s3-backup/pg/<database>/<UTC time>.dump (db-backup/upload.sh). It
+#      switches from the server's role into its own role, which may only add dumps under pg/
+#      (db-backup/aws-config, ADR-0017).
+# PROD is stopped from 17:00 to 08:00, so no data changes between the 16:40 and 08:40 runs: at most
+# about four hours of changes can be lost (RPO). The bucket removes dumps after 7 days (storage.tf).
+# Start a backup by hand:  sudo kubectl -n flynest create job backup-manual-1 --from=cronjob/db-backup
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+spec:
+  schedule: "40 8,12,16 * * *"
+  timeZone: Asia/Dhaka
+  # Never two runs at once; a run missed by more than 10 minutes (server stopped) is skipped.
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A failed run is not retried by itself: it is looked at first, then run again by hand.
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          # No pod here talks to the Kubernetes API, so no API token is mounted.
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              # The same image as the database (deploy/base/postgres.yaml), already on the server.
+              image: postgres:16-alpine
+              command: ["/bin/sh", "/scripts/backup-db.sh"]
+              env:
+                - {name: HOME, value: /tmp}
+                - name: AUTH_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: AUTH_DB_PASSWORD}}
+                - name: FLIGHT_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: FLIGHT_DB_PASSWORD}}
+                - name: BOOKING_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: BOOKING_DB_PASSWORD}}
+                - name: PAYMENT_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: PAYMENT_DB_PASSWORD}}
+                - name: NOTIFICATION_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: NOTIFICATION_DB_PASSWORD}}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: backup, mountPath: /backup}
+                - {name: tmp, mountPath: /tmp}
+              resources:
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                runAsUser: 70
+                runAsGroup: 70
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+          containers:
+            - name: upload
+              image: amazon/aws-cli:2.44.3
+              command: ["/bin/sh", "/scripts/upload.sh"]
+              env:
+                - {name: AWS_REGION, value: us-east-1}
+                # The backup job's own role (db-backup/aws-config).
+                - {name: AWS_CONFIG_FILE, value: /scripts/aws-config}
+                - {name: HOME, value: /tmp}
+                - {name: BUCKET, value: trainee-30259-flynest-s3-backup}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts, readOnly: true}
+                - {name: backup, mountPath: /backup, readOnly: true}
+                - {name: tmp, mountPath: /tmp}
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              securityContext:
+                runAsUser: 1000
+                runAsGroup: 1000
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+          volumes:
+            - name: scripts
+              configMap:
+                name: db-backup-scripts
+            - name: backup
+              emptyDir: {sizeLimit: 500Mi}
+            - name: tmp
+              emptyDir: {sizeLimit: 50Mi}

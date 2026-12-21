@@ -1,0 +1,7 @@
+# AWS CLI settings for the database backup's upload step (ADR-0017). The Job starts with the PROD
+# server's role and switches into its own role, which may only add dumps under pg/ in the backup
+# bucket (infra/terraform/prod/iam.tf).
+[default]
+role_arn = arn:aws:iam::072262450408:role/trainee-30259-flynest-role-backup
+credential_source = Ec2InstanceMetadata
+region = us-east-1
