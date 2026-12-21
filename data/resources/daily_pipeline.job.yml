@@ -1,0 +1,28 @@
+# The daily pipeline (T4.3.1). The PROD export starts it after each upload (upload.sh, job ID
+# 39062037077815: this definition was bound to that existing job, so the ID stays the same).
+# Run one day by hand:  databricks bundle run daily_pipeline --params run_date=2026-12-21 --profile flynest
+resources:
+  jobs:
+    daily_pipeline:
+      name: trainee-30259-flynest-daily-pipeline
+      description: "FlyNest raw exports to bronze and silver, with data checks (T4.3.1, ADR-0018)"
+      # One run at a time: two runs of the same day must not write the same rows at once.
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      parameters:
+        # The day to process, YYYY-MM-DD. Empty means today in Dhaka time (the export's day).
+        - name: run_date
+          default: ""
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/bronze.py
+            base_parameters:
+              run_date: "{{job.parameters.run_date}}"
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/silver.py
+            base_parameters:
+              run_date: "{{job.parameters.run_date}}"

@@ -1,0 +1,16 @@
+# FlyNest data pipeline as code (Databricks Asset Bundle, T4.3.1, ADR-0018).
+# Deploy from this folder:  databricks bundle deploy --profile flynest
+# Raw files arrive in the volume workspace.flynest.raw from the PROD daily export (ADR-0016); the
+# pipeline writes its tables to the separate schema workspace.flynest_lake, so dropping and rebuilding
+# the tables can never touch the raw files.
+bundle:
+  name: flynest-data
+
+include:
+  - resources/*.yml
+
+targets:
+  prod:
+    default: true
+    workspace:
+      host: https://dbc-5778f818-1694.cloud.databricks.com

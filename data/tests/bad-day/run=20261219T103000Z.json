@@ -1,0 +1,17 @@
+{
+  "run_date": "2026-12-19",
+  "run_id": "20261219T103000Z",
+  "tables": {
+    "bookings": {
+      "rows": 1,
+      "total_bdt": -500.0
+    },
+    "payments": {
+      "rows": 0,
+      "amount_bdt": 0
+    },
+    "flights": {
+      "rows": 0
+    }
+  }
+}
