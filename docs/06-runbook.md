@@ -1012,7 +1012,7 @@ caller and `ingress` at the service it calls. Merge it, test it in DEV, then rel
 | --- | --- | --- |
 | A new or changed app gets `Connection refused` or a timeout to another app | No policy allows it, or its pods have no `app` label | Add the two rules (above) |
 | `violates PodSecurity "restricted"` when a pod is created | The pod could run as root, or keeps extra rights | Give it the same `securityContext` as the other pods in `deploy/base` |
-| A Job fails in its first seconds with a connection error | The policies need a few seconds to learn a new pod's address | Wait for the target first, as `backup-db.sh` does |
+| A Job fails in its first seconds with a connection error | The policies need a few seconds to learn a new pod's address | Wait for the target first, as the `wait-for-postgres` step in `deploy/base/migrations.yaml` does (found in DEV on 22 Dec: all five migrations failed without it) |
 | `AccessDenied` on the backup bucket from the laptop | Only my own user may use it from outside the VPC | Use `--profile flynest` |
 
 **Everything is broken after a policy change.** Release the version before it: revert the pull request, then 9.7. If that is

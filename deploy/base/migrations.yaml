@@ -27,6 +27,19 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # A new pod's address needs a few seconds to be known to the network policies. Until then the
+      # database refuses it, so this step waits, up to 2 minutes, before the real one starts.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["timeout", "120", "sh", "-c", "until pg_isready -h postgres -q; do sleep 2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
       containers:
         - name: migrate
           image: migrate/migrate:v4.17.1
@@ -75,6 +88,19 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # A new pod's address needs a few seconds to be known to the network policies. Until then the
+      # database refuses it, so this step waits, up to 2 minutes, before the real one starts.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["timeout", "120", "sh", "-c", "until pg_isready -h postgres -q; do sleep 2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
       containers:
         - name: migrate
           image: migrate/migrate:v4.17.1
@@ -123,6 +149,19 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # A new pod's address needs a few seconds to be known to the network policies. Until then the
+      # database refuses it, so this step waits, up to 2 minutes, before the real one starts.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["timeout", "120", "sh", "-c", "until pg_isready -h postgres -q; do sleep 2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
       containers:
         - name: migrate
           image: migrate/migrate:v4.17.1
@@ -171,6 +210,19 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # A new pod's address needs a few seconds to be known to the network policies. Until then the
+      # database refuses it, so this step waits, up to 2 minutes, before the real one starts.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["timeout", "120", "sh", "-c", "until pg_isready -h postgres -q; do sleep 2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
       containers:
         - name: migrate
           image: migrate/migrate:v4.17.1
@@ -219,6 +271,19 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
+      # A new pod's address needs a few seconds to be known to the network policies. Until then the
+      # database refuses it, so this step waits, up to 2 minutes, before the real one starts.
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:16-alpine
+          command: ["timeout", "120", "sh", "-c", "until pg_isready -h postgres -q; do sleep 2; done"]
+          resources:
+            requests: {cpu: 10m, memory: 8Mi}
+            limits: {memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
       containers:
         - name: migrate
           image: migrate/migrate:v4.17.1
