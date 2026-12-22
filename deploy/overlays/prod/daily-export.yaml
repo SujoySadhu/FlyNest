@@ -158,7 +158,7 @@ spec:
       initContainers:
         - name: wait-for-postgres
           image: postgres:16-alpine
-          command: ["timeout", "120", "sh", "-c", "until pg_isready -h postgres -q; do sleep 2; done"]
+          command: ["sh", "-c", "for i in $(seq 60); do pg_isready -h postgres -U postgres -q && exit 0; sleep 2; done; echo PostgreSQL did not answer; exit 1"]
           resources:
             requests: {cpu: 10m, memory: 8Mi}
             limits: {memory: 32Mi}
