@@ -39,6 +39,11 @@ spec:
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # 100 is the rabbitmq user in the Alpine image. The image used to start as root and switch
+        # to this same user by itself, so the queue data already belongs to it.
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -77,6 +82,7 @@ spec:
             limits: {memory: 384Mi}
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           volumeMounts:
             - name: data
               mountPath: /var/lib/rabbitmq

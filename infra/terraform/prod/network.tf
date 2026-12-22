@@ -1,5 +1,13 @@
 # Network for PROD (ADR-0004): one VPC with one public subnet.
-# No NAT gateway, Elastic IP or load balancer; only ports 80 and 443 are open.
+# No NAT gateway, Elastic IP or load balancer; only ports 80 and 443 are open, to the office only.
+
+# Who may open the website: the office's public address (T4.2.1). To allow another place, change
+# this value and run "terraform apply" (Runbook 14).
+variable "allowed_cidrs" {
+  description = "Addresses that may reach ports 80 and 443 of PROD"
+  type        = list(string)
+  default     = ["103.197.206.34/32"]
+}
 
 resource "aws_vpc" "main" {
   cidr_block           = "10.20.0.0/16" # clear of k3s (10.42/10.43), Docker (172.17) and Vagrant (192.168.56)
@@ -39,7 +47,17 @@ resource "aws_route_table_association" "public_a" {
   route_table_id = aws_route_table.public.id
 }
 
-# Security group for the PROD server: web traffic in, nothing else.
+# A private way from the VPC to S3 (T4.2.1): backups and image layers do not cross the internet.
+# A gateway endpoint is free, and is the only endpoint type trainees may create.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.us-east-1.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.public.id]
+  tags              = { Name = "${local.prefix}-vpce-s3" }
+}
+
+# Security group for the PROD server: web traffic from the office in, nothing else.
 # Rules are written inline: separate rule resources carry their own tags,
 # and the trainee isolation policy refuses tagged security-group rules.
 resource "aws_security_group" "app" {
@@ -53,7 +71,7 @@ resource "aws_security_group" "app" {
     protocol    = "tcp"
     from_port   = 80
     to_port     = 80
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.allowed_cidrs
   }
 
   ingress {
@@ -61,7 +79,7 @@ resource "aws_security_group" "app" {
     protocol    = "tcp"
     from_port   = 443
     to_port     = 443
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.allowed_cidrs
   }
 
   # Outbound is open: the server pulls images from ECR, updates and reaches Session Manager.

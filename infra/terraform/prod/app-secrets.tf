@@ -7,7 +7,7 @@
 
 locals {
   secrets_dir     = "${path.module}/../../../secrets"
-  secrets_version = 1
+  secrets_version = 2 # 2: EXPORT_DB_PASSWORD added (T4.2.1)
   app_secrets = {
     app-env = {
       description = "App settings and passwords (the app.env file)"

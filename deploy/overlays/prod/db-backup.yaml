@@ -28,6 +28,9 @@ spec:
       backoffLimit: 0
       activeDeadlineSeconds: 600
       template:
+        metadata:
+          labels:
+            app: db-backup # the network policy below is for this label
         spec:
           restartPolicy: Never
           # No pod here talks to the Kubernetes API, so no API token is mounted.
@@ -97,3 +100,30 @@ spec:
               emptyDir: {sizeLimit: 500Mi}
             - name: tmp
               emptyDir: {sizeLimit: 50Mi}
+---
+# What this job may reach (T4.2.1): the database, AWS and nothing else. The server's metadata address
+# gives it the server's AWS role, which it then swaps for its own role. No other FlyNest pod but
+# the daily export may reach that address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-backup
+spec:
+  podSelector: {matchLabels: {app: db-backup}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - ipBlock: {cidr: 169.254.169.254/32}
+      ports:
+        - {protocol: TCP, port: 80}
+    # The internet, but not the cluster's own networks (pods 10.42, services 10.43).
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.42.0.0/16, 10.43.0.0/16, 169.254.169.254/32]
+      ports:
+        - {protocol: TCP, port: 443}

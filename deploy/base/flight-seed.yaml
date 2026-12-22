@@ -10,6 +10,9 @@ metadata:
 spec:
   backoffLimit: 3
   template:
+    metadata:
+      labels:
+        app: flight-seed # network-policies.yaml lets this pod reach postgres
     spec:
       restartPolicy: Never
       # No pod here talks to the Kubernetes API, so no API token is mounted.

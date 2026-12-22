@@ -169,6 +169,9 @@ fi
 #    deploy key Argo CD uses to read this repository. They never go into Git.
 log "Creating the Kubernetes secrets"
 kubectl create namespace flynest --dry-run=client -o yaml | kubectl apply -f -
+# Kubernetes refuses any pod in this namespace that could run as root or keep extra rights
+# (Pod Security Standard "restricted", T4.2.1). It checks new pods only.
+kubectl label namespace flynest pod-security.kubernetes.io/enforce=restricted --overwrite
 kubectl -n flynest create secret generic flynest-env \
   --from-env-file="$SECRETS_DIR/app.env" --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n flynest create secret generic flynest-jwt \

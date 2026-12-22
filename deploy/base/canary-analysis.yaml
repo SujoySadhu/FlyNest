@@ -26,6 +26,9 @@ spec:
             backoffLimit: 0
             activeDeadlineSeconds: 300
             template:
+              metadata:
+                labels:
+                  app: canary-traffic # network-policies.yaml lets this pod reach the services
               spec:
                 restartPolicy: Never
                 automountServiceAccountToken: false

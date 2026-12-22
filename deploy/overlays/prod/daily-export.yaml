@@ -24,6 +24,9 @@ spec:
       backoffLimit: 0
       activeDeadlineSeconds: 600
       template:
+        metadata:
+          labels:
+            app: daily-export # the network policy below is for this label
         spec:
           restartPolicy: Never
           # No pod here talks to the Kubernetes API, so no API token is mounted.
@@ -41,12 +44,9 @@ spec:
                 # Empty means today in Dhaka. Set a date (YYYY-MM-DD) only to export an earlier day again.
                 - {name: RUN_DATE, value: ""}
                 - {name: HOME, value: /tmp}
-                - name: BOOKING_DB_PASSWORD
-                  valueFrom: {secretKeyRef: {name: flynest-env, key: BOOKING_DB_PASSWORD}}
-                - name: PAYMENT_DB_PASSWORD
-                  valueFrom: {secretKeyRef: {name: flynest-env, key: PAYMENT_DB_PASSWORD}}
-                - name: FLIGHT_DB_PASSWORD
-                  valueFrom: {secretKeyRef: {name: flynest-env, key: FLIGHT_DB_PASSWORD}}
+                # The export's own database user: it can only read, and only the exported tables.
+                - name: EXPORT_DB_PASSWORD
+                  valueFrom: {secretKeyRef: {name: flynest-env, key: EXPORT_DB_PASSWORD}}
               volumeMounts:
                 - {name: scripts, mountPath: /scripts, readOnly: true}
                 - {name: export, mountPath: /export}
@@ -97,3 +97,95 @@ spec:
               emptyDir: {sizeLimit: 100Mi}
             - name: tmp
               emptyDir: {sizeLimit: 50Mi}
+---
+# What this job may reach (T4.2.1): the database, AWS and Databricks. The server's metadata address
+# gives it the server's AWS role, which it then swaps for its own role. No other FlyNest pod but
+# the database backup may reach that address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: daily-export
+spec:
+  podSelector: {matchLabels: {app: daily-export}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - ipBlock: {cidr: 169.254.169.254/32}
+      ports:
+        - {protocol: TCP, port: 80}
+    # The internet, but not the cluster's own networks (pods 10.42, services 10.43).
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.42.0.0/16, 10.43.0.0/16, 169.254.169.254/32]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+# The export's database user, export_reader (T4.2.1): it can only read, and only what is exported.
+# Argo CD runs this Job on every sync, after the migrations. It is safe to repeat, and it also puts
+# the user's rights back after a database was restored (Runbook 13).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: export-user
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app: export-user # deploy/base/network-policies.yaml lets postgres accept this pod
+    spec:
+      restartPolicy: Never
+      # No pod here talks to the Kubernetes API, so no API token is mounted.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # 70 is the postgres user in the postgres Alpine image.
+        runAsUser: 70
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: export-user
+          image: postgres:16-alpine
+          command: ["/bin/sh", "/scripts/export-user.sh"]
+          env:
+            # Only the database administrator can create a user.
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: POSTGRES_PASSWORD}}
+            - name: EXPORT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: flynest-env, key: EXPORT_DB_PASSWORD}}
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: scripts
+          configMap:
+            name: export-user-script
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: export-user
+spec:
+  podSelector: {matchLabels: {app: export-user}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}

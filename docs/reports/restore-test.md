@@ -1,6 +1,6 @@
 # Restore test: the bookings database from S3 (T4.1.2)
 
-> Version 1.0, 21 Dec 2026. Ticket [T4.1.2 #660055](https://redmine.bjitgroup.com/issues/660055). Backup design:
+> Version 1.1, 22 Dec 2026 (1.0: 21 Dec; 1.1: a missing step found, and lesson 3 corrected). Ticket [T4.1.2 #660055](https://redmine.bjitgroup.com/issues/660055). Backup design:
 > [ADR-0017](../adr/0017-backup-strategy.md). Steps: [Runbook 13](../06-runbook.md).
 
 **Result in short.** We deleted the `bookings` database in PROD and brought it back from the 12:40 scheduled dump in
@@ -36,6 +36,13 @@ be tested, because trainees are not allowed to create snapshots.
 | 13:02:15 | **Back:** FNHHKD found, both pods running | `psql`, `kubectl get pods` |
 | 13:03 | The website shows FNHHKD from the restored database | screenshot |
 
+## Correction, 22 Dec: the restore left the new database open to other users
+
+`db/init/01-create-databases.sh` takes away everyone's right to connect (`REVOKE ALL ... FROM PUBLIC`) when it creates a
+database. The restore steps used only `CREATE DATABASE`, so after the test the other services' database users could
+**connect** to `bookings`. They could not read or change its tables. Found on 22 Dec while preparing the access review,
+and closed the same morning with `REVOKE`; the check shows only `booking_user` can connect. Runbook 13 now has the step.
+
 ## What we learned
 
 1. **The restore itself is fast; the person is the slow part.** About 5 of the 9 minutes were lost to running
@@ -43,8 +50,8 @@ be tested, because trainees are not allowed to create snapshots.
    server session closes after 20 minutes without typing.
 2. **The server's read-only access is enough to restore.** Downloading the dump on the server needed no new
    permission and no credentials on the laptop; only the backup job can write dumps.
-3. **The alert depends on traffic.** `HighErrorRate` fired because requests failed. A database lost at night,
-   with no users, would be noticed only when traffic comes back. A database-level alert (a FlyNest database is
-   missing) would close that gap; it is considered in the monitoring work of T4.2.1.
+3. **The alert does not need customers** (corrected on 22 Dec; version 1.0 said it did). Kubernetes asks booking-service
+   every 5 seconds if it is ready. Without its database the answer is an error (503), and `HighErrorRate` counts it. So a
+   lost database is noticed while PROD runs, also with no visitors.
 4. **No snapshots for trainees.** A lost disk is covered by rebuilding the server from code and restoring the dumps
    (ADR-0017). The full rebuild is proved later in Week 4.

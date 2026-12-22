@@ -70,6 +70,13 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = "${aws_s3_bucket.backup.arn}/pg/*"
       },
       {
+        # A newer bootstrap.sh for the running server is copied through tools/ (Runbook 10.3).
+        Sid      = "ReadTools"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${aws_s3_bucket.backup.arn}/tools/*"
+      },
+      {
         Sid      = "ReadFlyNestParameters"
         Effect   = "Allow"
         Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
@@ -77,10 +84,14 @@ resource "aws_iam_role_policy" "ec2_access" {
       },
       {
         # The Databricks token is for the daily export's role only, not for the server itself.
-        Sid      = "NotTheDatabricksToken"
-        Effect   = "Deny"
-        Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
-        Resource = aws_ssm_parameter.app["databricks-token"].arn
+        # It is stored twice: for the export (app-secrets.tf) and by the data-raw stack (T1.3.1).
+        Sid    = "NotTheDatabricksToken"
+        Effect = "Deny"
+        Action = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+        Resource = [
+          aws_ssm_parameter.app["databricks-token"].arn,
+          "arn:aws:ssm:us-east-1:${local.account_id}:parameter/trainee-30259/flynest/databricks-token",
+        ]
       },
       {
         # The daily export and the backup switch from the server's role into their own roles (below).

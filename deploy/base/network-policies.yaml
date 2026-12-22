@@ -1,0 +1,355 @@
+# Network policies (T4.2.1): who may talk to whom inside the flynest namespace.
+# The first policy blocks everything, in and out. Each policy after it opens only the connections
+# that one app really needs, so this file is the full list of allowed connections.
+# A connection needs both sides: "egress" at the caller and "ingress" at the app that is called.
+# k3s enforces these rules itself; there is nothing to install. Kubernetes' own health checks come
+# from the node, and k3s always lets them through.
+# The PROD-only jobs have their policies next to them: deploy/overlays/prod/daily-export.yaml
+# and deploy/overlays/prod/db-backup.yaml.
+# How to test the rules: Runbook 14.
+
+# 1. Nothing is allowed unless a policy below allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# 2. Every pod may look up names (DNS), and nothing else in kube-system.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# web: visitors come through Traefik; nginx passes /api/v1 on to three services.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector: {matchLabels: {app: web}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: auth-service}}
+      ports:
+        - {protocol: TCP, port: 8001}
+    - to:
+        - podSelector: {matchLabels: {app: flight-service}}
+      ports:
+        - {protocol: TCP, port: 8002}
+    - to:
+        - podSelector: {matchLabels: {app: booking-service}}
+      ports:
+        - {protocol: TCP, port: 8003}
+---
+# auth-service: logins from web; flight and booking read its public keys.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: auth-service
+spec:
+  podSelector: {matchLabels: {app: auth-service}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: web}}
+        - podSelector: {matchLabels: {app: flight-service}}
+        - podSelector: {matchLabels: {app: booking-service}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports:
+        - {protocol: TCP, port: 8001}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app: redis}}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+# flight-service: searches from web; seat holds from booking and hold-expiry.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: flight-service
+spec:
+  podSelector: {matchLabels: {app: flight-service}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: web}}
+        - podSelector: {matchLabels: {app: booking-service}}
+        - podSelector: {matchLabels: {app: hold-expiry}}
+        - podSelector: {matchLabels: {app: canary-traffic}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports:
+        - {protocol: TCP, port: 8002}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: auth-service}}
+      ports:
+        - {protocol: TCP, port: 8001}
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app: redis}}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+# booking-service: bookings from web; it calls flight and payment, and sends events.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: booking-service
+spec:
+  podSelector: {matchLabels: {app: booking-service}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: web}}
+        - podSelector: {matchLabels: {app: canary-traffic}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports:
+        - {protocol: TCP, port: 8003}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: auth-service}}
+      ports:
+        - {protocol: TCP, port: 8001}
+    - to:
+        - podSelector: {matchLabels: {app: flight-service}}
+      ports:
+        - {protocol: TCP, port: 8002}
+    - to:
+        - podSelector: {matchLabels: {app: payment-service}}
+      ports:
+        - {protocol: TCP, port: 8004}
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app: rabbitmq}}
+      ports:
+        - {protocol: TCP, port: 5672}
+---
+# hold-expiry: nobody calls it. It releases seats whose hold has run out.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hold-expiry
+spec:
+  podSelector: {matchLabels: {app: hold-expiry}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: flight-service}}
+      ports:
+        - {protocol: TCP, port: 8002}
+    - to:
+        - podSelector: {matchLabels: {app: payment-service}}
+      ports:
+        - {protocol: TCP, port: 8004}
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app: rabbitmq}}
+      ports:
+        - {protocol: TCP, port: 5672}
+---
+# payment-service: only booking and hold-expiry may ask for payments and refunds.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: payment-service
+spec:
+  podSelector: {matchLabels: {app: payment-service}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: booking-service}}
+        - podSelector: {matchLabels: {app: hold-expiry}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports:
+        - {protocol: TCP, port: 8004}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+# notification-service: nobody calls it. It reads events and sends emails to Mailpit.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: notification-service
+spec:
+  podSelector: {matchLabels: {app: notification-service}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports:
+        - {protocol: TCP, port: 8005}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app: rabbitmq}}
+      ports:
+        - {protocol: TCP, port: 5672}
+    - to:
+        - podSelector: {matchLabels: {app: mailpit}}
+      ports:
+        - {protocol: TCP, port: 1025}
+---
+# postgres: the services, their migrations, and the jobs that read or fill the databases.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+spec:
+  podSelector: {matchLabels: {app: postgres}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: auth-service}}
+        - podSelector: {matchLabels: {app: flight-service}}
+        - podSelector: {matchLabels: {app: booking-service}}
+        - podSelector: {matchLabels: {app: payment-service}}
+        - podSelector: {matchLabels: {app: notification-service}}
+        - podSelector: {matchLabels: {app: hold-expiry}}
+        - podSelector: {matchLabels: {app: migrate}}
+        - podSelector: {matchLabels: {app: flight-seed}}
+        - podSelector: {matchLabels: {app: export-user}}
+        - podSelector: {matchLabels: {app: daily-export}}
+        - podSelector: {matchLabels: {app: db-backup}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+# redis: login limits (auth) and the search cache (flight).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis
+spec:
+  podSelector: {matchLabels: {app: redis}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: auth-service}}
+        - podSelector: {matchLabels: {app: flight-service}}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+# rabbitmq: booking events in, notification reads them; Prometheus reads the queue numbers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: rabbitmq
+spec:
+  podSelector: {matchLabels: {app: rabbitmq}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: booking-service}}
+        - podSelector: {matchLabels: {app: hold-expiry}}
+        - podSelector: {matchLabels: {app: notification-service}}
+      ports:
+        - {protocol: TCP, port: 5672}
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+      ports:
+        - {protocol: TCP, port: 15692}
+---
+# mailpit: only notification-service may send emails. Its inbox page is opened with port-forward.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailpit
+spec:
+  podSelector: {matchLabels: {app: mailpit}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: notification-service}}
+      ports:
+        - {protocol: TCP, port: 1025}
+---
+# migrate: the five migration Jobs (migrations.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: migrate
+spec:
+  podSelector: {matchLabels: {app: migrate}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+# flight-seed: the Job that adds demo flights.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: flight-seed
+spec:
+  podSelector: {matchLabels: {app: flight-seed}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+# canary-traffic: the Job that calls the new version during a canary release.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: canary-traffic
+spec:
+  podSelector: {matchLabels: {app: canary-traffic}}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app: flight-service}}
+      ports:
+        - {protocol: TCP, port: 8002}
+    - to:
+        - podSelector: {matchLabels: {app: booking-service}}
+      ports:
+        - {protocol: TCP, port: 8003}

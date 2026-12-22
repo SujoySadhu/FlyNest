@@ -5,6 +5,16 @@
 set -eu
 
 OUT=/backup
+
+# A new pod's address needs a few seconds to be known to the network policies, and a failed run is
+# not retried. So wait for the database first, up to 60 seconds.
+tries=0
+until pg_isready --host=postgres --quiet; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 30 ] || { echo "PostgreSQL did not answer within 60 seconds" >&2; exit 1; }
+  sleep 2
+done
+
 RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
 echo "$RUN_ID" > "$OUT/run-id"
 

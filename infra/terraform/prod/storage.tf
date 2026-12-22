@@ -45,3 +45,28 @@ resource "aws_s3_bucket_lifecycle_configuration" "backup" {
     }
   }
 }
+
+# The dumps can be read or written only from inside our VPC, through the S3 endpoint (network.tf).
+# So even stolen server credentials are useless from anywhere else. The one exception is the person
+# who runs Terraform (my own user), for restore tests and clean-up from the laptop.
+resource "aws_s3_bucket_policy" "backup" {
+  bucket = aws_s3_bucket.backup.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "OnlyThroughOurS3Endpoint"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
+      Resource  = [aws_s3_bucket.backup.arn, "${aws_s3_bucket.backup.arn}/*"]
+      # Both conditions must be true for the request to be refused.
+      Condition = {
+        StringNotEquals = { "aws:SourceVpce" = aws_vpc_endpoint.s3.id }
+        ArnNotEquals    = { "aws:PrincipalArn" = data.aws_caller_identity.current.arn }
+      }
+    }]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.backup]
+}

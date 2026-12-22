@@ -9,6 +9,8 @@ labels:
       app.kubernetes.io/part-of: flynest
 
 resources:
+  # Who may talk to whom (T4.2.1)
+  - network-policies.yaml
   # Sync wave 0: data stores
   - postgres.yaml
   - redis.yaml
