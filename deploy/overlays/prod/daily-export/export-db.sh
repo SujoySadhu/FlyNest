@@ -8,15 +8,25 @@ set -eu
 OUT=/export
 RUN_DATE="${RUN_DATE:-}"
 
-# psql against one database, as that service's own user. The query reads :'day', the run date.
-query() {  # $1 database, $2 user, $3 password, then the SQL on stdin
-  PGPASSWORD="$3" psql --host=postgres --username="$2" --dbname="$1" \
+# A new pod's address needs a few seconds to be known to the network policies, and a failed run is
+# not retried. So wait for the database first, up to 60 seconds.
+tries=0
+until pg_isready --host=postgres --quiet; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 30 ] || { echo "PostgreSQL did not answer within 60 seconds" >&2; exit 1; }
+  sleep 2
+done
+
+# psql against one database, as the export's own read-only user (export-user.sh). The query reads
+# :'day', the run date.
+query() {  # $1 database, then the SQL on stdin
+  PGPASSWORD="$EXPORT_DB_PASSWORD" psql --host=postgres --username=export_reader --dbname="$1" \
     --no-align --tuples-only --quiet --set=ON_ERROR_STOP=1 --set=day="$RUN_DATE"
 }
 
 # The run date: today in Dhaka, unless RUN_DATE is set (to export an earlier day again).
 if [ -z "$RUN_DATE" ]; then
-  RUN_DATE=$(echo "SELECT (now() AT TIME ZONE 'Asia/Dhaka')::date;" | query bookings booking_user "$BOOKING_DB_PASSWORD")
+  RUN_DATE=$(echo "SELECT (now() AT TIME ZONE 'Asia/Dhaka')::date;" | query bookings)
 fi
 # One name for this run's files, in UTC, so a second run of the same day never overwrites the first.
 RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)
@@ -28,13 +38,13 @@ echo "Exporting the rows changed on $RUN_DATE (Dhaka time); run $RUN_ID"
 DAY="updated_at >= (:'day')::date::timestamp AT TIME ZONE 'Asia/Dhaka'
      AND updated_at < ((:'day')::date + 1)::timestamp AT TIME ZONE 'Asia/Dhaka'"
 
-query bookings booking_user "$BOOKING_DB_PASSWORD" > "$OUT/bookings.jsonl" <<SQL
+query bookings > "$OUT/bookings.jsonl" <<SQL
 SELECT row_to_json(b) FROM bookings b WHERE $DAY ORDER BY updated_at;
 SQL
 
 # Payments without the gateway signature, idempotency key and request hash: internal security
 # values that the report does not need.
-query payments payment_user "$PAYMENT_DB_PASSWORD" > "$OUT/payments.jsonl" <<SQL
+query payments > "$OUT/payments.jsonl" <<SQL
 SELECT row_to_json(p) FROM (
   SELECT id, payment_ref, booking_id, amount_bdt, refunded_bdt, currency, status, decline_reason,
          card_brand, card_last4, created_at, updated_at
@@ -42,16 +52,16 @@ SELECT row_to_json(p) FROM (
 ) p;
 SQL
 
-query flights flight_user "$FLIGHT_DB_PASSWORD" > "$OUT/flights.jsonl" <<SQL
+query flights > "$OUT/flights.jsonl" <<SQL
 SELECT row_to_json(f) FROM flights f WHERE $DAY ORDER BY updated_at;
 SQL
 
 # The manifest: rows and amount per table, so Databricks can check it received everything.
-BOOKING_SUM=$(query bookings booking_user "$BOOKING_DB_PASSWORD" <<SQL
+BOOKING_SUM=$(query bookings <<SQL
 SELECT coalesce(sum(total_bdt), 0) FROM bookings WHERE $DAY;
 SQL
 )
-PAYMENT_SUM=$(query payments payment_user "$PAYMENT_DB_PASSWORD" <<SQL
+PAYMENT_SUM=$(query payments <<SQL
 SELECT coalesce(sum(amount_bdt), 0) FROM payments WHERE $DAY;
 SQL
 )

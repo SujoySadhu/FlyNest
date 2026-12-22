@@ -17,12 +17,16 @@ resources:
 
 # The export's two scripts (daily-export.yaml mounts them at /scripts).
 # The backup's two scripts (db-backup.yaml mounts them at /scripts).
+# The script that creates the export's read-only database user (daily-export.yaml, export-user).
 configMapGenerator:
 - files:
   - daily-export/export-db.sh
   - daily-export/upload.sh
   - daily-export/aws-config
   name: daily-export-scripts
+- files:
+  - daily-export/export-user.sh
+  name: export-user-script
 - files:
   - db-backup/backup-db.sh
   - db-backup/upload.sh

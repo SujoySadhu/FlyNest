@@ -29,6 +29,7 @@
 | 1.13 | 18 Dec 2026 | Sujoy (trainee 30259) | Daily data export to S3 and Databricks (12): check a run, run it by hand, export a day again, the failure email, the token |
 | 1.14 | 21 Dec 2026 | Sujoy (trainee 30259) | Database backups and restore (13); the `RedisDown` alert (11.5) |
 | 1.15 | 22 Dec 2026 | Sujoy (trainee 30259) | PROD follows `release/prod`: release and roll back in Jenkins (9.7, 10.3); an earlier day exported again is also processed as that day (12) |
+| 1.16 | 22 Dec 2026 | Sujoy (trainee 30259) | Network policies, pod security, office-only access and the S3 endpoint (14); two missing restore steps (13) |
 
 ## 1. Purpose
 
@@ -904,6 +905,21 @@ without typing, so run the steps in one go.
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "CREATE DATABASE bookings OWNER booking_user;"
    ```
+
+   Only its own user may connect to it. Without this step every other service's user could:
+
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "REVOKE ALL ON DATABASE bookings FROM PUBLIC;"
+   ```
+
+   The daily export's read-only user needs its right back (only for `bookings`, `payments` and `flights`):
+
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "GRANT CONNECT ON DATABASE bookings TO export_reader;"
+   ```
+
+   Now restore the data:
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- pg_restore -U postgres --dbname=bookings --exit-on-error /tmp/bookings.dump
    ```
@@ -949,3 +965,59 @@ sudo kubectl -n flynest delete job <failed name>
 | The upload step fails at the first `aws` command | The Job could not switch into the backup role | Check that `trainee-30259-flynest-role-backup` exists (`terraform -chdir=infra/terraform/prod plan` shows no change) |
 | `AccessDenied` on `s3 cp` | The dump path is outside `pg/`, or the role's policy changed | Compare `upload.sh` and the `AddDumps` statement in `infra/terraform/prod/iam.tf` |
 | No run at 08:40 | PROD started late (the run is skipped after 10 minutes) | Back up by hand once PROD runs |
+
+## 14. Network and pod security
+
+**What is closed.** Ports 80 and 443 answer only the office. Inside the `flynest` namespace every connection is blocked
+unless [network-policies.yaml](../deploy/base/network-policies.yaml) allows it, and no pod may run as root.
+
+**The website does not open from the office.** The office's address may have changed. Check it (laptop):
+
+```bash
+curl https://checkip.amazonaws.com
+```
+
+If it is not the one in `allowed_cidrs` ([network.tf](../infra/terraform/prod/network.tf)), change it there, then:
+
+```bash
+terraform -chdir=infra/terraform/prod apply
+```
+
+The plan must show only the security group changing. Session Manager works from anywhere, so you are never locked out.
+
+**Test the network policies** (PROD server or `vagrant ssh dev`). First find the web pod's name:
+
+```bash
+sudo kubectl -n flynest get pods -l app=web
+```
+
+The web pod must **not** reach the database. This must end with an error:
+
+```bash
+sudo kubectl -n flynest exec <web pod> -- nc -zv -w 5 postgres 5432
+```
+
+notification-service must reach it. This must print `connected`:
+
+```bash
+sudo kubectl -n flynest exec deploy/notification-service -- python -c "import socket; socket.create_connection(('postgres', 5432), 5); print('connected')"
+```
+
+The smoke test (10.2, 10.3) proves the other connections: login, search, booking, payment and email.
+
+**Add a connection.** A service that must call another one needs two rules in `network-policies.yaml`: `egress` at the
+caller and `ingress` at the service it calls. Merge it, test it in DEV, then release it (9.7).
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| A new or changed app gets `Connection refused` or a timeout to another app | No policy allows it, or its pods have no `app` label | Add the two rules (above) |
+| `violates PodSecurity "restricted"` when a pod is created | The pod could run as root, or keeps extra rights | Give it the same `securityContext` as the other pods in `deploy/base` |
+| A Job fails in its first seconds with a connection error | The policies need a few seconds to learn a new pod's address | Wait for the target first, as `backup-db.sh` does |
+| `AccessDenied` on the backup bucket from the laptop | Only my own user may use it from outside the VPC | Use `--profile flynest` |
+
+**Everything is broken after a policy change.** Release the version before it: revert the pull request, then 9.7. If that is
+too slow, delete the blocking rule on the server; Argo CD puts it back within minutes, so revert it in Git too:
+
+```bash
+sudo kubectl -n flynest delete networkpolicy default-deny
+```

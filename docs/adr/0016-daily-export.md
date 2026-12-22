@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Accepted | 2026-12-18 | [T3.3.1 #660052](https://redmine.bjitgroup.com/issues/660052) |
+| Accepted | 2026-12-18, updated 2026-12-22 | [T3.3.1 #660052](https://redmine.bjitgroup.com/issues/660052) |
 
 ## Context
 - The client needs *"every day, data from the application is collected automatically … raw data is kept, so any report can be rebuilt"* (*Project Handbook, §4 "Client Must-haves", need 8*).
@@ -24,7 +24,7 @@
 **We chose A: a CronJob `daily-export` in PROD at 16:30 Dhaka time, with its own IAM role `trainee-30259-flynest-role-export`.**
 
 How it works ([deploy/overlays/prod/daily-export.yaml](../../deploy/overlays/prod/daily-export.yaml)):
-- **Step 1, export** (`postgres:16-alpine`, the database's own image): the rows of `bookings`, `payments` and `flights` whose `updated_at` falls on the run date **in Dhaka time**, one JSON line per row, plus `manifest.json` with the row count and amount sum per table. Payments leave out the gateway signature, idempotency key and request hash. Each table is read by its own service's database user.
+- **Step 1, export** (`postgres:16-alpine`, the database's own image): the rows of `bookings`, `payments` and `flights` whose `updated_at` falls on the run date **in Dhaka time**, one JSON line per row, plus `manifest.json` with the row count and amount sum per table. Payments leave out the gateway signature, idempotency key and request hash. Since 22 Dec all three are read by one database user made for the export, `export_reader`, which can only read, and only these tables and columns (T4.2.1).
 - **Step 2, upload** (`amazon/aws-cli`): switches into the export role, copies the files to `s3://trainee-30259-flynest-s3-data-raw/<table>/date=YYYY-MM-DD/run=<UTC time>.jsonl`, reads the Databricks token from Parameter Store, uploads the same files to `/Volumes/workspace/flynest/raw/…`, and starts the Databricks job.
 - **Every run writes new files** (`run=<time>`): raw files are never overwritten, edited or deleted. A run of the same day again adds a second file.
 - The export role may only **add** raw files (`s3:PutObject`) and read the Databricks token. The server's role loses its own access to the raw bucket and is denied the token.
@@ -43,9 +43,8 @@ Why:
 - The export's access is small and visible in one Terraform file ([infra/terraform/prod/iam.tf](../../infra/terraform/prod/iam.tf)).
 
 **Risks we accept**
-- Any pod on the server could switch into the export role, because k3s cannot tell pods apart to AWS. The role can only add raw files and read one token, so the damage is limited. Network policies (T4.2.1) can later stop other pods from reaching the server's metadata address.
+- Any pod on the server could switch into the export role, because k3s cannot tell pods apart to AWS. The role can only add raw files and read one token, so the damage is limited. Since 22 Dec network policies let only the export and the backup reach the server's metadata address, which every switch needs, so no other FlyNest pod can (T4.2.1).
 - If PROD is stopped at 16:30 (a holiday, a rebuild), that day has no run, and nothing inside PROD can report it. The heartbeat alarm already reports a stopped PROD ([ADR-0015](0015-monitoring.md)); the day can be exported later by hand.
-- The export reads with the services' own database users, which may also write. A read-only database user is part of the access review (T4.2.1).
 - The Databricks token expires after 30 days and must be renewed in `secrets/` and Parameter Store.
 - Rows changed several times on one day appear once, in their latest state. That is enough for a daily report.
 

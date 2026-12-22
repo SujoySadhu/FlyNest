@@ -31,6 +31,10 @@ spec:
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # The program needs no special user; 1000 is just "not root".
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:

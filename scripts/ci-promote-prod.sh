@@ -176,7 +176,9 @@ case "$STEP" in
       fi
       echo "=== ${service}: OK"
     done < "$LIST"
-    if [ "$ACTION" = "release" ]; then
+    if [ ! -s "$LIST" ]; then
+      echo "=== No new image: nothing to verify"
+    elif [ "$ACTION" = "release" ]; then
       echo "Signatures of the new images: verified with infra/cosign/cosign.pub" >> "$SUMMARY"
     else
       echo "Older images: all still in ECR" >> "$SUMMARY"

@@ -41,7 +41,7 @@ How it works ([deploy/overlays/prod/db-backup.yaml](../../deploy/overlays/prod/d
 
 **Risks we accept**
 - Up to about 4 hours of changes can be lost.
-- Any pod on the server could switch into the backup role (no per-pod identity in k3s); the role can only add files.
+- k3s has no per-pod identity. Since 22 Dec network policies let only the backup and the export reach the metadata address that the switch needs (T4.2.1); pods outside the `flynest` namespace are not covered. The role can only add files.
 - There is no copy of the whole disk; anything on it that is not in Git or in a dump (for example the server's own logs) is lost with it. CloudWatch keeps the service logs for 7 days.
 
 **Revisit if**

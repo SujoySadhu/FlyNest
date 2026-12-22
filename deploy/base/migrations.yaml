@@ -13,11 +13,18 @@ metadata:
 spec:
   backoffLimit: 6
   template:
+    metadata:
+      labels:
+        app: migrate # network-policies.yaml lets these pods reach postgres
     spec:
       restartPolicy: Never
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # The program needs no special user; 1000 is just "not root".
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -54,11 +61,18 @@ metadata:
 spec:
   backoffLimit: 6
   template:
+    metadata:
+      labels:
+        app: migrate # network-policies.yaml lets these pods reach postgres
     spec:
       restartPolicy: Never
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # The program needs no special user; 1000 is just "not root".
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -95,11 +109,18 @@ metadata:
 spec:
   backoffLimit: 6
   template:
+    metadata:
+      labels:
+        app: migrate # network-policies.yaml lets these pods reach postgres
     spec:
       restartPolicy: Never
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # The program needs no special user; 1000 is just "not root".
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -136,11 +157,18 @@ metadata:
 spec:
   backoffLimit: 6
   template:
+    metadata:
+      labels:
+        app: migrate # network-policies.yaml lets these pods reach postgres
     spec:
       restartPolicy: Never
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # The program needs no special user; 1000 is just "not root".
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -177,11 +205,18 @@ metadata:
 spec:
   backoffLimit: 6
   template:
+    metadata:
+      labels:
+        app: migrate # network-policies.yaml lets these pods reach postgres
     spec:
       restartPolicy: Never
       # No pod here talks to the Kubernetes API, so no API token is mounted.
       automountServiceAccountToken: false
       securityContext:
+        # The program needs no special user; 1000 is just "not root".
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
