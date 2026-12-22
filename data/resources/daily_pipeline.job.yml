@@ -9,7 +9,8 @@ resources:
       # One run at a time: two runs of the same day must not write the same rows at once.
       max_concurrent_runs: 1
       timeout_seconds: 1800
-      # One email when a run fails. The error in it names the day, the table and the check.
+      # Databricks' own email when a run fails. It names only the step; the alert below adds the day and
+      # the reason. This one still comes if the alert itself cannot run.
       email_notifications:
         on_failure:
           - sujoysadhu.cse@gmail.com
@@ -37,3 +38,35 @@ resources:
             notebook_path: ../src/gold.py
             base_parameters:
               run_date: "{{job.parameters.run_date}}"
+        # The next three steps run only when a step above failed (T4.3.3).
+        - task_key: report_failure
+          depends_on:
+            - task_key: bronze
+            - task_key: silver
+            - task_key: gold
+          run_if: AT_LEAST_ONE_FAILED
+          notebook_task:
+            notebook_path: ../src/report_failure.py
+            base_parameters:
+              run_date: "{{job.parameters.run_date}}"
+              bronze: "{{tasks.bronze.result_state}}"
+              silver: "{{tasks.silver.result_state}}"
+              gold: "{{tasks.gold.result_state}}"
+              started_at: "{{job.start_time.iso_datetime}}"
+              run_url: "https://dbc-5778f818-1694.cloud.databricks.com/jobs/{{job.id}}/runs/{{job.run_id}}"
+        - task_key: send_alert
+          depends_on:
+            - task_key: report_failure
+          alert_task:
+            alert_id: ${resources.alerts.pipeline_failed.id}
+            warehouse_id: ${var.warehouse_id}
+        # Keeps the whole run "Failed" after the alert was sent.
+        - task_key: mark_failed
+          depends_on:
+            - task_key: bronze
+            - task_key: silver
+            - task_key: gold
+            - task_key: send_alert
+          run_if: AT_LEAST_ONE_FAILED
+          notebook_task:
+            notebook_path: ../src/mark_failed.py

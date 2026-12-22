@@ -483,13 +483,13 @@
             ],
             "spec": {
               "version": 3,
-              "widgetType": "line",
+              "widgetType": "bar",
               "encodings": {
                 "x": {
                   "fieldName": "day",
                   "displayName": "Day",
                   "scale": {
-                    "type": "temporal"
+                    "type": "categorical"
                   }
                 },
                 "y": {
@@ -511,7 +511,10 @@
                 "showTitle": true,
                 "title": "Cancelled, refunded, expired and declined",
                 "showDescription": true,
-                "description": "Percent of the bookings or payments made on that day"
+                "description": "Percent of the bookings or payments made on that day. Only days with bookings or payments"
+              },
+              "mark": {
+                "layout": "group"
               }
             }
           },

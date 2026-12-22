@@ -9,6 +9,7 @@ changed rows into the volume `workspace.flynest.raw` and starts the job; this bu
 | Silver | `src/silver.py` | Typed, one row per ID (newest wins), email hashed, card details dropped; data checks, then MERGE |
 | Gold | `src/gold.py` | Four report tables, calculated again from all of silver on every run: `gold_days`, `gold_daily_sales`, `gold_daily_rates`, `gold_flight_occupancy` |
 | Dashboard | `src/daily_report.lvdash.json` | One page with the business numbers from gold (T4.3.2) |
+| Failure email | `src/report_failure.py`, `resources/pipeline_failed.alert.yml` | After a failed step: an email with the day, the step and the reason; history in `run_failures` (T4.3.3) |
 | Checks | table `workspace.flynest_lake.data_checks` | Every check of every run; a failed check stops the run before silver changes |
 
 Tables live in `workspace.flynest_lake`, apart from the raw volume, so they can be dropped and rebuilt
