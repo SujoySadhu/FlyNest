@@ -74,7 +74,7 @@ spec:
                 - {name: TOKEN_PARAMETER, value: /trainee-30259/flynest/prod/databricks-token}
                 - {name: DATABRICKS_HOST, value: "https://dbc-5778f818-1694.cloud.databricks.com"}
                 - {name: DATABRICKS_VOLUME, value: /Volumes/workspace/flynest/raw}
-                # trainee-30259-flynest-count-bookings, the job from the Week 1 data path test (T1.3.1).
+                # trainee-30259-flynest-daily-pipeline (data/resources/daily_pipeline.job.yml, T4.3.1).
                 - {name: DATABRICKS_JOB_ID, value: "39062037077815"}
               volumeMounts:
                 - {name: scripts, mountPath: /scripts, readOnly: true}

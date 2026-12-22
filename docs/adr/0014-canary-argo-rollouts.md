@@ -52,7 +52,7 @@ Why:
 - One extra pod of the service runs during a release, plus the small traffic Job (32 Mi). PROD has room for this today.
 - The other services (auth, payment, notification, hold-expiry) still use normal rolling updates.
 - No Rollouts dashboard or kubectl plugin (about 145 MB): we use `kubectl get rollout` and `kubectl get analysisrun` instead (Runbook 9.8).
-- Only image digests go through the approval ([ADR-0011](0011-image-tags.md)). A change to `deploy/base`, such as a Rollout's steps, reaches PROD as soon as it is merged. Planned fix (Week 4): PROD follows a tested commit that the promotion job sets.
+- Only image digests go through the approval ([ADR-0011](0011-image-tags.md)). A change to `deploy/base`, such as a Rollout's steps, reaches PROD as soon as it is merged. Fixed in Week 4: PROD follows a release branch that only the promotion job moves ([ADR-0021](0021-release-branch.md)).
 
 **Revisit if**
 - Services run more than one pod: then finer steps (for example 25%) are possible without a traffic router.

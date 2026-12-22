@@ -201,8 +201,14 @@ spec:
 EOF
 
 # 8. The root app (app-of-apps): Argo CD watches deploy/argocd/<environment> in Git,
-#    and the apps listed there deploy everything else.
-log "Creating the root Argo CD app"
+#    and the apps listed there deploy everything else. DEV follows main. PROD follows
+#    release/prod, which moves only after my approval in Jenkins (ADR-0021, Runbook 9.7).
+if [ "$ENVIRONMENT" = prod ]; then
+  GIT_BRANCH="release/prod"
+else
+  GIT_BRANCH="main"
+fi
+log "Creating the root Argo CD app (branch $GIT_BRANCH)"
 kubectl apply -f - <<EOF
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -213,7 +219,7 @@ spec:
   project: default
   source:
     repoURL: $REPO_URL
-    targetRevision: main
+    targetRevision: $GIT_BRANCH
     path: deploy/argocd/$ENVIRONMENT
   destination:
     server: https://kubernetes.default.svc
@@ -225,7 +231,7 @@ spec:
 EOF
 
 # 9. Nothing extra for PROD: since T3.1.3 its app syncs by itself (deploy/argocd/prod/flynest.yaml),
-#    so a brand-new server deploys the PROD overlay at once. The PROD overlay itself changes only
+#    so a brand-new server deploys the last approved release at once: release/prod changes only
 #    after my approval in Jenkins (the flynest-promote-prod job, Runbook 9.7).
 
 # On one fresh DEV build the root app stayed "Unknown" with no error until a hard refresh.

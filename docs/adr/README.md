@@ -5,7 +5,7 @@
 > All records must be complete by **Checkpoint 4 (Thu 2026-12-24)**, ticket T4.4.3.
 > Planned list below. Check it matches the numbering in the Plan document before writing the files.
 > Numbers are never reused: **0017 and 0018 are reserved** for the backup strategy and the data pipeline (written in
-> Week 4, T4.1.1 and T4.3.1), **0020 was dropped**, and the next new record is **0021**.
+> Week 4, T4.1.1 and T4.3.1), **0020 was dropped**, and the next new record is **0022**.
 
 | ADR | Decision | Written in ticket | Status |
 |---|---|---|---|
@@ -29,4 +29,4 @@
 | 0018 | Databricks medallion pipeline with Asset Bundles | T4.3.1 | Planned (reserved) |
 | [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Accepted |
 | 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |
-| 0021 | PROD follows a release branch that only the promotion job moves | Review point 3.2 (Week 4) | Planned |
+| [0021](0021-release-branch.md) | PROD follows a release branch that only the promotion job moves | T4.2.3 (review point 3.2) | Proposed |

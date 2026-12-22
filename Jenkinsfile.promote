@@ -1,12 +1,16 @@
-// FlyNest promotion to PROD (T3.1.3, ADR-0011, ADR-0006). Job: flynest-promote-prod, started by hand.
-// Nothing reaches PROD without my approval, and PROD gets exactly the images DEV runs:
-//   1. Check DEV       list the images DEV runs that PROD does not; DEV must run them, Synced and Healthy
-//   2. Signatures      each of those images must carry our Cosign signature (ADR-0013)
-//   3. Smoke test DEV  the end-to-end journey against DEV, right now
-//   4. Approve         Jenkins stops and shows the DEV commit, the digests and the checks above.
-//                      Only the admin user may approve; with no answer in 1 hour it is aborted.
-//   5. Promote (Git)   copy the approved digests to deploy/overlays/prod and push that commit
-// Argo CD on the PROD server then deploys that commit by itself. Jenkins never touches PROD.
+// FlyNest releases to PROD, and rollbacks (T3.1.3, T4.2.3, ADR-0021). Job: flynest-promote-prod, started by hand.
+// PROD's Argo CD follows the branch release/prod. Only this job moves it, and only after my approval:
+//   ACTION release (the default):
+//     1. Check          DEV must be Synced and Healthy on the newest main; list every waiting commit,
+//                       changed deploy/ file and image
+//     2. Images         each new image must carry our Cosign signature (ADR-0013)
+//     3. Smoke test DEV the end-to-end journey against DEV, right now
+//     4. Approve        Jenkins stops and shows the result of 1 to 3. Only the admin user may approve;
+//                       with no answer in 1 hour it is aborted.
+//     5. Promote (Git)  put DEV's image digests in deploy/overlays/prod, and move release/prod
+//   ACTION rollback: PROD's images go back to the ones before the last image release. The same steps,
+//     without DEV: a rollback must also work when DEV is broken.
+// Argo CD on the PROD server then deploys release/prod by itself. Jenkins never touches PROD.
 // No agent while waiting for approval: the single executor stays free for flynest-build.
 
 pipeline {
@@ -18,22 +22,33 @@ pipeline {
     buildDiscarder(logRotator(numToKeepStr: '20'))
   }
 
+  parameters {
+    // The same parameter is declared on the job in infra/jenkins/jenkins.yaml.
+    choice(name: 'ACTION', choices: ['release', 'rollback'], description: 'release: move PROD to the newest main. rollback: put back the images before the last image release.')
+  }
+
+  environment {
+    // The very first build after this file changes has no parameter yet: then it is a release.
+    ACTION = "${params.ACTION ?: 'release'}"
+  }
+
   stages {
     // The checks share one workspace (one agent), so each can read the reports of the one before.
     stage('Checks') {
       agent any
       stages {
-        stage('Check DEV') {
+        stage('Check') {
           steps {
             sh 'rm -rf reports && mkdir reports'
             sh 'bash scripts/ci-promote-prod.sh check'
             script {
-              env.TO_PROMOTE = readFile('reports/promote.images').trim()
+              // The script writes this file only when there is something to change in PROD.
+              env.TO_PROMOTE = fileExists('reports/promote.base') ? 'yes' : ''
             }
           }
         }
 
-        stage('Signatures') {
+        stage('Images') {
           when { expression { env.TO_PROMOTE } }
           steps {
             withCredentials([usernamePassword(credentialsId: 'aws-ci',
@@ -53,14 +68,20 @@ pipeline {
         }
 
         stage('Smoke test DEV') {
-          when { expression { env.TO_PROMOTE } }
+          when { expression { env.TO_PROMOTE && env.ACTION == 'release' } }
           steps {
             sh 'bash scripts/ci-deploy-dev.sh smoke'
             sh 'echo "DEV smoke test: passed at $(date -u +%H:%M) UTC" >> reports/promote.summary'
+          }
+        }
+
+        stage('Summary') {
+          when { expression { env.TO_PROMOTE } }
+          steps {
             script {
               env.SUMMARY = readFile('reports/promote.summary').trim()
             }
-            // The exact list that is approved goes to the promotion, even if DEV changes meanwhile.
+            // Exactly what is approved goes to the promotion, even if something changes meanwhile.
             stash name: 'promotion', includes: 'reports/promote.*'
           }
         }
@@ -77,8 +98,8 @@ pipeline {
       steps {
         timeout(time: 1, unit: 'HOURS') {
           script {
-            env.APPROVER = input(message: "Promote to PROD?\n\n${env.SUMMARY}",
-                                 ok: 'Promote to PROD',
+            env.APPROVER = input(message: "Change PROD?\n\n${env.SUMMARY}",
+                                 ok: "Approve this ${env.ACTION}",
                                  submitter: 'admin',
                                  submitterParameter: 'APPROVER')
           }
