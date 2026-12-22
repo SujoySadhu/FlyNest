@@ -6,6 +6,12 @@
 bundle:
   name: flynest-data
 
+variables:
+  warehouse_id:
+    description: "The SQL warehouse the dashboard runs its queries on (Free Edition has exactly one)"
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
 include:
   - resources/*.yml
 

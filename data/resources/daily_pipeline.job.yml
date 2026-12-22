@@ -5,10 +5,14 @@ resources:
   jobs:
     daily_pipeline:
       name: trainee-30259-flynest-daily-pipeline
-      description: "FlyNest raw exports to bronze and silver, with data checks (T4.3.1, ADR-0018)"
+      description: "FlyNest raw exports to bronze, silver and gold, with data checks (T4.3.1, T4.3.2, ADR-0018)"
       # One run at a time: two runs of the same day must not write the same rows at once.
       max_concurrent_runs: 1
       timeout_seconds: 1800
+      # One email when a run fails. The error in it names the day, the table and the check.
+      email_notifications:
+        on_failure:
+          - sujoysadhu.cse@gmail.com
       parameters:
         # The day to process, YYYY-MM-DD. Empty means today in Dhaka time (the export's day).
         - name: run_date
@@ -24,5 +28,12 @@ resources:
             - task_key: bronze
           notebook_task:
             notebook_path: ../src/silver.py
+            base_parameters:
+              run_date: "{{job.parameters.run_date}}"
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ../src/gold.py
             base_parameters:
               run_date: "{{job.parameters.run_date}}"

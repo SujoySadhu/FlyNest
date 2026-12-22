@@ -1,0 +1,9 @@
+# The business dashboard (T4.3.2): the numbers of the four gold tables, one page.
+# The page itself is src/daily_report.lvdash.json. After a change made in the browser, bring it back
+# into Git with:  databricks bundle generate dashboard --resource daily_report --force --profile flynest
+resources:
+  dashboards:
+    daily_report:
+      display_name: "FlyNest daily business report"
+      file_path: ../src/daily_report.lvdash.json
+      warehouse_id: ${var.warehouse_id}
