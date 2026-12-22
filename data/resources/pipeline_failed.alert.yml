@@ -1,0 +1,33 @@
+# The email that names the day, the step and the reason of a failed run (T4.3.3). The daily pipeline
+# runs it after report_failure has written the row (daily_pipeline.job.yml).
+resources:
+  alerts:
+    pipeline_failed:
+      display_name: "FlyNest pipeline failed"
+      warehouse_id: ${var.warehouse_id}
+      query_text: |
+        SELECT concat(run_date, ' in ', step) AS failed_run, run_date, step, reason, run_url
+        FROM workspace.flynest_lake.run_failures
+        WHERE failed_at > current_timestamp() - INTERVAL 30 MINUTES
+        ORDER BY failed_at DESC
+        LIMIT 1
+      evaluation:
+        source:
+          name: failed_run
+        comparison_operator: IS_NOT_NULL
+        empty_result_state: OK
+        notification:
+          # 1 = send an email for every failed run, not only for the first one.
+          retrigger_seconds: 1
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+      custom_summary: "FlyNest pipeline failed for {{QUERY_RESULT_VALUE}}"
+      custom_description: |
+        <p>The daily data pipeline failed for {{QUERY_RESULT_VALUE}}. The report keeps its last good numbers.</p>
+        {{QUERY_RESULT_TABLE}}
+        <p>What to do: open run_url, correct the cause, then run that day again.</p>
+      # An alert must have a schedule. It is paused, because only the job runs this alert.
+      schedule:
+        quartz_cron_schedule: "0 0 17 * * ?"
+        timezone_id: Asia/Dhaka
+        pause_status: PAUSED
