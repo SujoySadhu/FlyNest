@@ -16,13 +16,13 @@ resources:
 - db-backup.yaml
 
 # The export's two scripts (daily-export.yaml mounts them at /scripts).
+# The backup's two scripts (db-backup.yaml mounts them at /scripts).
 configMapGenerator:
 - files:
   - daily-export/export-db.sh
   - daily-export/upload.sh
   - daily-export/aws-config
   name: daily-export-scripts
-# The backup's two scripts (db-backup.yaml mounts them at /scripts).
 - files:
   - db-backup/backup-db.sh
   - db-backup/upload.sh
@@ -42,21 +42,21 @@ patches:
     name: web
 
 images:
-- digest: sha256:872d721da54046ef55d089d3891a02d2f60a6c29b5412a748562ee495ce0efd2
+- digest: sha256:133f2ae6ef44aa02a6d8a045c5ae4a0a2a16639cf61efb484a80b3fa6f44046a
   name: flynest/auth-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-auth-service
-- digest: sha256:8b837d07ed643482c7bf95eda796886b6b52be7e0a0357605380579c282ae9c1
+- digest: sha256:88dabacaf66f7e3ff538b9e690aa9b4cac4b1f8d2c0e048091e61666961742c5
   name: flynest/booking-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-booking-service
-- digest: sha256:300a8d2961123695972bd63dd16a3fd0fd7f933de7de30db37273fbb4dba7fbb
+- digest: sha256:1c412930946a4b134da01bdbf4616c17ddebe8a82fde0f98d9cd01b1fff32fa0
   name: flynest/flight-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-flight-service
-- digest: sha256:9b0e6414729dc4814d9892e1089a24e9db46dfad518f7fa4c580d00304a64951
+- digest: sha256:d0445ec83cf83f6776caebc6bc817cfc5b92c2e35b142b1dbaeda8944da53dc0
   name: flynest/notification-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-notification-service
-- digest: sha256:ebf678be20275be5ec6957bbc5e3c32c94fcde7cee530a68aef78d9d234f9e4a
+- digest: sha256:b0b7c54fb74023773c48626d365d087336ad3771726c98d69de946eca32f6d7d
   name: flynest/payment-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-payment-service
-- digest: sha256:4743fba9a961c9ad2c526d7b3c7fc0ea719280eadb46a9a3b43f05dd5d943fb2
+- digest: sha256:d51a0b4df6c243af719c26592113e4e7bcf35a6acb575b82b1eb3a1942595e4c
   name: flynest/web
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web
