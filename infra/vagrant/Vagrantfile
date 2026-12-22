@@ -28,6 +28,41 @@ Vagrant.configure("2") do |config|
     systemctl restart systemd-timesyncd
   SHELL
 
+  # Use public DNS servers (22 Dec 2026). The VMs copied the laptop's DNS servers, and the office's
+  # server sometimes refused "github.com", so Argo CD could not read Git.
+  #   eth0, enp0s3     two names of the same network card; the box has settings under both
+  #   use-dns: false   ignores the DNS servers copied from the laptop (IPv4 and IPv6 must match)
+  #   nameservers      Google first; Cloudflare in reserve
+  # The setting stays on the VM's disk, so this step runs once, before the setup steps below.
+  config.vm.provision "dns", type: "shell", inline: <<-SHELL
+    set -euo pipefail
+    printf '%s\\n' 'network:' '  version: 2' '  ethernets:' > /etc/netplan/90-flynest-dns.yaml
+    for card in eth0 enp0s3; do
+      printf '%s\\n' \
+        "    $card:" \
+        '      dhcp4: true' \
+        '      dhcp4-overrides: {use-dns: false}' \
+        '      dhcp6-overrides: {use-dns: false}' \
+        '      nameservers: {addresses: [8.8.8.8, 1.1.1.1]}' >> /etc/netplan/90-flynest-dns.yaml
+    done
+    chmod 600 /etc/netplan/*.yaml
+    # Load the new setting for this card only; the cluster's own networks are not touched.
+    netplan generate
+    networkctl reload
+    networkctl reconfigure eth0
+    # Finish only when the new servers are really in use, or stop with an error after 20 seconds.
+    for try in $(seq 20); do
+      if resolvectl dns eth0 | grep -q ': 8.8.8.8 1.1.1.1 *$'; then
+        resolvectl dns eth0
+        exit 0
+      fi
+      sleep 1
+    done
+    echo "The new DNS servers are not in use:" >&2
+    resolvectl dns eth0 >&2
+    exit 1
+  SHELL
+
   config.vm.define "dev" do |dev|
     dev.vm.hostname = "flynest-dev"
     dev.vm.network "private_network", ip: "192.168.56.10"
