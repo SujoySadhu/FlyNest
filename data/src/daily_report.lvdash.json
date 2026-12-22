@@ -1,0 +1,647 @@
+{
+  "datasets": [
+    {
+      "name": "totals",
+      "displayName": "Key numbers",
+      "queryLines": [
+        "SELECT\n",
+        "  (SELECT count(*) FROM workspace.flynest_lake.gold_days) AS days_processed,\n",
+        "  coalesce(sum(bookings_sold), 0) AS bookings_sold,\n",
+        "  coalesce(sum(seats_sold), 0) AS seats_sold,\n",
+        "  coalesce(sum(revenue_bdt), 0) AS revenue_bdt,\n",
+        "  coalesce(sum(refunds_bdt), 0) AS refunds_bdt,\n",
+        "  coalesce(sum(net_revenue_bdt), 0) AS net_revenue_bdt\n",
+        "FROM workspace.flynest_lake.gold_daily_sales"
+      ]
+    },
+    {
+      "name": "daily_sales",
+      "displayName": "Revenue per day and class",
+      "queryLines": [
+        "SELECT d.day, coalesce(s.fare_class, 'ECONOMY') AS fare_class, coalesce(sum(s.revenue_bdt), 0) AS revenue_bdt\n",
+        "FROM workspace.flynest_lake.gold_daily_rates d\n",
+        "LEFT JOIN workspace.flynest_lake.gold_daily_sales s ON s.day = d.day\n",
+        "GROUP BY ALL\n",
+        "ORDER BY d.day"
+      ]
+    },
+    {
+      "name": "routes",
+      "displayName": "Revenue per route",
+      "queryLines": [
+        "SELECT route, sum(net_revenue_bdt) AS net_revenue_bdt\n",
+        "FROM workspace.flynest_lake.gold_daily_sales\n",
+        "GROUP BY route\n",
+        "ORDER BY net_revenue_bdt DESC"
+      ]
+    },
+    {
+      "name": "rates",
+      "displayName": "Rates per day",
+      "queryLines": [
+        "SELECT day, rate, rate_pct\n",
+        "FROM workspace.flynest_lake.gold_daily_rates\n",
+        "UNPIVOT (rate_pct FOR rate IN (\n",
+        "  cancellation_rate_pct AS `Cancelled`,\n",
+        "  refund_rate_pct AS `Refunded`,\n",
+        "  hold_expiry_rate_pct AS `Hold expired`,\n",
+        "  payment_decline_rate_pct AS `Payment declined`))\n",
+        "ORDER BY day"
+      ]
+    },
+    {
+      "name": "bookings",
+      "displayName": "Bookings per day",
+      "queryLines": [
+        "SELECT day, bookings_made, bookings_paid\n",
+        "FROM workspace.flynest_lake.gold_daily_rates\n",
+        "ORDER BY day"
+      ]
+    },
+    {
+      "name": "flights",
+      "displayName": "Fullest flights",
+      "queryLines": [
+        "SELECT concat(flight_no, ' ', date_format(departure_day, 'd MMM'), coalesce(concat(' ', route), '')) AS flight, occupancy_pct\n",
+        "FROM workspace.flynest_lake.gold_flight_occupancy\n",
+        "WHERE seats_sold > 0\n",
+        "ORDER BY occupancy_pct DESC, departs_at\n",
+        "LIMIT 10"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "report",
+      "displayName": "Daily report",
+      "layout": [
+        {
+          "widget": {
+            "name": "heading",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# FlyNest daily business report\n",
+                "From the PROD daily export (16:30 Dhaka time), checked and calculated by the job `trainee-30259-flynest-daily-pipeline`. Money is in BDT. Days without bookings show zero."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "total-days-processed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "days_processed",
+                      "expression": "`days_processed`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "days_processed",
+                  "displayName": "Days processed"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Days processed"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total-bookings-sold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "bookings_sold",
+                      "expression": "`bookings_sold`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "bookings_sold",
+                  "displayName": "Bookings sold"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Bookings sold"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total-seats-sold",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "seats_sold",
+                      "expression": "`seats_sold`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "seats_sold",
+                  "displayName": "Seats sold"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Seats sold"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total-revenue-bdt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "revenue_bdt",
+                      "expression": "`revenue_bdt`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "revenue_bdt",
+                  "displayName": "Revenue (BDT)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue (BDT)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total-refunds-bdt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "refunds_bdt",
+                      "expression": "`refunds_bdt`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "refunds_bdt",
+                  "displayName": "Refunds (BDT)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Refunds (BDT)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total-net-revenue-bdt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "totals",
+                  "fields": [
+                    {
+                      "name": "net_revenue_bdt",
+                      "expression": "`net_revenue_bdt`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "net_revenue_bdt",
+                  "displayName": "Net revenue (BDT)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue (BDT)"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue-per-day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "daily_sales",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "revenue_bdt",
+                      "expression": "`revenue_bdt`"
+                    },
+                    {
+                      "name": "fare_class",
+                      "expression": "`fare_class`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "revenue_bdt",
+                  "displayName": "Revenue (BDT)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "fare_class",
+                  "displayName": "Class",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue per day",
+                "showDescription": true,
+                "description": "A sale counts on the day it was paid"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "bookings-per-day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bookings",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "bookings_made",
+                      "expression": "`bookings_made`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "bookings_made",
+                  "displayName": "Bookings",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Bookings made per day",
+                "showDescription": true,
+                "description": "Paid, cancelled and expired bookings together"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "rates-per-day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rates",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "rate_pct",
+                      "expression": "`rate_pct`"
+                    },
+                    {
+                      "name": "rate",
+                      "expression": "`rate`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "rate_pct",
+                  "displayName": "Percent",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "rate",
+                  "displayName": "Rate",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cancelled, refunded, expired and declined",
+                "showDescription": true,
+                "description": "Percent of the bookings or payments made on that day"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "revenue-per-route",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "routes",
+                  "fields": [
+                    {
+                      "name": "net_revenue_bdt",
+                      "expression": "`net_revenue_bdt`"
+                    },
+                    {
+                      "name": "route",
+                      "expression": "`route`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "net_revenue_bdt",
+                  "displayName": "Net revenue (BDT)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "route",
+                  "displayName": "Route",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue per route",
+                "showDescription": true,
+                "description": "Revenue minus refunds"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "fullest-flights",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "flights",
+                  "fields": [
+                    {
+                      "name": "occupancy_pct",
+                      "expression": "`occupancy_pct`"
+                    },
+                    {
+                      "name": "flight",
+                      "expression": "`flight`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "occupancy_pct",
+                  "displayName": "Seats sold (%)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "flight",
+                  "displayName": "Flight",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Fullest flights",
+                "showDescription": true,
+                "description": "Confirmed seats compared with the aircraft's seats"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 17,
+            "width": 3,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}
