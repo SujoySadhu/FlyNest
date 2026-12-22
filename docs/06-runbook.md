@@ -1013,6 +1013,8 @@ caller and `ingress` at the service it calls. Merge it, test it in DEV, then rel
 | A new or changed app gets `Connection refused` or a timeout to another app | No policy allows it, or its pods have no `app` label | Add the two rules (above) |
 | `violates PodSecurity "restricted"` when a pod is created | The pod could run as root, or keeps extra rights | Give it the same `securityContext` as the other pods in `deploy/base` |
 | A Job fails in its first seconds with a connection error | The policies need a few seconds to learn a new pod's address | Wait for the target first, as the `wait-for-postgres` step in `deploy/base/migrations.yaml` does (found in DEV on 22 Dec: all five migrations failed without it) |
+| `wait-for-postgres` never ends, but PostgreSQL is healthy | `pg_isready` needs a user name. Without `-U`, a user number that the image does not know gets "no attempt" (found in DEV on 22 Dec) | Keep `-U postgres` in the command. Check by hand: `sudo kubectl -n flynest exec <pod> -c wait-for-postgres -- pg_isready -h postgres -U postgres` |
+| A merge changed only Jobs, and nothing happens | The Jobs are Argo CD hooks. Argo CD does not compare hooks with Git, so the app stays Synced and no sync starts | Start one by hand: `sudo kubectl -n argocd patch application flynest --type merge -p '{"operation":{"initiatedBy":{"username":"sujoy"},"sync":{"revision":"main"}}}'` (in PROD, `release/prod` instead of `main`) |
 | `AccessDenied` on the backup bucket from the laptop | Only my own user may use it from outside the VPC | Use `--profile flynest` |
 
 **Everything is broken after a policy change.** Release the version before it: revert the pull request, then 9.7. If that is
