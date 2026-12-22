@@ -8,14 +8,15 @@ spec:
   project: default
   source:
     repoURL: git@github.com:SujoySadhu/FlyNest.git
-    targetRevision: main
+    # Not main: release/prod moves only after my approval in Jenkins (ADR-0021, Runbook 9.7).
+    targetRevision: release/prod
     path: deploy/overlays/prod
   destination:
     server: https://kubernetes.default.svc
     namespace: flynest
-  # PROD follows main by itself, and puts back anything changed by hand (T3.1.3).
-  # My approval is the one manual step (Handbook, need 4): the PROD overlay changes only through
-  # the flynest-promote-prod job in Jenkins, after I approve the digests it shows.
+  # PROD follows release/prod by itself, and puts back anything changed by hand (T3.1.3).
+  # My approval is the one manual step (Handbook, need 4): the flynest-promote-prod job in Jenkins
+  # moves release/prod only after I approve the images and files it shows.
   syncPolicy:
     automated:
       prune: true

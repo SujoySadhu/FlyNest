@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Accepted | 2026-12-10, updated 2026-12-15 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in [T2.3.3 #660035](https://redmine.bjitgroup.com/issues/660035); PROD promotion in [T3.1.3 #660042](https://redmine.bjitgroup.com/issues/660042) |
+| Accepted | 2026-12-10, updated 2026-12-15 and 2026-12-22 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); built in [T2.3.3 #660035](https://redmine.bjitgroup.com/issues/660035); PROD promotion in [T3.1.3 #660042](https://redmine.bjitgroup.com/issues/660042) |
 
 ## Context
 - *"A change to one service reaches PROD without manual steps except our approval: tested, security-checked, and the same build that passed DEV. A bad release can be rolled back without downtime"* (*Project Handbook, §4, need 4*).
@@ -37,7 +37,8 @@ Kustomize and Helm, each where it fits:
   web and the Ingress (wave 3), then the flight seed after a successful sync (PostSync hook).
 - `deploy/overlays/dev` and `prod`: the image digests (the same in both, ADR-0011); PROD serves HTTPS only.
 - `deploy/argocd/<env>`: the apps the root app creates (app-of-apps). **DEV** syncs by itself, with self-heal.
-  **PROD** too, since T3.1.3 (15 Dec). Until then a person started each PROD sync on the server; that was a
+  **PROD** too, since T3.1.3 (15 Dec); since T4.2.3 (22 Dec) it follows the branch `release/prod`, not `main`
+  ([ADR-0021](0021-release-branch.md)). Until 15 Dec a person started each PROD sync on the server; that was a
   second manual step, and the Handbook allows only one: the approval (need 4).
 - `scripts/bootstrap.sh` creates the root app, the repository credentials and the Argo CD project.
 - Images are pulled from ECR by the kubelet's `ecr-credential-provider` plugin: on PROD with the server's role,
@@ -54,6 +55,7 @@ Kustomize and Helm, each where it fits:
   all of this for approval; only `admin` can approve, and with no answer in 1 hour nothing happens. After the
   approval it copies exactly those digests to `deploy/overlays/prod` and pushes one commit that names the
   approver and the build. Argo CD on the PROD server deploys it. PROD gives Jenkins no access at all.
+  Since T4.2.3 the same job also releases configuration and rolls images back ([ADR-0021](0021-release-branch.md)).
 
 ## Things we learned
 - **Argo CD Core has no "default" project.** The API server normally creates it, and Core has none.
@@ -66,14 +68,14 @@ Kustomize and Helm, each where it fits:
 **Benefits**
 - Promotion to PROD is a Git commit a person approves.
 - The same image moves from DEV to PROD.
-- Rollback is a `git revert`.
+- Rollback is one commit in Git, made by the promotion job ([ADR-0021](0021-release-branch.md)).
 
 **Risks we accept**
 - No always-on UI: it is started locally when needed (checkpoints, debugging).
 - No Argo CD notifications: alerts come from Prometheus and Alertmanager instead.
 - Jenkins needs write access to the Git repository to record new image versions. It uses a separate deploy key (`github-push-key`) limited to this one repository; it checks out with the read-only one.
 - Jenkins' DEV release and PROD promotion commits go straight to `main`, without a pull request. A DEV release changes only the DEV digests, after every gate passed; a promotion changes only the PROD digests, to the ones DEV runs, after my approval.
-- PROD now syncs by itself, so a pull request that changes the PROD overlay by hand would also deploy once merged. That is still a person's decision, but it skips the promotion checks: the PROD overlay is changed only by the promotion job, and the Runbook says so (9.7).
+- PROD syncs by itself. Until 22 Dec a merged configuration change therefore reached PROD without the promotion checks; since then PROD follows `release/prod`, which only the promotion job moves ([ADR-0021](0021-release-branch.md)).
 - Rollback without downtime also needs canary releases (ADR-0014, planned).
 
 **Revisit if**

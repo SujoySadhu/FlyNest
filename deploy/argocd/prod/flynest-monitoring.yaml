@@ -9,7 +9,8 @@ spec:
   project: default
   source:
     repoURL: git@github.com:SujoySadhu/FlyNest.git
-    targetRevision: main
+    # Not main: release/prod moves only after my approval in Jenkins (ADR-0021).
+    targetRevision: release/prod
     path: deploy/monitoring
   destination:
     server: https://kubernetes.default.svc

@@ -74,8 +74,9 @@ jobs:
   # They are separate because Git polling cannot read a build parameter: with one job whose branch
   # was "*/${BRANCH}", polling never saw new commits on main.
   # ^${BRANCH} is the build parameter, written with ^ so this file does not treat it as a secret.
-  # flynest-promote-prod (T3.1.3) has its own Jenkinsfile.promote: started by hand, it waits for my
-  # approval, then copies the digests DEV runs to the PROD overlay. It never builds anything.
+  # flynest-promote-prod (T3.1.3, T4.2.3) has its own Jenkinsfile.promote: started by hand, it waits for
+  # my approval, then moves the branch release/prod, which PROD follows (ADR-0021). It never builds
+  # anything. ACTION is also declared in Jenkinsfile.promote.
   - script: |
       pipelineJob('flynest-build') {
         description('Builds main: runs the gates on every changed FlyNest service, pushes and signs the images, and releases them to DEV. Starts by itself within 2 minutes of a new commit on main. Steps: Jenkinsfile in the repository.')
@@ -129,7 +130,10 @@ jobs:
         }
       }
       pipelineJob('flynest-promote-prod') {
-        description('Promotes to PROD exactly the images DEV runs, after checks and my approval (Runbook 9.7). Started by hand only. Steps: Jenkinsfile.promote in the repository.')
+        description('Releases to PROD exactly what DEV runs and tested, or rolls PROD images back, after my approval (Runbook 9.7). Started by hand only. Steps: Jenkinsfile.promote in the repository.')
+        parameters {
+          choiceParam('ACTION', ['release', 'rollback'], 'release: move PROD to the newest main. rollback: put back the images before the last image release.')
+        }
         definition {
           cpsScm {
             scm {

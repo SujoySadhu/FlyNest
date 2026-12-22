@@ -29,10 +29,11 @@ curl --silent --show-error --fail -X PUT \
   -H "Authorization: Bearer $TOKEN" --data-binary "@/export/manifest.json" \
   "$DATABRICKS_HOST/api/2.0/fs/files$DATABRICKS_VOLUME/manifest/date=$RUN_DATE/run=$RUN_ID.json?overwrite=false"
 
-echo "Starting Databricks job $DATABRICKS_JOB_ID"
+# run_date tells the job which day to process: also right when an earlier day is exported again.
+echo "Starting Databricks job $DATABRICKS_JOB_ID for $RUN_DATE"
 curl --silent --show-error --fail -X POST \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d "{\"job_id\": $DATABRICKS_JOB_ID}" \
+  -d "{\"job_id\": $DATABRICKS_JOB_ID, \"job_parameters\": {\"run_date\": \"$RUN_DATE\"}}" \
   "$DATABRICKS_HOST/api/2.1/jobs/run-now"
 echo
 echo "Export finished"

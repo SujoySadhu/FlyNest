@@ -148,7 +148,6 @@ print(" ".join(t["token_id"] for t in tokens if t.get("comment", "").startswith(
       -d "{\"token_id\": \"$id\"}" "$DATABRICKS_HOST/api/2.0/token/delete" > /dev/null
     echo "Revoked Databricks token $id"
   done
-  rm -f "$TOKEN_FILE"
 }
 
 # 1. Show where we are, so we never destroy the wrong account.
@@ -182,6 +181,11 @@ for stack in "${STACKS[@]}"; do
   log "Destroying: $stack"
   terraform -chdir="$stack" destroy -auto-approve
 done
+# Only now: Terraform reads this file while it destroys the prod stack (app-secrets.tf). Deleting it
+# earlier stops the destroy with "no file exists". The token in it was revoked in step 4.
+if [ "$FINAL" = true ]; then
+  rm -f "$TOKEN_FILE"
+fi
 log "Destroying the dev and ops VMs"
 (cd infra/vagrant && vagrant.exe destroy -f dev ops)
 

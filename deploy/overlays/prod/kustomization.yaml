@@ -3,6 +3,7 @@
 # on port 443 only, with Traefik's built-in certificate.
 # Since T3.1.3 the digests below change only through the flynest-promote-prod job: it copies what
 # DEV runs, after my approval ("kustomize edit set image", which also keeps this file's layout).
+# PROD deploys this folder from the branch release/prod, not from main (T4.2.3, ADR-0021).
 # "git log" on this file shows which promotion released what, and who approved it.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

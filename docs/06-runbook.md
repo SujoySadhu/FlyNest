@@ -27,6 +27,8 @@
 | 1.11 | 17 Dec 2026 | Sujoy (trainee 30259) | Service levels and the four dashboards (11.8); heartbeat test silence 30 minutes (11.7) |
 | 1.12 | 18 Dec 2026 | Sujoy (trainee 30259) | Rollback rehearsal and the probe (9.8); reload the dashboards with a Grafana restart, and "No requests yet" (11.8) |
 | 1.13 | 18 Dec 2026 | Sujoy (trainee 30259) | Daily data export to S3 and Databricks (12): check a run, run it by hand, export a day again, the failure email, the token |
+| 1.14 | 21 Dec 2026 | Sujoy (trainee 30259) | Database backups and restore (13); the `RedisDown` alert (11.5) |
+| 1.15 | 22 Dec 2026 | Sujoy (trainee 30259) | PROD follows `release/prod`: release and roll back in Jenkins (9.7, 10.3); an earlier day exported again is also processed as that day (12) |
 
 ## 1. Purpose
 
@@ -287,31 +289,55 @@ To check any pushed image yourself (WSL, with Cosign installed): `cosign verify 
 | Wait for DEV (Argo CD) | `DEV is Degraded`: a canary check failed | Argo Rollouts has already put the old version back. See why in 9.8, fix, merge, and Jenkins releases again |
 | Smoke test DEV | The app answers wrongly | Read the smoke output in the log; the release is in DEV only, PROD is not touched. Fix, merge, and Jenkins releases again |
 
-### 9.7 Promote to PROD (flynest-promote-prod)
+### 9.7 Release to PROD, and roll back (flynest-promote-prod)
 
-PROD gets exactly the images DEV runs, and only after you approve them ([ADR-0011](adr/0011-image-tags.md)).
+PROD's Argo CD follows the branch `release/prod`, not `main` ([ADR-0021](adr/0021-release-branch.md)). A merge to
+`main` changes DEV only, and waits. **Only this job moves `release/prod`, never a person**, and only after you approve.
 The job never builds anything, and Jenkins never touches the PROD server: it changes Git, Argo CD deploys.
 
-1. Check that the last `flynest-build` is green: DEV has the release and its smoke test passed.
-2. Jenkins → **flynest-promote-prod** → **Build Now**. These stages change nothing:
-   - **Check DEV:** lists the images DEV runs that PROD does not. If there are none, the build ends green
-     with `Nothing to promote`. DEV must be Synced and Healthy and really run each image.
-   - **Signatures:** each image must carry our Cosign signature (`infra/cosign/cosign.pub`).
-   - **Smoke test DEV:** the end-to-end journey against DEV, right now.
-3. The build stops at **Approve** and shows the DEV commit, each service with its PROD digest and the new
-   one, and the checks. Read it, then click **Promote to PROD**. Only `admin` can approve.
-   **Abort**, or no answer within 1 hour, changes nothing.
-4. **Promote (Git)** commits the new digests to `deploy/overlays/prod`
-   (`Promote <commit> to PROD: <services>`, with `Approved by admin in <build link>`) and pushes it to `main`.
-5. Argo CD on the PROD server deploys that commit by itself, within about 3 minutes while the server runs
-   (08:00 to 17:00 on working days). Check it and run the PROD smoke test: 10.3.
+**What is waiting for PROD?** (laptop, after `git fetch`)
 
-| Stage that failed | Likely cause | What to do |
+```bash
+git log --oneline origin/release/prod..origin/main
+```
+
+**Release.** PROD gets the newest `main`: the configuration, and exactly the images DEV runs.
+
+1. After a merge, wait about 3 minutes until DEV has deployed it. If a service changed, the last `flynest-build` must be green.
+2. Jenkins → **flynest-promote-prod** → **Build with Parameters** → `ACTION` = `release` → **Build**. These stages change nothing:
+   - **Check:** every Argo CD app in DEV must be Synced and Healthy on the newest `main`, and DEV must run each new
+     image. When PROD already has the newest `main`, the build ends green with `Nothing to promote`.
+   - **Images:** each new image must carry our Cosign signature (`infra/cosign/cosign.pub`).
+   - **Smoke test DEV:** the end-to-end journey against DEV, right now.
+3. The build stops at **Approve** and shows the waiting commits, the files that change in PROD, each image (old and
+   new) and the checks. Read it, then click **Approve this release**. Only `admin` can approve. **Abort**, or no answer
+   within 1 hour, changes nothing.
+4. **Promote (Git)** makes one commit (`Promote <commit> to PROD: <services>`, or `configuration only`, with
+   `Approved by admin in <build link>`) and moves `main` and `release/prod` to it together.
+5. Argo CD on the PROD server deploys it by itself, within about 3 minutes while the server runs (08:00 to 17:00 on
+   working days). Check it and run the PROD smoke test: 10.3.
+6. Add a row to the *Releases* page on Redmine, and mark the build **Keep this build forever**.
+
+**Roll back the images.** Use it when a released version is bad and its canary did not stop it. It also works when DEV is
+broken, and it brings no waiting change of `main` along.
+
+1. **flynest-promote-prod** → **Build with Parameters** → `ACTION` = `rollback` → **Build**.
+2. **Approve** shows the images PROD goes back to: those before the last image release. Click **Approve this rollback**.
+3. PROD deploys them as a normal canary (9.8), and the rollback is recorded on `main`.
+4. DEV still runs the bad version, and the next release would offer it again: fix or revert it on `main` first.
+
+**Undo a wrong configuration** (a network policy, an alert rule): revert its pull request on `main`, wait until DEV has it,
+then release as above.
+
+| What the build says | Likely cause | What to do |
 | --- | --- | --- |
-| Check DEV | `DEV is not Synced and Healthy`, or `DEV does not run <image>` | Fix DEV first (9.6): PROD only gets what DEV runs and has tested |
-| Signatures | The image has no signature, for example one restored by `setup-all.sh` that was never re-signed | Do not promote it. Build that service again through `flynest-build` (a new commit to its folder), so a signed image reaches DEV |
-| Smoke test DEV | DEV answers wrongly | Nothing was promoted. Fix DEV first |
-| Promote (Git) | The push key is missing or read-only | As for "Update DEV (Git)" in 9.6, then run the job again |
+| `DEV app <name> is not Synced and Healthy`, or `DEV does not run <image>` | DEV is broken, or a canary is still running | Fix DEV first (9.6), or wait until the canary ends |
+| `DEV app <name> runs <commit>, not the newest main` | Argo CD in DEV has not read the merge yet | Wait about 3 minutes, run the job again |
+| `main moved on after the check` | Something was merged while the build waited for approval | Run the job again and approve the new state |
+| Images: no signature found | An image restored by `setup-all.sh` and never signed again | Do not release it. `flynest-build` with `BUILD_ALL` builds and signs every service |
+| `release/prod has a commit that main does not have` | A rollback could not be recorded on `main` | Merge `release/prod` into `main` with a pull request, then run the job again |
+| `The branch release/prod does not exist` | A new repository, or the branch was deleted | Create it from the last commit PROD ran: `git push origin <commit>:refs/heads/release/prod` |
+| Promote (Git): permission denied | The push key is missing or read-only | As for "Update DEV (Git)" in 9.6, then run the job again |
 
 ### 9.8 Canary releases (Argo Rollouts)
 
@@ -349,7 +375,7 @@ sudo kubectl -n flynest describe analysisrun <name>
 
 **Stop a release now** (for example, web during its pause). Argo Rollouts removes the new pods at once and the
 old version keeps serving. Git still names the new digest, so the Rollout stays `Degraded` until Git changes:
-revert the release commit (or merge a fix), and Argo CD deploys it.
+in PROD, roll back in Jenkins (`ACTION` = `rollback`, 9.7); in DEV, merge a fix.
 
 ```bash
 sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '{"status":{"abort":true}}'
@@ -363,8 +389,8 @@ sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '
 
 | Problem | Cause | What to do |
 | --- | --- | --- |
-| A Rollout is `Degraded` and its AnalysisRun is `Failed` | The new version failed the check | Expected protection. Read the AnalysisRun (above), fix the code, merge; the next release starts a new canary |
-| The AnalysisRun failed on `error-rate` or `latency` with an empty result | Prometheus has no numbers for the new pod: Prometheus was down, or the traffic Job did not run | Check `sudo kubectl -n monitoring get pods` and `sudo kubectl -n flynest get jobs`. Then revert and release again, or finish the release by hand if the version is known to be good |
+| A Rollout is `Degraded` and its AnalysisRun is `Failed` | The new version failed the check | Expected protection. Read the AnalysisRun (above). In PROD, roll back in Jenkins (9.7), so that Git names the good version again. Fix the code, merge; the next release starts a new canary |
+| The AnalysisRun failed on `error-rate` or `latency` with an empty result | Prometheus has no numbers for the new pod: Prometheus was down, or the traffic Job did not run | Check `sudo kubectl -n monitoring get pods` and `sudo kubectl -n flynest get jobs`. Then roll back (9.7) and release again, or finish the release by hand if the version is known to be good |
 | The Rollout object type is missing on a new server ("no matches for kind Rollout") | The `flynest` app synced before `argo-rollouts` installed it | The app retries 10 times. If all retries ran out, start a sync by hand as in 11.5, with `flynest` in place of `flynest-monitoring` |
 
 **Rehearse a bad release.** On 18 Dec 2026 a broken booking-service release in PROD was removed by itself after
@@ -381,7 +407,7 @@ bash /vagrant/scripts/probe.sh https://<PROD IP>/api/v1/bookings /home/vagrant/p
 
 ## 10. Deploy the app with Argo CD
 
-Argo CD deploys what is in `deploy/` on `main` ([ADR-0006](adr/0006-gitops-argocd.md)). DEV follows `main` by itself; PROD waits for a person. `scripts/bootstrap.sh` sets up everything a cluster needs: the ECR login, the secrets, the Argo CD project and the root app.
+Argo CD deploys what is in `deploy/` on `main` ([ADR-0006](adr/0006-gitops-argocd.md)). DEV follows `main` by itself; PROD follows `release/prod`, which moves only after an approval (9.7). `scripts/bootstrap.sh` sets up everything a cluster needs: the ECR login, the secrets, the Argo CD project and the root app.
 
 ### 10.1 Secrets (once)
 
@@ -411,8 +437,8 @@ Never print, paste or screenshot these files. A key that was shown anywhere is r
 
 ### 10.3 PROD release
 
-Since 15 Dec (T3.1.3) a PROD release is a promotion in Jenkins (9.7): you approve, and Argo CD on the server
-deploys by itself. Nothing is started by hand on the server. After the promotion, check it:
+A PROD release is a promotion in Jenkins (9.7), for images and for configuration: you approve, and Argo CD on the
+server deploys the branch `release/prod` by itself. Nothing is started by hand on the server. After the promotion, check it:
 
 1. Open a shell on the server (section 4).
 2. Watch: `sudo kubectl get pods -n flynest --watch`, then `sudo kubectl get applications -n argocd` (Synced, Healthy).
@@ -424,8 +450,8 @@ deploys by itself. Nothing is started by hand on the server. After the promotion
    (`SMOKE_VERIFY_TLS=false` only while PROD uses Traefik's self-signed certificate.)
 5. Memory: `sudo kubectl top nodes` must stay under 3.2 GB.
 
-**Roll back:** revert the promotion commit in a pull request (`git revert <commit>`). After the merge, Argo CD
-deploys the previous digests by itself.
+**Roll back:** run `flynest-promote-prod` with `ACTION` = `rollback` and approve it (9.7). Do not revert the promotion
+commit by hand: DEV would still run the bad image, and the next release would bring it back.
 
 A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends with `Cluster ready (prod)`). To run a newer `bootstrap.sh` on the running server: upload it with `aws s3 cp scripts/bootstrap.sh s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh --profile flynest`, then on the server `sudo /snap/bin/aws s3 cp s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh /usr/local/bin/flynest-bootstrap` and `sudo flynest-bootstrap prod`.
 
@@ -737,7 +763,7 @@ job ([ADR-0016](adr/0016-daily-export.md)). Each run adds new files; raw files a
 
 - S3: `s3://trainee-30259-flynest-s3-data-raw/<table>/date=YYYY-MM-DD/run=<UTC time>.jsonl`, and `manifest/…` with
   the row count and amount per table.
-- Databricks: the same files in `/Volumes/workspace/flynest/raw/`, then the job `trainee-30259-flynest-count-bookings`
+- Databricks: the same files in `/Volumes/workspace/flynest/raw/`, then the job `trainee-30259-flynest-daily-pipeline`
   in the Free Edition workspace `https://dbc-5778f818-1694.cloud.databricks.com`.
 
 The commands below run on the PROD server (Session Manager, section 4), except the S3 one (laptop, WSL).
@@ -771,16 +797,17 @@ sudo kubectl -n flynest create job export-manual-5 --from=cronjob/daily-export
 ```
 
 **Export an earlier day again.** Write the Job to a file, set `RUN_DATE` to the day (for example `"2026-12-18"`)
-in the editor, then create it. The new files are added next to the earlier ones.
+in the editor, then create it. The new files are added next to the earlier ones, and Databricks processes that day.
+Keep the name `export-manual-<number>`: the alert `DailyExportFailed` watches only `daily-export-…` and `export-manual-…`.
 
 ```bash
-sudo kubectl -n flynest create job export-again-1 --from=cronjob/daily-export --dry-run=client -o yaml > export-again.yaml
+sudo kubectl -n flynest create job export-manual-6 --from=cronjob/daily-export --dry-run=client -o yaml > export-manual-6.yaml
 ```
 ```bash
-nano export-again.yaml
+nano export-manual-6.yaml
 ```
 ```bash
-sudo kubectl -n flynest apply -f export-again.yaml
+sudo kubectl -n flynest apply -f export-manual-6.yaml
 ```
 
 **The `DailyExportFailed` email.** A run failed; failed runs are not retried by themselves. Read its logs (above),
