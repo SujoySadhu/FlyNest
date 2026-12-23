@@ -31,7 +31,7 @@
 | 1.15 | 22 Dec 2026 | Sujoy (trainee 30259) | PROD follows `release/prod`: release and roll back in Jenkins (9.7, 10.3); an earlier day exported again is also processed as that day (12) |
 | 1.16 | 22 Dec 2026 | Sujoy (trainee 30259) | Network policies, pod security, office-only access and the S3 endpoint (14); two missing restore steps (13) |
 | 1.17 | 23 Dec 2026 | Sujoy (trainee 30259) | Bring back the whole server with `restore-all.sh` (13), as measured in the recovery drill |
-| 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling and the load test (15) |
+| 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling, the load test and the queue test (15) |
 
 ## 1. Purpose
 
@@ -1107,6 +1107,15 @@ docker run --rm -i -e BASE_URL=http://192.168.56.10 grafana/k6:1.8.3 run - < /va
 ```
 
 It ends with a summary. A tick in `THRESHOLDS` means that the service level was held.
+
+**Test the email queue, in DEV only.** This puts 8,000 test emails into RabbitMQ; within about 30 seconds
+notification-service should have 3 pods (DEV shell):
+
+```bash
+sudo kubectl -n flynest exec -i deploy/notification-service -- python - < /vagrant/tests/load/fill-email-queue.py
+```
+
+Results of both tests: [load test report](reports/load-test.md).
 
 | Problem | Cause | What to do |
 | --- | --- | --- |
