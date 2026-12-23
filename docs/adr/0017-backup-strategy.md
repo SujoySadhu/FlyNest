@@ -56,4 +56,5 @@ How it works ([deploy/overlays/prod/db-backup.yaml](../../deploy/overlays/prod/d
 | `backup-manual-1` in PROD, 21 Dec 11:05: five dumps in S3; the upload log shows `assumed-role/trainee-30259-flynest-role-backup` | The backup works end to end with its own role | Done ([T4.1.1 #660054](https://redmine.bjitgroup.com/issues/660054)) |
 | Scheduled run `db-backup-29963920`, 21 Dec 12:40, finished in 18 s | The schedule runs by itself | Done |
 | Timed restore of `bookings` from the 12:40 dump after dropping the database, 21 Dec: RTO 9 min 17 s, RPO 13 min (design limit about 4 h); booking FNHHKD back; `HighErrorRate` alert fired after 7 min | RTO under 30 minutes, RPO 4 hours or less ([report](../reports/restore-test.md)) | Done ([T4.1.2 #660055](https://redmine.bjitgroup.com/issues/660055)) |
+| The whole PROD server replaced on 23 Dec and all five databases restored: 26 minutes to a passed smoke test, every booking back ([report](../reports/recovery-drill.md)) | A lost disk can be recovered in under 30 minutes | Done |
 | `aws ec2 create-snapshot` of our own volume refused with an explicit deny | Disk snapshots are not possible for trainees | Done (21 Dec) |

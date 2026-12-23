@@ -117,3 +117,8 @@ each image was pulled within a minute or two of being pushed back, which is the 
 overlay uses it), so the backup did not save it. Jenkins builds it again when the data work needs it (Week 3).
 `exporter` has never had an image (planned for Week 4). Follow-up: the backup should save every FlyNest repository,
 not only the deployed images. Command: `aws ecr describe-repositories --query "repositories[?starts_with(repositoryName,'trainee-30259')].repositoryName"`.
+
+## Later run: Wed 23 Dec 2026, PROD with its data
+
+The PROD server was replaced again, this time followed by a restore of all five databases: 26 minutes until the smoke test
+passed. Times and findings: [recovery drill](recovery-drill.md).

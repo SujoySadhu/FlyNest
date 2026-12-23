@@ -54,4 +54,4 @@ and closed the same morning with `REVOKE`; the check shows only `booking_user` c
    every 5 seconds if it is ready. Without its database the answer is an error (503), and `HighErrorRate` counts it. So a
    lost database is noticed while PROD runs, also with no visitors.
 4. **No snapshots for trainees.** A lost disk is covered by rebuilding the server from code and restoring the dumps
-   (ADR-0017). The full rebuild is proved later in Week 4.
+   (ADR-0017). Proved on 23 Dec: [recovery drill](recovery-drill.md).
