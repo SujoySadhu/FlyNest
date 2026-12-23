@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2.0 |
-| Date | 23 December 2026 |
+| Version | 2.1 |
+| Date | 24 December 2026 |
 | Owner | Sujoy (trainee 30259) |
 | Applies to | FlyNest PROD, DEV and the CI and monitoring tools |
 
@@ -924,7 +924,7 @@ Run in PowerShell, in `infra\vagrant`.
 | `vagrant ssh` requests a password | The first start was interrupted | Destroy the VM and create it again |
 | `VERR_ALREADY_EXISTS` | The folder of the old VM remains | Destroy the VM, delete `$HOME\VirtualBox VMs\<vm name>`, create it again |
 | `VERR_SSM_LOAD_CONFIG_MISMATCH` | The VM was saved in a different VirtualBox mode | `VBoxManage discardstate <vm name>`, then `vagrant up <vm>` |
-| `Signature expired` from AWS, or `System clock synchronized: no` | The VM's clock is wrong | `vagrant provision <vm> --provision-with clock` |
+| `Signature expired` from AWS, or `System clock synchronized: no` | The VM's clock is wrong, usually after the workstation slept. It is corrected within about a minute, and Jenkins waits for it | If it stays wrong: `vagrant provision <vm> --provision-with clock` |
 | `JSON::ParserError` in `synced_folders.rb` | A Vagrant state file is damaged | `Remove-Item .vagrant\machines\<vm>\virtualbox\synced_folders`, then `vagrant reload <vm>`. Vagrant creates the file again |
 | `JSON::ParserError` in `cleanup_disks.rb` | A Vagrant state file is damaged | `Set-Content -Path .vagrant\machines\<vm>\virtualbox\disk_meta -Value '{}' -NoNewline`, then `vagrant up <vm>` |
 | `lookup github.com … server misbehaving` | The network's DNS server refuses GitHub | `vagrant provision <vm> --provision-with dns`. Then, in `dev`: `sudo kubectl -n kube-system rollout restart deployment coredns`; in `ops`: `sudo systemctl restart docker` |
@@ -1559,6 +1559,7 @@ docker restart vagrant-grafana-1
 | `TargetNotConnected` | The server is still starting | Repeat after 3 minutes |
 | No DEV data | The DEV VM is stopped or starting | `vagrant up dev` |
 | Login as `admin` fails | The password differs from the file | `vagrant provision ops` |
+| No data at all, and no pod `prometheus-monitoring-kube-prometheus-prometheus-0` in the namespace `monitoring` | The Prometheus operator started before the object types existed | On the affected server: `sudo kubectl -n monitoring rollout restart deployment monitoring-kube-prometheus-operator` |
 | `migration failed` in the Grafana log, and Grafana restarts repeatedly | The database was damaged during its creation | On the ops VM: `docker rm -f vagrant-grafana-1`, then `docker volume rm vagrant_grafana_data`. Then `vagrant provision ops`. Nothing is lost, because the dashboards are files |
 
 ### 6.5 Query Prometheus directly
@@ -2635,36 +2636,28 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 
 ### 13.3 Destroy and rebuild all environments
 
-**Impact:** everything is deleted, including all backups.
+**Impact:** everything is deleted in AWS and on the VMs. Data that PROD received after its last backup is lost.
 
 **Prerequisites**
 
 - The secret files exist on the workstation (section [2.7](#27-create-the-secrets)).
-- `skopeo` and `vagrant.exe` are available in WSL.
-- The following items are saved, because the scripts do not save them:
+- `skopeo` and `vagrant.exe` are available in WSL, and at least 10 GB of disk space are free.
+- The newest database backup is recent. If necessary, create one (section [10.2](#102-back-up-the-databases-now)).
+- The workstation is in the office network, connected to power, and set to never sleep (Windows: Settings, System, Power). Sleep stops the VMs and their clocks.
 
 | Item | Before the destruction | After the rebuild |
 | --- | --- | --- |
-| Database backups | Create a backup (section [10.2](#102-back-up-the-databases-now)), then copy it to the workstation | Copy it back to S3, then restore all databases (section [10.5](#105-restore-the-whole-server), step 7) |
-| Raw data of the daily export | Copy it to the workstation | Copy it back to S3 |
+| Deployed images, Databricks token | Saved by `destroy-all.sh` | Restored by `setup-all.sh` |
+| Database backups, raw data | Saved by `destroy-all.sh` | Copied to S3 by `setup-all.sh`. The databases are restored in step 4 |
 | Image signatures | Not possible | The first run of `flynest-build` builds and signs all services. They are then released |
-| Jenkins build history | Save the required evidence | Not restored. Build numbers start again at 1 |
-
-**Copy to the workstation**
-
-```bash
-aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/ ~/flynest-backup/pg/ --recursive --profile flynest
-```
-```bash
-aws s3 cp s3://trainee-30259-flynest-s3-data-raw/ ~/flynest-backup/raw/ --recursive --profile flynest
-```
+| Jenkins build history, metrics and logs | Save the required evidence | Not restored. Build numbers start again at 1 |
 
 **Procedure**
 
-1. Destroy everything. The script saves the deployed images and the Databricks token.
+1. Destroy everything:
 
    ```bash
-   ./scripts/destroy-all.sh
+   ./scripts/destroy-all.sh 2>&1 | tee ~/flynest-backup/destroy-all.log
    ```
 
 2. Rebuild everything:
@@ -2673,25 +2666,20 @@ aws s3 cp s3://trainee-30259-flynest-s3-data-raw/ ~/flynest-backup/raw/ --recurs
    ./scripts/setup-all.sh 2>&1 | tee ~/flynest-backup/setup-all.log
    ```
 
-3. Confirm the new subscription in the email from AWS Notifications.
-4. Copy the saved data back to S3:
+3. Confirm the new subscription in the email from AWS Notifications. Alarms are not delivered before the confirmation.
+4. Restore the databases. `setup-all.sh` prints the commands at its end, with the server ID and the newest backup run.
+5. Wait for the first run of `flynest-build`. It starts automatically and builds all services, because the new Jenkins has no earlier build.
+6. Release to PROD (section [4.3](#43-release-to-prod)).
 
-   ```bash
-   aws s3 cp ~/flynest-backup/pg/ s3://trainee-30259-flynest-s3-backup/pg/ --recursive --profile flynest
-   ```
-   ```bash
-   aws s3 cp ~/flynest-backup/raw/ s3://trainee-30259-flynest-s3-data-raw/ --recursive --profile flynest
-   ```
+**Verification**
 
-5. Upload the restore script and restore all databases on the new server (section [10.5](#105-restore-the-whole-server), steps 3 and 7).
-6. Wait for the first run of `flynest-build`. It starts automatically and builds all services, because the new Jenkins has no earlier build. If it
-   started before DEV was ready, select **Build Now** once more.
-7. Release to PROD (section [4.3](#43-release-to-prod)).
+- The smoke tests of PROD and DEV pass.
+- All applications are `Synced` and `Healthy` on PROD and DEV (section [3.3](#33-check-platform-health)). The smoke test does not cover the monitoring.
+- The bookings are complete (section [3.6](#36-inspect-a-database-or-queue)).
 
-**Verification:** the smoke tests of PROD and DEV pass, and all applications are `Synced` and `Healthy`.
-
-**Test status:** tested on 11 December 2026 with two interruptions, which were corrected. The backup copy in the table above has not been
-tested as part of a full rebuild.
+**Test status:** completed on 24 December 2026 in 2 h 7 min, from the start of the destruction to both smoke tests. The run required unplanned
+corrections: the first start of Grafana, the first start of Prometheus on PROD, and the clock of the ops VM. The corrections are part of the
+scripts. A run with all corrections has not been recorded yet.
 
 ### 13.4 Remove the platform
 
@@ -2752,3 +2740,4 @@ aws resourcegroupstaggingapi get-resources --profile flynest --region us-east-1 
 | 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling, the load test and the queue test (15); what to do for five more alert emails (11.5) |
 | 1.19 | 23 Dec 2026 | Sujoy (trainee 30259) | Repeat a canary whose check found no numbers (9.8) |
 | 2.0 | 23 Dec 2026 | Sujoy (trainee 30259) | Reorganized into 13 chapters, with one place for each subject. New: build from zero (2), a response for every alert (7), incident response (8). Section numbers in older rows refer to the previous structure |
+| 2.1 | 24 Dec 2026 | Sujoy (trainee 30259) | Complete rebuild (13.3): the scripts save and copy back the data; new entries for Grafana and Prometheus (6.4) and the VM clock (3.9) |

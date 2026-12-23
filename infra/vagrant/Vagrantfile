@@ -18,12 +18,12 @@ Vagrant.configure("2") do |config|
   # so a clock fell behind after the laptop slept or a VM stopped suddenly, and AWS refused
   # Jenkins's requests ("Signature expired": AWS allows at most 15 minutes of difference).
   #   set-ntp true           starts the time service now and at every boot
-  #   PollIntervalMaxSec=300 checks the time at least every 5 minutes (the default can be 34)
+  #   PollIntervalMaxSec=64 checks the time about every minute (the default can be 34 minutes)
   # run: "always" repeats this on every "vagrant up", so the clock is right from the start.
   config.vm.provision "clock", type: "shell", run: "always", inline: <<-SHELL
     set -euo pipefail
     mkdir -p /etc/systemd/timesyncd.conf.d
-    printf '[Time]\\nPollIntervalMaxSec=300\\n' > /etc/systemd/timesyncd.conf.d/flynest.conf
+    printf '[Time]\\nPollIntervalMaxSec=64\\n' > /etc/systemd/timesyncd.conf.d/flynest.conf
     timedatectl set-ntp true
     systemctl restart systemd-timesyncd
   SHELL

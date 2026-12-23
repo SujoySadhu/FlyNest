@@ -5,7 +5,7 @@
 #   ./scripts/destroy-all.sh --final   at handover: also revokes the Databricks token
 # Destroys: the three Terraform stacks (everything in AWS) and the dev and ops VMs.
 # Keeps on the laptop, never in Git: the secrets/ folder and ~/flynest-backup (the saved images
-# of both overlays, DEV and PROD).
+# of both overlays, DEV and PROD; the database backups; the raw data of the daily export).
 set -euo pipefail
 
 PROFILE="flynest"
@@ -17,6 +17,9 @@ TOKEN_PARAM="$SECRET_PATH/prod/databricks-token"   # the token PROD uses; the en
 TOKEN_FILE="secrets/databricks-token"
 DATABRICKS_HOST="https://dbc-5778f818-1694.cloud.databricks.com"   # workspace address (not a secret)
 BACKUP_DIR="$HOME/flynest-backup/images"
+DATA_DIR="$HOME/flynest-backup"
+BACKUP_BUCKET="trainee-30259-flynest-s3-backup"
+RAW_BUCKET="trainee-30259-flynest-s3-data-raw"
 
 # Terraform stacks, newest first: later stacks depend on earlier ones.
 # bootstrap holds the state bucket, so it is always destroyed last.
@@ -108,6 +111,25 @@ backup_images() {
   done
 }
 
+# Copy the database backups and the raw data to the laptop, because their buckets are deleted.
+# Stops the script, before anything is deleted, if no run has all five databases.
+# A bucket that is already gone (the script runs a second time) is skipped: its copy exists.
+save_data() {
+  local run
+  if aws_cli s3api head-bucket --bucket "$BACKUP_BUCKET" >/dev/null 2>&1; then
+    aws_cli s3 sync "s3://$BACKUP_BUCKET/pg/" "$DATA_DIR/pg/" --only-show-errors
+  fi
+  if aws_cli s3api head-bucket --bucket "$RAW_BUCKET" >/dev/null 2>&1; then
+    aws_cli s3 sync "s3://$RAW_BUCKET/" "$DATA_DIR/raw/" --only-show-errors
+  fi
+  run=$(python3 scripts/newest-backup.py "$DATA_DIR/pg") || {
+    echo "FAILED: no complete database backup. Create one first (Runbook 10.2). Nothing was deleted." >&2
+    return 1
+  }
+  echo "Database backups saved. Newest complete run: $run (UTC). Later changes in PROD are lost."
+  echo "Raw data saved: $(find "$DATA_DIR/raw" -type f 2>/dev/null | wc -l) files"
+}
+
 # Delete a user's access keys, so Terraform can delete the user (the key is not in Terraform).
 delete_access_keys() {
   local user=$1 key
@@ -169,6 +191,8 @@ read -rp "Type 'destroy' to delete everything listed above: " answer
 if [ "$FINAL" = true ]; then
   revoke_databricks_tokens
 else
+  log "Saving the database backups and the raw data to $DATA_DIR"
+  save_data
   log "Saving the deployed images to $BACKUP_DIR"
   backup_images
   save_databricks_token

@@ -38,7 +38,13 @@ spec:
         # Only our own alert rules (deploy/base/monitoring.yaml), not the chart's long default list.
         defaultRules:
           create: false
+        # The order on a new server. The operator checks only once, at its start, which object types
+        # exist. It started too early once (24 Dec), and Prometheus was never created. So Argo CD
+        # installs everything else first (wave 0, with the types), then the operator (wave 1), then
+        # Prometheus and Alertmanager (wave 2). It waits until each wave is healthy.
         prometheusOperator:
+          annotations:
+            argocd.argoproj.io/sync-wave: "1"
           # No admission webhooks: they need extra jobs and certificates, and we do not need them.
           # Without them the operator has no certificate, so its own TLS is turned off too.
           admissionWebhooks:
@@ -57,11 +63,15 @@ spec:
             requests: {cpu: 10m, memory: 16Mi}
             limits: {memory: 48Mi}
         alertmanager:
+          annotations:
+            argocd.argoproj.io/sync-wave: "2"
           alertmanagerSpec:
             resources:
               requests: {cpu: 10m, memory: 32Mi}
               limits: {memory: 64Mi}
         prometheus:
+          annotations:
+            argocd.argoproj.io/sync-wave: "2"
           # A fixed port on the node (30090) for the one Grafana on the ops VM (T3.2.2, ADR-0015).
           # DEV: reached over the laptop's private network. PROD: the security group opens only 80
           # and 443, so this port is reached only through a Session Manager tunnel.
@@ -102,3 +112,10 @@ spec:
       # The chart's new object types (CRDs) are too large for the normal way of applying,
       # which keeps a full copy in a note on each object. Server-side apply does not need it.
       - ServerSideApply=true
+    # A failed sync is tried again up to 10 times: 30 s, 1 m, 2 m, 4 m, then every 5 m.
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

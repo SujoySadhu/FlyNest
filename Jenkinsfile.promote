@@ -55,6 +55,8 @@ pipeline {
                                               usernameVariable: 'AWS_ACCESS_KEY_ID',
                                               passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
               sh '''
+                # AWS refuses a wrong clock, for example after the laptop has slept.
+                bash scripts/ci-wait-clock.sh
                 # Cosign reads the signature from ECR: a private Docker login, deleted at the end.
                 export DOCKER_CONFIG="$(mktemp -d)"
                 trap 'rm -rf "$DOCKER_CONFIG"' EXIT
