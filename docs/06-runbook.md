@@ -1559,6 +1559,7 @@ docker restart vagrant-grafana-1
 | `TargetNotConnected` | The server is still starting | Repeat after 3 minutes |
 | No DEV data | The DEV VM is stopped or starting | `vagrant up dev` |
 | Login as `admin` fails | The password differs from the file | `vagrant provision ops` |
+| `migration failed` in the Grafana log, and Grafana restarts repeatedly | The database was damaged during its creation | On the ops VM: `docker rm -f vagrant-grafana-1`, then `docker volume rm vagrant_grafana_data`. Then `vagrant provision ops`. Nothing is lost, because the dashboards are files |
 
 ### 6.5 Query Prometheus directly
 

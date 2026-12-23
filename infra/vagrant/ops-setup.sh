@@ -44,7 +44,19 @@ docker compose -f /vagrant/infra/vagrant/ops-compose.yml ps
 
 # 5. Grafana's admin password. The setting in ops-compose.yml is used only when Grafana starts
 #    for the very first time, so the password is also set here on every run (from the same file).
-#    Grafana needs a few seconds to start, so this is tried up to 6 times, 10 seconds apart.
+#    A new Grafana creates its database first. A password change at the same moment damages that
+#    database, so the script waits (up to 5 minutes) until Grafana reports that it is ready.
+log "Waiting until Grafana is ready"
+for attempt in $(seq 60); do
+  if curl -fs http://localhost:3000/api/health >/dev/null; then
+    break
+  fi
+  if [ "$attempt" -eq 60 ]; then
+    echo "Grafana did not become ready (Runbook 6.4)" >&2
+    exit 1
+  fi
+  sleep 5
+done
 log "Setting Grafana's admin password from secrets/grafana/admin-password"
 for attempt in 1 2 3 4 5 6; do
   if docker compose -f /vagrant/infra/vagrant/ops-compose.yml exec -T grafana \
