@@ -1,19 +1,36 @@
 {
   "uid": "flynest-business",
   "title": "FlyNest business",
-  "description": "What customers do: bookings, payments, refunds and seat holds, in DEV or PROD (T3.2.4). Revenue in taka is not counted by the services; it comes from the daily Databricks report (Week 4).",
+  "description": "Bookings, payments and refunds in the selected time, for DEV or PROD. The revenue is in the daily Databricks report.",
   "tags": [
     "flynest"
   ],
   "timezone": "Asia/Dhaka",
-  "refresh": "1m",
+  "refresh": "30s",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "time": {
     "from": "now-6h",
     "to": "now"
   },
+  "graphTooltip": 1,
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "FlyNest dashboards",
+      "tags": [
+        "flynest"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -35,242 +52,24 @@
   "panels": [
     {
       "id": 1,
-      "type": "timeseries",
-      "title": "Bookings per hour, by result",
-      "description": "Booking outcomes per hour (for example held, confirmed, cancelled, expired, sold out).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
-      },
+      "type": "row",
+      "title": "In the selected time",
+      "collapsed": false,
       "gridPos": {
-        "h": 8,
-        "w": 12,
+        "h": 1,
+        "w": 24,
         "x": 0,
         "y": 0
       },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${env}"
-          },
-          "expr": "sum by (result) (increase(flynest_bookings_total[1h]))",
-          "legendFormat": "{{result}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
+      "panels": []
     },
     {
-      "id": 2,
-      "type": "timeseries",
-      "title": "Payments per hour, by result",
-      "description": "Card payment attempts per hour: approved or declined.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 0
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${env}"
-          },
-          "expr": "sum by (result) (increase(flynest_payments_attempts_total[1h]))",
-          "legendFormat": "{{result}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 3,
-      "type": "timeseries",
-      "title": "Seat holds per hour",
-      "description": "Seat holds made by flight-service: new holds and repeated requests for the same booking.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${env}"
-          },
-          "expr": "sum by (result) (increase(flynest_holds_total[1h]))",
-          "legendFormat": "{{result}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 4,
-      "type": "timeseries",
-      "title": "Refunds per hour, by reason",
-      "description": "Refunds per hour (for example a cancellation, or a late payment that was refunded).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 8
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${env}"
-          },
-          "expr": "sum by (reason) (increase(flynest_refunds_total[1h]))",
-          "legendFormat": "{{reason}}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0,
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "id": 5,
       "type": "stat",
-      "title": "Refunded in the selected time",
-      "description": "Taka refunded to customers in the selected time.",
+      "title": "Started",
+      "description": "A customer chose seats. They are held for 15 minutes.",
       "datasource": {
         "type": "prometheus",
         "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 8,
-        "x": 0,
-        "y": 16
       },
       "targets": [
         {
@@ -279,13 +78,38 @@
             "type": "prometheus",
             "uid": "${env}"
           },
-          "expr": "sum(increase(flynest_refund_amount_bdt_total[$__range]))",
-          "instant": true
+          "expr": "round((sum (increase(flynest_bookings_total{namespace=\"flynest\", result=\"held\"}[$__range])) or vector(0)) + (sum (min_over_time(flynest_bookings_total{namespace=\"flynest\", result=\"held\"}[$__range]) unless flynest_bookings_total{namespace=\"flynest\", result=\"held\"} offset $__range) or vector(0)))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1F60C4",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No requests in this period",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
+                }
+              }
+            }
+          ],
           "decimals": 0
         },
         "overrides": []
@@ -300,23 +124,28 @@
         },
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "value"
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 1
       }
     },
     {
-      "id": 6,
       "type": "stat",
-      "title": "Search cache hits",
-      "description": "Share of flight searches answered from the Redis cache in the last hour.",
+      "title": "Confirmed",
+      "description": "Bookings that were paid.",
       "datasource": {
         "type": "prometheus",
         "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 8,
-        "x": 8,
-        "y": 16
       },
       "targets": [
         {
@@ -325,14 +154,39 @@
             "type": "prometheus",
             "uid": "${env}"
           },
-          "expr": "sum(rate(flynest_search_cache_total{result=\"hit\"}[1h])) / sum(rate(flynest_search_cache_total[1h]))",
-          "instant": true
+          "expr": "round((sum (increase(flynest_bookings_total{namespace=\"flynest\", result=\"confirmed\"}[$__range])) or vector(0)) + (sum (min_over_time(flynest_bookings_total{namespace=\"flynest\", result=\"confirmed\"}[$__range]) unless flynest_bookings_total{namespace=\"flynest\", result=\"confirmed\"} offset $__range) or vector(0)))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit",
-          "decimals": 1
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#299c46",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No requests in this period",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
+                }
+              }
+            }
+          ],
+          "decimals": 0
         },
         "overrides": []
       },
@@ -346,26 +200,635 @@
         },
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "value"
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 1
       }
     },
     {
-      "id": 7,
-      "type": "text",
-      "title": "About revenue",
-      "gridPos": {
-        "h": 6,
-        "w": 8,
-        "x": 16,
-        "y": 16
+      "type": "stat",
+      "title": "Cancelled",
+      "description": "Bookings cancelled by the customer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "round((sum (increase(flynest_bookings_total{namespace=\"flynest\", result=\"cancelled\"}[$__range])) or vector(0)) + (sum (min_over_time(flynest_bookings_total{namespace=\"flynest\", result=\"cancelled\"}[$__range]) unless flynest_bookings_total{namespace=\"flynest\", result=\"cancelled\"} offset $__range) or vector(0)))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No requests in this period",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
+                }
+              }
+            }
+          ],
+          "decimals": 0
+        },
+        "overrides": []
       },
       "options": {
-        "mode": "markdown",
-        "content": "Revenue in taka is **not** counted by the services, so Prometheus cannot show it. It comes from the daily Databricks report (Week 4, T4.3.2)."
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Card declined",
+      "description": "Card payments that the payment service declined.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "round((sum (increase(flynest_payments_attempts_total{namespace=\"flynest\", result=\"declined\"}[$__range])) or vector(0)) + (sum (min_over_time(flynest_payments_attempts_total{namespace=\"flynest\", result=\"declined\"}[$__range]) unless flynest_payments_attempts_total{namespace=\"flynest\", result=\"declined\"} offset $__range) or vector(0)))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No requests in this period",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
+                }
+              }
+            }
+          ],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "id": 5,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Refunded",
+      "description": "Taka refunded to customers.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "round(sum(increase(flynest_refund_amount_bdt_total{namespace=\"flynest\"}[$__range]))) or vector(0)",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: BDT",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e7681",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No requests in this period",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
+                }
+              }
+            }
+          ],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 26
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Cache hits",
+      "description": "Share of flight searches answered from Redis, without the database.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "sum(increase(flynest_search_cache_total{result=\"hit\"}[$__range])) / sum(increase(flynest_search_cache_total[$__range]))",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1F60C4",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "No requests in this period",
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
+                }
+              }
+            }
+          ],
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 1
+      }
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Over time, for each 5 minutes",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Bookings",
+      "description": "held: seats chosen. confirmed: paid. cancelled: by the customer. expired: not paid within 15 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "round((sum by (result) (increase(flynest_bookings_total{namespace=\"flynest\"}[5m])) + sum by (result) (min_over_time(flynest_bookings_total{namespace=\"flynest\"}[5m]) unless flynest_bookings_total{namespace=\"flynest\"} offset 5m)) or sum by (result) (min_over_time(flynest_bookings_total{namespace=\"flynest\"}[5m]) unless flynest_bookings_total{namespace=\"flynest\"} offset 5m) or sum by (result) (increase(flynest_bookings_total{namespace=\"flynest\"}[5m])))",
+          "legendFormat": "{{result}}",
+          "interval": "5m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "No bookings in this period",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "drawStyle": "bars",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMax": 3
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#299c46",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "held"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "confirmed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#299c46"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cancelled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e7681"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "expired"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#EAB839"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "sold_out"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d44a3a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "not_bookable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 9,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Payments",
+      "description": "approved: paid. declined: card refused. unavailable: the payment service did not answer.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "round((sum by (result) (increase(flynest_payments_attempts_total{namespace=\"flynest\"}[5m])) + sum by (result) (min_over_time(flynest_payments_attempts_total{namespace=\"flynest\"}[5m]) unless flynest_payments_attempts_total{namespace=\"flynest\"} offset 5m)) or sum by (result) (min_over_time(flynest_payments_attempts_total{namespace=\"flynest\"}[5m]) unless flynest_payments_attempts_total{namespace=\"flynest\"} offset 5m) or sum by (result) (increase(flynest_payments_attempts_total{namespace=\"flynest\"}[5m])))",
+          "legendFormat": "{{result}}",
+          "interval": "5m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "No payments in this period",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "drawStyle": "bars",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "axisSoftMax": 3
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#299c46",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "approved"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#299c46"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "declined"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#EAB839"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "unavailable"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d44a3a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "late_refunded"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B877D9"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 10,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 7
       }
     }
-  ],
-  "annotations": {
-    "list": []
-  }
+  ]
 }

@@ -1471,7 +1471,7 @@ then deploys the platform.
 - Measurements cover 09:00 to 17:00 on working days. Health checks are excluded.
 - Prometheus calculates the values from the metrics of the services and keeps them for 7 days.
 - The dashboard **FlyNest service levels** shows the current values, the error budget and the burn rate (section [6.3](#63-view-metrics-in-grafana)).
-- `No requests yet` indicates a period outside service hours or without requests.
+- `No requests in this period` indicates a period outside service hours or without requests.
 
 **Reference:** definitions, formulas and alerts are in [service levels](slo.md).
 
@@ -1488,13 +1488,14 @@ then deploys the platform.
    ```
 
 2. Open [http://192.168.56.20:3000](http://192.168.56.20:3000). User: `admin`. Password: file `secrets/grafana/admin-password`.
-3. Open **Dashboards → FlyNest** and select the **Environment**.
+3. Open **Dashboards → FlyNest → FlyNest overview** and select the **Environment**. The buttons at the top open the other dashboards.
 
 | Dashboard | Content |
 | --- | --- |
-| FlyNest platform | CPU, memory and disk of the server; use per pod |
-| FlyNest services | Requests, errors and response time per service; restarts; queues |
-| FlyNest business | Bookings, payments, seat holds and refunds |
+| FlyNest overview | First page to open: health of each service, active alerts, service levels, server usage, last backup and export, running pods |
+| FlyNest platform | CPU, memory and disk of the server; memory of each service compared with its limit |
+| FlyNest services | Requests, errors and response time of each service; running pods; restarts; waiting emails |
+| FlyNest business | Bookings, payments and refunds in the selected time |
 | FlyNest service levels | Service levels, error budget and burn rate |
 
 **Queries for Explore** (data source `DEV` or `PROD`, mode **Code**)
