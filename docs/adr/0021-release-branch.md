@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-22 | [T4.2.3 #664309](https://redmine.bjitgroup.com/issues/664309) |
+| Accepted | 2026-12-22 | [T4.2.3 #664309](https://redmine.bjitgroup.com/issues/664309) |
 
 ## Context
 - *"A change to one service reaches PROD without manual steps except our approval: tested, security-checked, and the same build that passed DEV. A bad release can be rolled back without downtime"* (*Project Handbook, §4, need 4*).
@@ -58,5 +58,5 @@ Why:
 | Evidence | Proves | State |
 |---|---|---|
 | Ten cases against a throwaway Git server with a simulated DEV, 22 Dec: releases with and without images, refusals (DEV behind, DEV Degraded, unsigned image, `main` moved during the approval), a rollback with DEV broken, and a release after it | The job's logic is right, and it refuses unsafe releases | Done |
-| A harmless change merged to `main`: in DEV, not in PROD; after the approval, in PROD | The approval gates configuration | Planned (T4.2.3) |
-| `kubectl get applications` in PROD: `root`, `flynest`, `flynest-monitoring` on `release/prod` | PROD no longer follows `main` | Planned (T4.2.3) |
+| A harmless change merged to `main`: in DEV, not in PROD; after the approval, in PROD | The approval gates configuration | Done: the network policies were in DEV on 22 Dec while PROD had none, and reached PROD after approval #8 on 23 Dec ([#664309](https://redmine.bjitgroup.com/issues/664309)) |
+| `kubectl get applications` in PROD: `root`, `flynest`, `flynest-monitoring` on `release/prod` | PROD no longer follows `main` | Done, also on the server that was built new on 23 Dec |

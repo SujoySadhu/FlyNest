@@ -29,4 +29,4 @@
 | 0018 | Databricks medallion pipeline with Asset Bundles | T4.3.1 | Planned (reserved) |
 | [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Accepted |
 | 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |
-| [0021](0021-release-branch.md) | PROD follows a release branch that only the promotion job moves | T4.2.3 (review point 3.2) | Proposed |
+| [0021](0021-release-branch.md) | PROD follows a release branch that only the promotion job moves | T4.2.3 (review point 3.2) | Accepted |

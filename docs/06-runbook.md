@@ -30,6 +30,7 @@
 | 1.14 | 21 Dec 2026 | Sujoy (trainee 30259) | Database backups and restore (13); the `RedisDown` alert (11.5) |
 | 1.15 | 22 Dec 2026 | Sujoy (trainee 30259) | PROD follows `release/prod`: release and roll back in Jenkins (9.7, 10.3); an earlier day exported again is also processed as that day (12) |
 | 1.16 | 22 Dec 2026 | Sujoy (trainee 30259) | Network policies, pod security, office-only access and the S3 endpoint (14); two missing restore steps (13) |
+| 1.17 | 23 Dec 2026 | Sujoy (trainee 30259) | Bring back the whole server with `restore-all.sh` (13), as measured in the recovery drill |
 
 ## 1. Purpose
 
@@ -479,7 +480,7 @@ A new server sets itself up on first boot (`/var/log/flynest-bootstrap.log` ends
 
 ### 10.6 Rebuild from zero
 
-- PROD: `terraform apply -replace=aws_instance.app` (in `infra/terraform/prod`), wait for `Cluster ready (prod)` (Argo CD then deploys the PROD overlay by itself), smoke test. About 15 minutes.
+- PROD: `terraform apply -replace=aws_instance.app` (in `infra/terraform/prod`), wait for `Cluster ready (prod)` (Argo CD then deploys the PROD overlay by itself), smoke test. About 15 minutes. The databases start empty; to bring the data back as well, use section 13, "Bring back the whole server".
 - DEV: `vagrant destroy -f dev`, then `vagrant up dev`; DEV syncs by itself; smoke test. About 17 minutes.
 - Times and findings: [rebuild log](reports/rebuild-log.md).
 
@@ -868,8 +869,62 @@ sudo kubectl -n flynest create job backup-manual-1 --from=cronjob/db-backup
 ```
 
 **Disk snapshots are not possible.** The academy's policies deny `ec2:CreateSnapshot` to trainees, even by
-hand (tested 21 Dec, ADR-0017). If the server's disk is lost, rebuild the server from code (section 10.7), then
-restore each database from its newest dump (below).
+hand (tested 21 Dec, ADR-0017). If the server or its disk is lost, use the next steps.
+
+**Bring back the whole server.** Measured on 23 Dec: 26 minutes, with every booking back
+([recovery drill](reports/recovery-drill.md)). **This deletes the PROD server and its disk for good.** If the old server
+still answers, make a last backup first (above).
+
+1. Find the newest backup run (laptop). Its name is the time in the file name, for example `20261223T034047Z`:
+
+   ```bash
+   aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
+   ```
+
+   This run must have five files, so this must print `5`:
+
+   ```bash
+   aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/ --recursive --profile flynest | grep -c <run>
+   ```
+
+2. Copy the restore script to S3, so the new server can read it (laptop):
+
+   ```bash
+   aws s3 cp scripts/restore-all.sh s3://trainee-30259-flynest-s3-backup/tools/restore-all.sh --profile flynest
+   ```
+
+3. Replace the server (laptop). Type `yes` only if the plan says `1 to add` and `1 to destroy`, and replaces nothing but
+   `aws_instance.app`:
+
+   ```bash
+   terraform -chdir=infra/terraform/prod apply -replace=aws_instance.app
+   ```
+
+4. The new server has a new ID. Wait about 3 minutes, then connect to it:
+
+   ```bash
+   terraform -chdir=infra/terraform/prod output -raw instance_id
+   ```
+   ```bash
+   aws ssm start-session --profile flynest --region us-east-1 --target <new ID>
+   ```
+
+5. On the server, check every minute until all six apps are Synced and Healthy (about 6 minutes after its start):
+
+   ```bash
+   sudo kubectl -n argocd get applications
+   ```
+
+6. Restore all five databases. It must end with `All five databases are restored`:
+
+   ```bash
+   sudo /snap/bin/aws s3 cp s3://trainee-30259-flynest-s3-backup/tools/restore-all.sh /tmp/restore-all.sh
+   ```
+   ```bash
+   sudo bash /tmp/restore-all.sh <run>
+   ```
+
+7. Run the smoke test with the new address (10.3); `bash scripts/server.sh status` shows it.
 
 **Restore one database from S3.** Measured on 21 Dec for `bookings`: 9 minutes 17 seconds from the loss to the
 data back; the restore steps alone take about 3 minutes. The example restores `bookings`; for another database,
