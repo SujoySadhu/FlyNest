@@ -50,6 +50,8 @@ spec:
             tcpSocket:
               port: redis
             periodSeconds: 20
+            # A busy server answers late; that is no reason to restart the pod (23 Dec).
+            timeoutSeconds: 5
           resources:
             requests: {cpu: 50m, memory: 48Mi}
             limits: {memory: 96Mi}

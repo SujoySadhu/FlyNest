@@ -98,6 +98,8 @@ spec:
             tcpSocket: {port: http}
             initialDelaySeconds: 20
             periodSeconds: 20
+            # A busy server answers late; that is no reason to restart the pod (23 Dec).
+            timeoutSeconds: 5
           resources:
             requests: {cpu: 50m, memory: 128Mi}
             limits: {memory: 256Mi}

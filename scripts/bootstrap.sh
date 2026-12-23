@@ -58,14 +58,15 @@ if ! echo "$ECR_PROVIDER_SHA256  $PROVIDER_DIR/ecr-credential-provider" | sha256
   rm /tmp/ecr-credential-provider
 fi
 
-# The kubelet reads these two files only when it starts, so k3s must restart
-# whenever they change. A checksum of both, before and after writing, tells us.
+# k3s reads these three files only when it starts, so it must restart
+# whenever they change. A checksum of all, before and after writing, tells us.
 log "Writing the kubelet image credential settings"
 mkdir -p /etc/flynest /etc/rancher/k3s/config.yaml.d
 PROVIDER_CONFIG=/etc/flynest/image-credential-providers.yaml
 KUBELET_ARGS_FILE=/etc/rancher/k3s/config.yaml.d/10-flynest-ecr.yaml
+K3S_ENV_FILE=/etc/default/k3s   # settings the k3s service reads when it starts
 # On a new server the files do not exist yet: "|| true" stops "set -e" from ending the script.
-before=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" 2>/dev/null | sha256sum || true)
+before=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" "$K3S_ENV_FILE" 2>/dev/null | sha256sum || true)
 cat > "$PROVIDER_CONFIG" <<'EOF'
 apiVersion: kubelet.config.k8s.io/v1
 kind: CredentialProviderConfig
@@ -90,7 +91,10 @@ kubelet-arg:
   - "image-credential-provider-config=$PROVIDER_CONFIG"
   - "image-credential-provider-bin-dir=$PROVIDER_DIR"
 EOF
-after=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" | sha256sum)
+# k3s kept 1.5 GB of the server's 4 GB after the KEDA install (PROD, 23 Dec), most of it no longer
+# needed. This makes it give memory back when it comes near 1000 MB; it never stops k3s.
+echo "GOMEMLIMIT=1000MiB" > "$K3S_ENV_FILE"
+after=$(cat "$PROVIDER_CONFIG" "$KUBELET_ARGS_FILE" "$K3S_ENV_FILE" | sha256sum)
 restart_k3s=false
 [ "$before" = "$after" ] || restart_k3s=true
 
@@ -99,7 +103,7 @@ installed=$(k3s --version 2>/dev/null | awk 'NR==1 {print $3}' || true)
 if [ "$installed" = "$K3S_VERSION" ]; then
   log "k3s $K3S_VERSION already installed"
   if [ "$restart_k3s" = true ]; then
-    log "Restarting k3s: the kubelet image credential settings changed"
+    log "Restarting k3s: its settings changed"
     systemctl restart k3s
   fi
 else
