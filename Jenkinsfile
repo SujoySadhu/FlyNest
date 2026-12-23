@@ -133,6 +133,8 @@ pipeline {
                          file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY_FILE'),
                          string(credentialsId: 'cosign-password', variable: 'COSIGN_PASSWORD')]) {
           sh '''
+            # AWS refuses a wrong clock, for example after the laptop has slept.
+            bash scripts/ci-wait-clock.sh
             # Keep the ECR login only for this stage: a private Docker config folder, deleted at the end.
             # Cosign reads the same login to store the signature next to the image.
             export DOCKER_CONFIG="$(mktemp -d)"

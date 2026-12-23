@@ -2,10 +2,11 @@
 # Build every FlyNest resource from code and bring the app back with one command, no manual steps.
 # Run from the repository root in WSL:  ./scripts/setup-all.sh
 # Needs, on the laptop and never in Git: the secrets/ folder, and ~/flynest-backup (the images
-# saved by destroy-all.sh). A new PROD server deploys the approved app by itself on first boot;
+# and the data saved by destroy-all.sh). A new PROD server deploys the approved app by itself on first boot;
 # later releases still need a person (ADR-0006).
-# Steps: AWS (Terraform) -> images back into ECR -> new access keys -> dev and ops VMs
-#        -> smoke test on PROD and DEV.
+# Steps: AWS (Terraform) -> images and data back into AWS -> new access keys -> dev and ops VMs
+#        -> smoke test on PROD and DEV. The databases are restored after that, on the server: the
+#        script prints the commands at the end.
 # The very first build has no saved images yet:  ./scripts/setup-all.sh --first-build
 # It builds AWS, the access keys and the ops VM, then stops. Jenkins builds the images next, and
 # the dev VM and the PROD server follow when the images exist (Runbook section 2).
@@ -20,6 +21,9 @@ esac
 PROFILE="flynest"
 REGION="us-east-1"
 BACKUP_DIR="$HOME/flynest-backup/images"
+DATA_DIR="$HOME/flynest-backup"
+BACKUP_BUCKET="trainee-30259-flynest-s3-backup"
+RAW_BUCKET="trainee-30259-flynest-s3-data-raw"
 SMOKE_VENV="$HOME/smoke-venv"
 DEV_URL="http://192.168.56.10"
 
@@ -91,6 +95,19 @@ restore_images() {
       || { echo "FAILED: $repo came back with a different digest" >&2; return 1; }
     echo "Restored: $repo:$tag ($digest)"
   done
+}
+
+# Copy the saved database backups and raw data back to S3, with the script that restores them.
+upload_data() {
+  if [ -d "$DATA_DIR/pg" ]; then
+    aws_cli s3 sync "$DATA_DIR/pg/" "s3://$BACKUP_BUCKET/pg/" --only-show-errors
+    echo "Database backups are back in S3"
+  fi
+  if [ -d "$DATA_DIR/raw" ]; then
+    aws_cli s3 sync "$DATA_DIR/raw/" "s3://$RAW_BUCKET/" --only-show-errors
+    echo "Raw data is back in S3: $(find "$DATA_DIR/raw" -type f | wc -l) files"
+  fi
+  aws_cli s3 cp scripts/restore-all.sh "s3://$BACKUP_BUCKET/tools/restore-all.sh" --only-show-errors
 }
 
 # New access key for a user that has none: the CI user (Jenkins) and the DEV pull user.
@@ -174,6 +191,8 @@ public_ip=$(terraform -chdir=infra/terraform/prod output -raw public_ip)
 
 # 4. The images PROD and DEV run, back into ECR with the same digests.
 if [ "$FIRST_BUILD" = false ]; then
+  log "Copying the saved data back to S3"
+  upload_data
   log "Restoring the saved images to ECR"
   restore_images
 fi
@@ -194,8 +213,9 @@ if [ "$FIRST_BUILD" = true ]; then
 fi
 
 # 6. The laptop VMs. --provision re-runs their setup, so a running VM picks up the new keys.
-log "Building the ops and dev VMs"
-(cd infra/vagrant && vagrant.exe up --provision ops dev)
+#    dev comes first: Jenkins on ops starts building at once, and then needs a working DEV.
+log "Building the dev and ops VMs"
+(cd infra/vagrant && vagrant.exe up --provision dev ops)
 
 # 7. The new PROD server deploys the app by itself on first boot (Argo CD syncs PROD by itself).
 #    Wait for it with the smoke test, then check DEV the same way.
@@ -205,3 +225,17 @@ smoke DEV "$DEV_URL" true
 
 minutes=$(( ($(date +%s) - started) / 60 ))
 log "Done in $minutes minutes. PROD: https://$public_ip   DEV: $DEV_URL"
+
+# 8. The databases are new and empty. Restoring them is a step on the server itself (Runbook 13.3).
+if run=$(python3 scripts/newest-backup.py "$DATA_DIR/pg" 2>/dev/null); then
+  cat <<TEXT
+
+Next: restore the databases from the saved run $run (Runbook 13.3).
+Open a shell on the server:
+  aws ssm start-session --profile $PROFILE --region $REGION --target $instance
+On the server, when every application is Synced and Healthy:
+  sudo kubectl -n argocd get applications
+  sudo /snap/bin/aws s3 cp s3://$BACKUP_BUCKET/tools/restore-all.sh /tmp/restore-all.sh
+  sudo bash /tmp/restore-all.sh $run
+TEXT
+fi
