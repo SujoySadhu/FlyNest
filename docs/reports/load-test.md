@@ -1,6 +1,6 @@
 # Load test: do the services grow and shrink by themselves? (T4.2.2)
 
-> Version 1.0, 23 Dec 2026, in DEV. Ticket [T4.2.2 #660059](https://redmine.bjitgroup.com/issues/660059). Why we scale this way:
+> Version 1.1, 23 Dec 2026 (1.0: the tests in DEV; 1.1: the release to PROD). Ticket [T4.2.2 #660059](https://redmine.bjitgroup.com/issues/660059). Why we scale this way:
 > [ADR-0022](../adr/0022-autoscaling.md). How to repeat it: [Runbook 15](../06-runbook.md).
 
 **Result in short.** With 50 customers at the same time, flight-service grew from 1 to 3 pods and booking-service from 1
@@ -47,6 +47,18 @@ notification-service stayed at 1, because it sent the emails faster than they ar
 | 12:35:34 | 0 | 3 pods |
 | 12:38:19 | 0 | **1 pod** |
 
+## In PROD: the release filled the memory
+
+The same settings reached PROD on 23 Dec at about 13:00. Scaling worked, but the server's memory did not stay where we expected.
+
+| Time | What happened |
+| --- | --- |
+| 13:02 to 13:04 | The busy server answered health checks too late. Kubernetes restarted web three times, and booking, flight, payment and redis once each, although they were healthy (exit code 0) |
+| 13:08 and 13:15 | Emails `PodCrashLooping` and `NodeMemoryHigh`. Grafana showed up to **93%** memory |
+| about 13:45 | Cause found: `k3s-server` alone held 1,506 MB. After a restart it needed 980 MB, and available memory rose from 369 to 769 MB |
+| about 15:45 | The fix was released: k3s has a soft memory limit of 1,000 MB, and health checks may take 5 seconds instead of 1 |
+| 16:15 | **757 MB available (about 80% used), and no new restart** |
+
 ## What we learned
 
 1. **The CPU limit is low on purpose, and reacts fast.** A pod reserves only 0.05 of a core, so a small rush is enough to
@@ -56,3 +68,4 @@ notification-service stayed at 1, because it sent the emails faster than they ar
 3. **Growing takes 15 to 45 seconds.** One pod had to carry the very first rush. The slowest search took 1.6 seconds.
 4. **The test ran in DEV,** on a laptop VM with 2 cores and 4 GB, the same size as PROD. PROD has the same settings, but was
    not loaded, because the test bookings would spoil the business report.
+5. **`kubectl top` shows less than the truth.** It said 81% while Grafana said 88%. Plan memory with Grafana.

@@ -32,6 +32,7 @@
 | 1.16 | 22 Dec 2026 | Sujoy (trainee 30259) | Network policies, pod security, office-only access and the S3 endpoint (14); two missing restore steps (13) |
 | 1.17 | 23 Dec 2026 | Sujoy (trainee 30259) | Bring back the whole server with `restore-all.sh` (13), as measured in the recovery drill |
 | 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling, the load test and the queue test (15); what to do for five more alert emails (11.5) |
+| 1.19 | 23 Dec 2026 | Sujoy (trainee 30259) | Repeat a canary whose check found no numbers (9.8) |
 
 ## 1. Purpose
 
@@ -394,8 +395,17 @@ sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '
 | Problem | Cause | What to do |
 | --- | --- | --- |
 | A Rollout is `Degraded` and its AnalysisRun is `Failed` | The new version failed the check | Expected protection. Read the AnalysisRun (above). In PROD, roll back in Jenkins (9.7), so that Git names the good version again. Fix the code, merge; the next release starts a new canary |
-| The AnalysisRun failed on `error-rate` or `latency` with an empty result | Prometheus has no numbers for the new pod: Prometheus was down, or the traffic Job did not run | Check `sudo kubectl -n monitoring get pods` and `sudo kubectl -n flynest get jobs`. Then roll back (9.7) and release again, or finish the release by hand if the version is known to be good |
+| The AnalysisRun failed on `error-rate` or `latency` with an empty result | Prometheus has no numbers for the new pod: Prometheus was down, or the traffic Job did not run | Check `sudo kubectl -n monitoring get pods` and `sudo kubectl -n flynest get jobs`. When Prometheus runs again, repeat the canary (below) |
 | The Rollout object type is missing on a new server ("no matches for kind Rollout") | The `flynest` app synced before `argo-rollouts` installed it | The app retries 10 times. If all retries ran out, start a sync by hand as in 11.5, with `flynest` in place of `flynest-monitoring` |
+
+**Repeat a canary** whose check found no numbers (`Value: []` in the AnalysisRun). Never do this when the check measured
+real errors or slow answers. The command removes the "aborted" mark, and the check starts again from the beginning:
+
+```bash
+sudo kubectl -n flynest patch rollout flight-service --subresource status --type merge -p '{"status":{"abort":false}}'
+```
+
+Argo CD continues with the rest of the release at its next try, within about 5 minutes.
 
 **Rehearse a bad release.** On 18 Dec 2026 a broken booking-service release in PROD was removed by itself after
 60 seconds, with no downtime; the steps, times and results are in the

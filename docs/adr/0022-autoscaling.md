@@ -34,6 +34,7 @@
 - **More pods do not help when the server itself is lost or full.** That needs more servers (Production Hardening Roadmap).
 - **Database connections.** At 3 pods each, all services together could open 105 connections in the worst case, and PostgreSQL allows 100. It cannot happen with today's load: each request uses one connection for a moment. Raise PostgreSQL's limit before raising the number of pods.
 - `replicas` is no longer in Git for these services, so Git shows the range, not the number running now.
+- **PROD has little spare memory.** At about 80% in quiet times there is room for a few more small pods, not for all three services at their maximum on a bad day. `NodeMemoryHigh` warns at 85%.
 - On a new server the `flynest` app must wait until KEDA is installed. It tries again by itself.
 
 **Revisit if**
@@ -45,4 +46,4 @@
 |---|---|---|
 | [Load test](../reports/load-test.md), 23 Dec, 50 customers: 1 → 3 and 1 → 2 pods, back to 1 in 3.5 minutes, no failed request, highest memory 83% | The web services grow and shrink, and the service levels hold | Done |
 | Queue test, 23 Dec, 8,000 emails: 1 → 3 pods in about 20 seconds, back to 1 | KEDA reads the queue and scales | Done |
-| The three autoscalers in PROD | PROD has the same settings | Planned (T4.2.2) |
+| The three autoscalers in PROD, 23 Dec: all show numbers, smoke test passed. Memory first rose to 93% and was brought back to about 80% ([load test](../reports/load-test.md), "In PROD") | PROD has the same settings, and they fit | Done |

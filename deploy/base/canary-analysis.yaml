@@ -8,6 +8,8 @@
 #   latency     95% of its answers must come within 0.5 seconds.
 # One failed measurement is enough: the new pods are removed and the old version keeps serving.
 # No numbers at all (no traffic, or Prometheus cannot see the pod) also counts as a failure.
+# The first measurement waits 90 seconds: Prometheus reads a pod every 30 seconds and needs two
+# readings. On 23 Dec, on a busy server, 60 seconds were not enough and a good release stopped.
 # Kubernetes' own checks (/healthz, /readyz, /version) are left out: they would hide real errors.
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
@@ -60,7 +62,7 @@ spec:
     # The share of 5xx answers from the new pods over the last minute. "or vector(0)" turns
     # "no 5xx answer yet" into 0, so a healthy version is not failed for having no errors.
     - name: error-rate
-      initialDelay: 60s
+      initialDelay: 90s
       interval: 30s
       count: 4
       failureLimit: 0
@@ -82,7 +84,7 @@ spec:
 
     # The time within which 95% of the new pods' answers came, over the last minute, in seconds.
     - name: latency
-      initialDelay: 60s
+      initialDelay: 90s
       interval: 30s
       count: 4
       failureLimit: 0
