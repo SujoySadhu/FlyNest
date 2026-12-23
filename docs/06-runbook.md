@@ -31,7 +31,7 @@
 | 1.15 | 22 Dec 2026 | Sujoy (trainee 30259) | PROD follows `release/prod`: release and roll back in Jenkins (9.7, 10.3); an earlier day exported again is also processed as that day (12) |
 | 1.16 | 22 Dec 2026 | Sujoy (trainee 30259) | Network policies, pod security, office-only access and the S3 endpoint (14); two missing restore steps (13) |
 | 1.17 | 23 Dec 2026 | Sujoy (trainee 30259) | Bring back the whole server with `restore-all.sh` (13), as measured in the recovery drill |
-| 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling, the load test and the queue test (15) |
+| 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling, the load test and the queue test (15); what to do for five more alert emails (11.5) |
 
 ## 1. Purpose
 
@@ -594,6 +594,11 @@ Health checks are logged at "debug" level, which is not printed, so a quiet serv
 | No alert emails after a rebuild (10.7) | `destroy-all.sh` deleted the SNS topic; the new topic has a new subscription | Click "Confirm subscription" in the new email from AWS Notifications (look in Spam too) |
 | "Server time is out of sync" on the Prometheus page in DEV | The dev VM's clock fell behind after the VM was halted | Harmless; graphs may look shifted by about a minute |
 | Email "[FlyNest PROD] RedisDown" | Redis has not been ready for 2 minutes. Login still works, but its rate limit is off, and search runs without its cache | `sudo kubectl -n flynest get pods -l app=redis`. If it is not `1/1 Running`, delete the pod so a new one starts: `sudo kubectl -n flynest delete pod -l app=redis` (Redis holds no data). A "resolved" email follows |
+| Email "[FlyNest PROD] NodeMemoryHigh" | The server has used more than 85% of its memory for 10 minutes. On 23 Dec k3s itself held 1.5 GB after a large installation | `free -m` (look at `available`) and `ps -eo rss,comm --sort=-rss \| head`. If `k3s-server` is far above 1,000 MB, restart it: `sudo systemctl restart k3s`. Pods keep running; the control part is away for about 30 seconds. `kubectl top nodes` shows a lower number than Grafana; trust Grafana |
+| Email "[FlyNest PROD] PodCrashLooping" | A pod restarted more than 3 times in 15 minutes | `sudo kubectl -n flynest describe pod <name>`, part `Last State`. Exit code `137`: out of memory. `0`: Kubernetes stopped it, because its health check got no answer; look at the server's CPU and memory at that time. Any other code: a fault in the program, see `sudo kubectl -n flynest logs <name> --previous`; if it began with a release, roll back (9.7) |
+| Email "[FlyNest PROD] NodeDiskHigh" | The server's disk is more than 80% full | `df -h /`, then remove images nobody uses: `sudo k3s crictl rmi --prune` |
+| Email "[FlyNest PROD] HighLatency" | One service answers slowly | Grafana, "FlyNest services", to see which one; `sudo kubectl -n flynest get hpa` shows if it already has 3 pods (15); `sudo kubectl top nodes` shows if the server is full |
+| Email "[FlyNest PROD] DeadLetterQueueNotEmpty" | An email could not be sent three times, and waits in `notifications.dlq` | `sudo kubectl -n flynest logs deploy/notification-service --tail=50` for the reason, and check that Mailpit runs. The booking itself is not affected |
 
 ### 11.6 Grafana for DEV and PROD (ops VM)
 
@@ -614,6 +619,9 @@ mkdir -p secrets/grafana
 ```bash
 openssl rand -base64 24 | tr -d '\n' > secrets/grafana/admin-password
 ```
+
+**After PROD got a new server** (13), stop the tunnel with Ctrl+C and start it again: it reads the server's ID only when it
+starts.
 
 **Open Grafana:** `http://192.168.56.20:3000`, user `admin`, password from `secrets/grafana/admin-password`.
 Dashboards → FlyNest → **FlyNest platform**. Choose DEV or PROD with **Environment** at the top.

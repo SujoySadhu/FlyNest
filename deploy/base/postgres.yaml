@@ -69,6 +69,8 @@ spec:
               command: ["pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
             initialDelaySeconds: 30
             periodSeconds: 20
+            # A busy server answers late; that is no reason to restart the database (23 Dec).
+            timeoutSeconds: 5
           resources:
             requests: {cpu: 100m, memory: 192Mi}
             limits: {memory: 384Mi}
