@@ -47,4 +47,4 @@ How it works:
 | Build #2: `6736c73: digest: sha256:529783...` for web, and the same for all 7 services | Tag by commit and digest in the log | Done |
 | `aws ecr describe-images`: tag `6736c73` in all 7 repositories, digests equal to the build log | The tags in ECR match the build | Done |
 | DEV and PROD manifests using `image@sha256:...` | Deployments name images by digest | Done (T2.3.3) |
-| A promotion build: the same digest in DEV and PROD, side by side | Promotion copies the digest, no rebuild | Planned (first promotion, T3.1.3) |
+| The [release commit d0af7f0](https://github.com/SujoySadhu/FlyNest/commit/d0af7f0) of 22 Dec: all six digests are equal in the [DEV](../../deploy/overlays/dev/kustomization.yaml) and [PROD](../../deploy/overlays/prod/kustomization.yaml) overlays | Promotion copies the digest, no rebuild | Done |
