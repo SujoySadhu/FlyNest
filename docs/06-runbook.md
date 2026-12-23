@@ -2644,12 +2644,18 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 
 | Item | Before the destruction | After the rebuild |
 | --- | --- | --- |
-| Database backups | Create a backup (section [10.2](#102-back-up-the-databases-now)), then copy the folder `pg/` from S3 to the workstation | Copy it back to S3, then restore all databases (section [10.5](#105-restore-the-whole-server), step 7) |
-| Image signatures | Not possible | Run `flynest-build` with `BUILD_ALL`, then release |
-| Jenkins build history | Save the required evidence | Not restored |
+| Database backups | Create a backup (section [10.2](#102-back-up-the-databases-now)), then copy it to the workstation | Copy it back to S3, then restore all databases (section [10.5](#105-restore-the-whole-server), step 7) |
+| Raw data of the daily export | Copy it to the workstation | Copy it back to S3 |
+| Image signatures | Not possible | The first run of `flynest-build` builds and signs all services. They are then released |
+| Jenkins build history | Save the required evidence | Not restored. Build numbers start again at 1 |
+
+**Copy to the workstation**
 
 ```bash
 aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/ ~/flynest-backup/pg/ --recursive --profile flynest
+```
+```bash
+aws s3 cp s3://trainee-30259-flynest-s3-data-raw/ ~/flynest-backup/raw/ --recursive --profile flynest
 ```
 
 **Procedure**
@@ -2665,6 +2671,21 @@ aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/ ~/flynest-backup/pg/ --recurs
    ```bash
    ./scripts/setup-all.sh 2>&1 | tee ~/flynest-backup/setup-all.log
    ```
+
+3. Confirm the new subscription in the email from AWS Notifications.
+4. Copy the saved data back to S3:
+
+   ```bash
+   aws s3 cp ~/flynest-backup/pg/ s3://trainee-30259-flynest-s3-backup/pg/ --recursive --profile flynest
+   ```
+   ```bash
+   aws s3 cp ~/flynest-backup/raw/ s3://trainee-30259-flynest-s3-data-raw/ --recursive --profile flynest
+   ```
+
+5. Upload the restore script and restore all databases on the new server (section [10.5](#105-restore-the-whole-server), steps 3 and 7).
+6. Wait for the first run of `flynest-build`. It starts automatically and builds all services, because the new Jenkins has no earlier build. If it
+   started before DEV was ready, select **Build Now** once more.
+7. Release to PROD (section [4.3](#43-release-to-prod)).
 
 **Verification:** the smoke tests of PROD and DEV pass, and all applications are `Synced` and `Healthy`.
 
