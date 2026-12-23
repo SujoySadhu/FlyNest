@@ -8,7 +8,7 @@
 - *"Nothing built by hand. Every environment can be destroyed and rebuilt from code, by someone else"* (*Project Handbook, §4, need 2*).
 - AWS resources are created only from code, with five required tags and the `trainee-30259-` name prefix (*AWS Guideline, §2–3*).
 - S3 is allowed for infrastructure-code state (*AWS Guideline, §4 "Services you can use"*).
-- Our own rule: everything can be destroyed with one command ([ADR-0008](0008-secrets-and-teardown.md)).
+- Project rule: everything can be destroyed with one command ([ADR-0008](0008-secrets-and-teardown.md)).
 
 ## Options considered
 | Option | Pros | Cons |
@@ -19,7 +19,7 @@
 | **D.** AWS CLI scripts | Quick to start | Not declarative; no drift detection; teardown written by hand |
 
 ## Decision
-**We chose A: Terraform, with state in `trainee-30259-flynest-s3-iac-state` and S3-native locking.**
+**Option A is selected: Terraform, with state in `trainee-30259-flynest-s3-iac-state` and S3-native locking.**
 
 Why:
 - Declarative: a plan is shown before every change.
@@ -30,7 +30,7 @@ Why:
 **Benefits**
 - Drift is visible, and `terraform destroy` removes everything Terraform built.
 
-**Risks we accept**
+**Accepted risks**
 - The [`bootstrap`](../../infra/terraform/bootstrap/) stack that creates the state bucket keeps its own small state locally, never committed, so one-command teardown can delete the bucket last. If that file is lost, the bucket is brought back under Terraform with `terraform import`.
 
 **Revisit if**

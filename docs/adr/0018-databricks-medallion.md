@@ -7,7 +7,7 @@
 ## Context
 - The client wants a daily business report built from the application's data; failures must be reported, re-runs must not duplicate, and raw data must be kept so any report can be rebuilt (*Data Engineering Guideline*, sections 1, 3 and 4).
 - The PROD export ([ADR-0016](0016-daily-export.md)) already writes each day's changed rows (bookings, payments, flights) and a manifest of row counts and amount sums to the volume `workspace.flynest.raw`, then starts one Databricks job.
-- Databricks Free Edition: serverless compute only, a small daily quota, no access to our S3 bucket ("push, don't pull"). The guideline asks for jobs, tables and the dashboard as code.
+- Databricks Free Edition: serverless compute only, a small daily quota, no access to the project's S3 bucket ("push, don't pull"). The guideline asks for jobs, tables and the dashboard as code.
 - Silver and gold must not hold readable personal data (guideline section 5).
 
 ## Options considered
@@ -18,7 +18,7 @@
 | **C.** Jobs and tables created by hand in the UI | Fastest to start | Not reproducible, not reviewable; against the guideline |
 
 ## Decision
-**We chose A.** The bundle `flynest-data` ([data/](../../data/)) defines the job `trainee-30259-flynest-daily-pipeline`, bound to the existing job `39062037077815`, so the PROD export starts it unchanged.
+**Option A is selected.** The bundle `flynest-data` ([data/](../../data/)) defines the job `trainee-30259-flynest-daily-pipeline`, bound to the existing job `39062037077815`, so the PROD export starts it unchanged.
 - **Parameter `run_date`** (empty means today in Dhaka). Any past day can be run again or backfilled.
 - **Bronze** keeps one day's raw rows as text, with the source file and load time; a re-run replaces that day.
 - **Silver** casts types, keeps each ID once (the newest `updated_at` wins), replaces the contact email with a SHA-256 hash and drops card details, then **MERGEs** on the ID.
@@ -34,11 +34,11 @@
 - Re-running a day gives the same tables (tested locally and in Databricks).
 - A bad export cannot reach the report: the planted negative amount for 19 Dec stopped the run.
 
-**Risks we accept**
+**Accepted risks**
 - The email hash is not reversible but is the same for the same address, so it still links one customer's bookings; that is wanted for reports and holds no readable address.
 - Free Edition has no service guarantee; a missed day is run again by hand with its date.
 - Days without an export (weekends, PROD off) have no manifest; running the job for such a day fails by design.
-- The dashboard shows mostly our own test bookings, which are cancelled at the end of each test. So its refund rate is high.
+- The dashboard shows mostly test bookings, which are cancelled at the end of each test. Therefore, its refund rate is high.
 - Occupancy uses a fixed number of seats per aircraft type, because the export has no seat total. An unknown type stops the gold step with a clear error.
 
 **Revisit if**

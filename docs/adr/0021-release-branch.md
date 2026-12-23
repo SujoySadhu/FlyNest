@@ -19,10 +19,10 @@
 | **D.** Keep `main`, and turn off automatic sync in PROD | Nothing new in Git | A person must start each sync on the server: a second manual step, which need 4 does not allow; hand-made changes are no longer put back |
 
 ## Decision
-**We chose A: PROD's `root`, `flynest` and `flynest-monitoring` apps follow the branch `release/prod`. The job `flynest-promote-prod` is the only thing that moves it, after my approval.**
+**Option A is selected: PROD's `root`, `flynest` and `flynest-monitoring` apps follow the branch `release/prod`. Only the job `flynest-promote-prod` moves it, after a manual approval.**
 
 How a **release** works ([ci-promote-prod.sh](../../scripts/ci-promote-prod.sh), [Jenkinsfile.promote](../../Jenkinsfile.promote)):
-1. The candidate is the newest `main`. Every Argo CD app in DEV must be Synced and Healthy on exactly that commit, DEV must run each new image, each new image must carry our signature, and the DEV smoke test must pass.
+1. The candidate is the newest `main`. Every Argo CD app in DEV must be Synced and Healthy on exactly that commit, DEV must run each new image, each new image must carry the FlyNest signature, and the DEV smoke test must pass.
 2. Jenkins stops and shows the waiting commits, the files under `deploy/` that change in PROD, and each image, old and new. Only `admin` can approve.
 3. After the approval the job checks that `main` has not moved, writes DEV's digests into `deploy/overlays/prod`, and makes one commit that names the approver and the build (also when no image changed). `main` and `release/prod` move to that commit in one push: both or neither.
 4. Argo CD in PROD deploys `release/prod`.
@@ -43,11 +43,11 @@ Why:
 - The approver sees configuration changes before they reach PROD.
 - A rollback no longer needs a pull request.
 
-**Risks we accept**
+**Accepted risks**
 - **Terraform is not covered.** AWS changes are applied by hand from the laptop after reading `terraform plan`.
 - **A rollback puts back images only.** A wrong configuration is undone with a normal release: revert it on `main`, let DEV deploy it, promote.
 - **After a rollback, DEV still runs the bad image,** and the next release offers it again. Fix or revert it on `main` first; the approval screen shows the digests.
-- `release/prod` is not protected on GitHub (not checked yet whether our plan allows it), so a person with write access could still push to it. The rule is in the Runbook (4.1): only the job moves it.
+- `release/prod` is not protected on GitHub (not checked yet whether the GitHub plan allows it), so a person with write access could still push to it. The rule is in the Runbook (4.1): only the job moves it.
 - If something is merged between the check and the approval, the job stops and must be run again.
 
 **Revisit if**

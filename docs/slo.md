@@ -12,7 +12,7 @@ a target is at risk. It answers the client's need 5: *problems are found before 
 
 | | SLO 1: booking availability | SLO 2: fast search |
 | --- | --- | --- |
-| **What customers feel** | "My booking works." | "Search answers quickly." |
+| **Customer expectation** | "My booking works." | "Search answers quickly." |
 | **Measured as (the SLI)** | The share of booking-service requests that did **not** fail with a server error (5xx) | The share of flight searches (`/api/v1/flights/search`) answered within **0.25 seconds** |
 | **Target** | **99.5%** | **95%** |
 | **Error budget** | 0.5% of booking requests may fail | 5% of searches may be slower |

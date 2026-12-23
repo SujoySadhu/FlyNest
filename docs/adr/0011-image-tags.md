@@ -17,7 +17,7 @@
 | **C.** Version numbers (`v1.2.0`) for every build | Human-friendly | Needs a version decision on every commit; a version alone does not prove the image is the same |
 
 ## Decision
-**We chose A: Jenkins tags each image with the short commit; deployments name the image by digest (`image@sha256:...`).**
+**Option A is selected: Jenkins tags each image with the short commit; deployments name the image by digest (`image@sha256:...`).**
 
 Why:
 - The commit tag links an image to its code; the digest proves DEV and PROD run the same image.
@@ -28,14 +28,14 @@ How it works:
 - The image also carries OCI labels: `revision` (commit), `version`, `created`, `source`.
 - Release versions (`v1.0.0`) are Git tags on the repository, given at the final freeze.
 - The deployment files in Git refer to `image@digest` (T2.3.3); promoting to PROD copies the digest that ran in DEV.
-- Since T3.1.3 the `flynest-promote-prod` job does that copy, after my approval: it reads the digests from the DEV overlay, checks that DEV runs them, and writes the same digests to the PROD overlay (Runbook 4.3). Nothing is rebuilt for PROD.
+- Since T3.1.3 the `flynest-promote-prod` job does that copy, after a manual approval: it reads the digests from the DEV overlay, checks that DEV runs them, and writes the same digests to the PROD overlay (Runbook 4.3). Nothing is rebuilt for PROD.
 - `destroy-all.sh` saves the images of both overlays, because DEV can run a newer image than PROD until it is promoted.
 
 ## Consequences
 **Benefits**
 - Every running container can be traced to one commit and one exact image.
 
-**Risks we accept**
+**Accepted risks**
 - Short commits are 7 characters; a clash is very unlikely in this repository.
 
 **Revisit if**

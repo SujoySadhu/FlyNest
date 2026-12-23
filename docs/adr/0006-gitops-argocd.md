@@ -15,10 +15,10 @@
 | **A2.** **Argo CD Core** (headless); app-of-apps; Kustomize overlays | Same GitOps engine as A, with fewer parts and less memory; no API server or UI exposed; access through Kubernetes permissions only; UI on demand with `argocd admin dashboard` | No always-on UI, no Argo CD user accounts or notifications |
 | **B.** Jenkins pushes with `kubectl` or Helm | Simple, no extra component | Jenkins needs cluster admin rights; drift goes unnoticed; PROD must be reachable from the laptop |
 | **C.** Flux CD | Lighter than Argo CD | No built-in UI to show at checkpoints |
-| **D.** Our own Helm chart for each service, instead of Kustomize | Powerful templating; versioned packages | Templates hide the real YAML; more to write and debug than the few DEV/PROD differences need |
+| **D.** A custom Helm chart for each service, instead of Kustomize | Powerful templating; versioned packages | Templates hide the real YAML; more to write and debug than the few DEV/PROD differences need |
 
 ## Decision
-**We chose A2: Argo CD Core, with app-of-apps and Kustomize overlays, in both DEV and PROD.**
+**Option A2 is selected: Argo CD Core, with app-of-apps and Kustomize overlays, in both DEV and PROD.**
 
 Why:
 - Git is the single source of truth for what runs.
@@ -27,11 +27,11 @@ Why:
 - The web UI is still available when needed: `argocd admin dashboard` runs it locally on the laptop, through the existing cluster access.
 
 Kustomize and Helm, each where it fits:
-- **Our own six services: Kustomize.** One plain-YAML base plus small DEV and PROD overlays. It is built into `kubectl`, and Jenkins updates the image with one command (`kustomize edit set image`).
-- **Third-party tools** (monitoring stack, Argo Rollouts, External Secrets Operator): their **official Helm charts**, installed by Argo CD with our values files in Git. We use the charts their makers maintain instead of copying their YAML.
+- **The six FlyNest services: Kustomize.** One plain-YAML base plus small DEV and PROD overlays. It is built into `kubectl`, and Jenkins updates the image with one command (`kustomize edit set image`).
+- **Third-party tools** (monitoring stack, Argo Rollouts, External Secrets Operator): their **official Helm charts**, installed by Argo CD with values files in Git. The charts are maintained by their publishers, so no YAML is copied.
 - Jenkins only builds and records the new image version in Git; Argo CD deploys it. Jenkins can never change a cluster. In DEV only, it gets a **read-only** view, to wait for Argo CD and check the running digests (T3.1.2); PROD gives it nothing.
 
-## How it is built (T2.3.3)
+## Implementation (T2.3.3)
 - `deploy/base`: plain Kustomize YAML for the whole app. Argo CD sync waves set the order:
   data stores (wave 0), database migrations as sync hooks (wave 1), the services (wave 2),
   web and the Ingress (wave 3), then the flight seed after a successful sync (PostSync hook).
@@ -57,7 +57,7 @@ Kustomize and Helm, each where it fits:
   approver and the build. Argo CD on the PROD server deploys it. PROD gives Jenkins no access at all.
   Since T4.2.3 the same job also releases configuration and rolls images back ([ADR-0021](0021-release-branch.md)).
 
-## Things we learned
+## Lessons learned
 - **Argo CD Core has no "default" project.** The API server normally creates it, and Core has none.
   `bootstrap.sh` now creates it, limited to this repository and this cluster, with no cluster-wide objects.
 - **Starting a PROD sync without a UI:** write a sync operation into the app
@@ -70,11 +70,11 @@ Kustomize and Helm, each where it fits:
 - The same image moves from DEV to PROD.
 - Rollback is one commit in Git, made by the promotion job ([ADR-0021](0021-release-branch.md)).
 
-**Risks we accept**
+**Accepted risks**
 - No always-on UI: it is started locally when needed (checkpoints, debugging).
 - No Argo CD notifications: alerts come from Prometheus and Alertmanager instead.
 - Jenkins needs write access to the Git repository to record new image versions. It uses a separate deploy key (`github-push-key`) limited to this one repository; it checks out with the read-only one.
-- Jenkins' DEV release and PROD promotion commits go straight to `main`, without a pull request. A DEV release changes only the DEV digests, after every gate passed; a promotion changes only the PROD digests, to the ones DEV runs, after my approval.
+- Jenkins' DEV release and PROD promotion commits go straight to `main`, without a pull request. A DEV release changes only the DEV digests, after every gate passed; a promotion changes only the PROD digests, to the ones DEV runs, after a manual approval.
 - PROD syncs by itself. Until 22 Dec a merged configuration change therefore reached PROD without the promotion checks; since then PROD follows `release/prod`, which only the promotion job moves ([ADR-0021](0021-release-branch.md)).
 - Rollback without downtime also needs canary releases (ADR-0014, planned).
 

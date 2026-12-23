@@ -18,7 +18,7 @@
 | **D.** Amazon RDS | Managed backups | Not an allowed service; extra cost |
 
 ## Decision
-**We chose A: one PostgreSQL 16 instance, with a separate database and user for each service.**
+**Option A is selected: one PostgreSQL 16 instance, with a separate database and user for each service.**
 
 Why:
 - Clear data ownership: each service can open only its own database.
@@ -31,7 +31,7 @@ The databases are created by [`db/init/01-create-databases.sh`](../../db/init/01
 **Benefits**
 - One backup covers all databases (ADR-0017, planned).
 
-**Risks we accept**
+**Accepted risks**
 - PostgreSQL is a single point of failure. Mitigation: backups every 4 hours and a tested restore.
 
 **Revisit if**

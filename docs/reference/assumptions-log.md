@@ -1,14 +1,13 @@
 # FlyNest: Assumptions Log
 
-> Where a guideline is silent or unclear, the interpretation used is written here, with the date and,
-> when asked, the lead's answer. The panel may ask "why did you do X?". This file is the answer.
-> Status: **Assumed** (not yet confirmed) → **Confirmed** / **Changed** (after the lead answers).
+> This log records the interpretation that was used where a guideline is silent or unclear, with its date and reason.
+> **Status:** Assumed (not confirmed), Confirmed, or Changed (after an answer of the engineering lead).
 
-| # | Date | Topic | Assumption | Why | Status / lead's answer |
+| # | Date | Topic | Assumption | Reason | Status / answer |
 |---|---|---|---|---|---|
-| A-01 | 2026-12-01 | Monitoring port | Port 9443 may be opened, **from my IP only, with mutual TLS**, so the ops VM can federate PROD metrics | Guidelines don't forbid opening needed ports; the access is narrow and encrypted | Assumed; asked in Q-04 |
-| A-02 | 2026-12-01 | DEV location | DEV runs on my laptop (Vagrant `dev` VM); only PROD is on AWS | Handbook must-have 1: "a test copy (DEV) on your own machine" | Confirmed by the guideline text |
-| A-03 | 2026-12-01 | Jenkins | Jenkins runs on the laptop `ops` VM and uses my AWS access key (from the Jenkins credential store) to push to ECR | Only one EC2 allowed; no CI service in the allowed AWS list | Assumed; asked in Q-03 |
+| A-01 | 2026-12-01 | Monitoring port | Port 9443 may be opened, **from one address only, with mutual TLS**, so the ops VM can federate PROD metrics | The guidelines do not forbid the opening of required ports; the access is narrow and encrypted | Assumed; asked in Q-04 |
+| A-02 | 2026-12-01 | DEV location | DEV runs on the laptop (Vagrant `dev` VM); only PROD is on AWS | Handbook must-have 1: "a test copy (DEV) on your own machine" | Confirmed by the guideline text |
+| A-03 | 2026-12-01 | Jenkins | Jenkins runs on the laptop `ops` VM and uses the trainee's AWS access key (from the Jenkins credential store) to push to ECR | Only one EC2 allowed; no CI service in the allowed AWS list | Assumed; asked in Q-03 |
 | A-04 | 2026-12-01 | Background job | The RabbitMQ notification worker and the hold-expiry CronJob count as the application's background jobs | Handbook asks for asynchronous work | Assumed; asked in Q-08 |
 | A-05 | 2026-12-01 | TLS | Self-signed TLS certificate on PROD port 443 (no paid domain or certificate allowed) | No paid third-party services | Assumed; asked in Q-06 |
 | A-06 | 2026-12-01 | SLO window | SLOs are measured in business hours (09:00–18:00 Dhaka), because PROD is stopped at night | Daily stop is required by the AWS Guideline | Assumed; asked in Q-07 |

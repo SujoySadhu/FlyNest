@@ -6,8 +6,8 @@
 
 ## Context
 - No image may reach ECR if its tests fail, a secret leaks or it has a serious known flaw (*Project Handbook, §4 "Client Must-haves"*: secure delivery pipeline).
-- Our images are scanned since T2.3.1. Today there is **no Critical** in any image, but the three Python images still carry 47 to 50 **High** findings in Debian packages that have **no fix yet** ([Trivy triage](../reports/trivy-triage.md), section 3).
-- A gate that fails on something we cannot fix would stop every build, and people would learn to switch it off.
+- The images are scanned since T2.3.1. Today there is **no Critical** in any image, but the three Python images still carry 47 to 50 **High** findings in Debian packages that have **no fix yet** ([Trivy triage](../reports/trivy-triage.md), section 3).
+- A gate that fails on findings without a fix would stop every build, and would soon be disabled.
 - A secret can leak in two places: in a Git commit, or inside a built image (for example a `.env` file copied by mistake).
 
 ## Options considered
@@ -18,7 +18,7 @@
 | **C.** Report only, never stop | Never blocks work | A Critical flaw can reach PROD unnoticed |
 
 ## Decision
-**We chose A.**
+**Option A is selected.**
 
 The gates, in the order Jenkins runs them ([`Jenkinsfile`](../../Jenkinsfile)):
 
@@ -37,7 +37,7 @@ The gates, in the order Jenkins runs them ([`Jenkinsfile`](../../Jenkinsfile)):
 - **Gitleaks:** a path or rule allowlist in [`.gitleaks.toml`](../../.gitleaks.toml), with its reason. A real leaked secret is never allowlisted: it is replaced at once (*Runbook, section 8.8*).
 
 Why:
-- Option A blocks what matters most and keeps the gate honest: it never fails for a reason nobody can fix.
+- Option A blocks the most serious findings, and never fails because of a finding without a fix.
 - Every exception is written down, reviewed and has an end date, so none is forgotten.
 
 ## Consequences
@@ -45,7 +45,7 @@ Why:
 - No image with a known Critical flaw or a baked-in secret is ever pushed.
 - The High report of every build is kept, so the triage table can be checked against it.
 
-**Risks we accept**
+**Accepted risks**
 - A High finding can be in a release until it is reviewed. Reviews happen when the High report changes.
 - Gitleaks checks only commits new since the last successful build. The whole history was scanned once by hand on 10 Dec ([ADR-0008](0008-secrets-and-teardown.md)) and can be scanned again at any time (*Runbook, section 11.3*).
 

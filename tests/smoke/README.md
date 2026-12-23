@@ -23,13 +23,13 @@ dc() { docker compose --env-file .env.example "$@"; }
 )
 ```
 
-Before sending the recovery booking, verify that both the publisher and consumer have reconnected. Compose health status can retain its earlier value for multiple health-check intervals. Run the following from the root with the same Compose project and environment options you used at startup. Repeat until it exits successfully.
+Before sending the recovery booking, verify that both the publisher and consumer have reconnected. Compose health status can retain its earlier value for multiple health-check intervals. Run the following from the root with the same Compose project and environment options as at startup. Repeat until it exits successfully.
 
 ```sh
 docker compose --env-file .env.example exec -T flight-service python -c "import httpx; urls=['http://booking-service:8003/readyz','http://notification-service:8005/readyz']; assert all(httpx.get(url).json()['checks']['rabbitmq']=='ok' for url in urls)"
 python tests/smoke/smoke_test.py
 ```
 
-Run `python tests/smoke/generator_test.py` from the root of a healthy Compose stack with its generator stopped. Pass `--project NAME` and `--env-file PATH` if you started Compose with those options. The test starts the generator, waits for 30 complete minute summaries, stops its traffic, and counts network errors and HTTP 5xx responses. Run it in the same shell environment as your Docker CLI. Simulated card declines appear as expected HTTP 402 responses.
+Run `python tests/smoke/generator_test.py` from the root of a healthy Compose stack with its generator stopped. Pass `--project NAME` and `--env-file PATH` if Compose was started with these options. The test starts the generator, waits for 30 complete minute summaries, stops its traffic, and counts network errors and HTTP 5xx responses. Run it in the same shell environment as the Docker CLI. Simulated card declines appear as expected HTTP 402 responses.
 
 Install `pip install -r tests/smoke/requirements.txt` and run `python tests/smoke/smoke_test.py` against a seeded stack. `SMOKE_BASE_URL` defaults to http://localhost:8080 and `SMOKE_MAILPIT_URL` defaults to http://localhost:8025. Set the latter to an empty string to skip inbox checks in clusters. `SMOKE_VERIFY_TLS=false` skips the certificate check, only for PROD's self-signed certificate. Each run creates a unique test customer.
