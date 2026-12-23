@@ -31,6 +31,7 @@
 | 1.15 | 22 Dec 2026 | Sujoy (trainee 30259) | PROD follows `release/prod`: release and roll back in Jenkins (9.7, 10.3); an earlier day exported again is also processed as that day (12) |
 | 1.16 | 22 Dec 2026 | Sujoy (trainee 30259) | Network policies, pod security, office-only access and the S3 endpoint (14); two missing restore steps (13) |
 | 1.17 | 23 Dec 2026 | Sujoy (trainee 30259) | Bring back the whole server with `restore-all.sh` (13), as measured in the recovery drill |
+| 1.18 | 23 Dec 2026 | Sujoy (trainee 30259) | Autoscaling and the load test (15) |
 
 ## 1. Purpose
 
@@ -1079,3 +1080,36 @@ too slow, delete the blocking rule on the server; Argo CD puts it back within mi
 ```bash
 sudo kubectl -n flynest delete networkpolicy default-deny
 ```
+
+## 15. Autoscaling and the load test
+
+Three services get more pods when it is busy, from 1 up to 3 ([autoscaling.yaml](../deploy/base/autoscaling.yaml)):
+
+| Service | Grows when | Who decides |
+| --- | --- | --- |
+| flight-service, booking-service | Its pods use more than 70% of the CPU they reserve | Kubernetes (HPA) |
+| notification-service | More than 10 emails per pod wait in RabbitMQ | KEDA, namespace `keda` |
+
+Pods are removed again after 3 quiet minutes. Never set the number of pods by hand: it is put back within seconds.
+
+**See the scaling** (DEV or PROD server). `TARGETS` shows the value now and the limit, `REPLICAS` the number of pods.
+KEDA's own entry is called `keda-hpa-notification-service`:
+
+```bash
+sudo kubectl -n flynest get hpa -w
+```
+
+**Run the load test, in DEV only,** because it makes many bookings. 50 customers search and book for 5 minutes. Keep the
+command above open in the DEV shell, then start the test on the ops VM (`vagrant ssh ops`):
+
+```bash
+docker run --rm -i -e BASE_URL=http://192.168.56.10 grafana/k6:1.8.3 run - < /vagrant/tests/load/search-and-book.js
+```
+
+It ends with a summary. A tick in `THRESHOLDS` means that the service level was held.
+
+| Problem | Cause | What to do |
+| --- | --- | --- |
+| `TARGETS` shows `<unknown>` | The pod is younger than about a minute, or metrics-server is down | Wait a minute; then `sudo kubectl top pods -n flynest` must show numbers |
+| notification-service does not grow, although emails wait | KEDA cannot read the queue | `sudo kubectl -n flynest describe scaledobject notification-service`. `connection refused`: check the KEDA rule of the `rabbitmq` network policy |
+| A new pod stays `Pending` | The server has no memory left | `sudo kubectl top nodes`; lower `maxReplicas` in Git |

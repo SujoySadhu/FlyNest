@@ -286,6 +286,9 @@ spec:
         - podSelector: {matchLabels: {app: booking-service}}
         - podSelector: {matchLabels: {app: hold-expiry}}
         - podSelector: {matchLabels: {app: notification-service}}
+        # KEDA reads how many emails wait (autoscaling.yaml)
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: keda}}
+          podSelector: {matchLabels: {app: keda-operator}}
       ports:
         - {protocol: TCP, port: 5672}
     - from:

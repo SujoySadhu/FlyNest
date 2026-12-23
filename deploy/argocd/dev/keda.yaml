@@ -1,0 +1,43 @@
+# KEDA (T4.2.2): sets the number of notification-service pods by the emails that wait in RabbitMQ
+# (deploy/base/autoscaling.yaml). Kubernetes itself can only scale by CPU and memory.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keda
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: platform
+  source:
+    repoURL: https://kedacore.github.io/charts
+    chart: keda
+    # An exact version, so nothing changes by itself.
+    targetRevision: 2.21.2
+    helm:
+      valuesObject:
+        # KEDA may read secrets and change deployments only in our namespace, not in the whole cluster.
+        watchNamespace: flynest
+        rbac:
+          enabledCustomScaledRefKinds: false
+        # The webhook only checks new KEDA objects for mistakes. Off, to save memory.
+        webhooks:
+          enabled: false
+        resources:
+          operator:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {cpu: null, memory: 160Mi}
+          metricServer:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {cpu: null, memory: 128Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keda
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      # KEDA's object types (CRDs) are too large for a normal apply.
+      - ServerSideApply=true
