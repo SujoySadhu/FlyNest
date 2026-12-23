@@ -65,5 +65,6 @@ Why:
 | A good release in DEV: Rollout steps and a Successful AnalysisRun (Jenkins build #17) | The check passes a healthy version | Done (T3.1.4, 17 Dec) |
 | The same in PROD after promotion (booking-service digest `8b837d07`, AnalysisRun Successful) | Works in PROD | Done (T3.1.4, 17 Dec) |
 | A PROD release with `FAULT_ERROR_RATE=0.3`: the check measured 0.274 errors and Argo Rollouts aborted it 60 seconds after it started; no failed connection during the release ([rollback rehearsal report](../reports/rollback-rehearsal.md)) | Automatic rollback without downtime | Done (T3.1.5, 18 Dec) |
+| A good flight-service release in PROD stopped, because Prometheus had no numbers for the new pod after 60 seconds; the old version kept serving, and the repeated check passed. The first measurement now waits 90 seconds | No numbers means no release. A bad version now stays about 30 seconds longer | Done (T4.2.2, 23 Dec) |
 
 Status becomes **Accepted** only when at least one item is Done.
