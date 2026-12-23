@@ -18,7 +18,7 @@
 At least two real options.
 
 ## Decision
-**We chose A: …**
+**Option A is selected: …**
 
 Why:
 - …
@@ -27,7 +27,7 @@ Why:
 **Benefits**
 - …
 
-**Risks we accept**
+**Accepted risks**
 - …
 
 **Revisit if**

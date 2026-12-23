@@ -61,7 +61,7 @@ The architecture, and every tool choice with the alternatives considered, are de
 | Role | Person | Responsibilities |
 | --- | --- | --- |
 | Client and reviewer | Engineering lead (trainer) | Approves the plan and each checkpoint; answers open questions |
-| DevOps engineer | Sujoy | Plans, builds, operates, documents and hands over the platform |
+| DevOps trainee | Sujoy | Plans, builds, operates, documents and hands over the platform |
 
 ## 4. Schedule management
 

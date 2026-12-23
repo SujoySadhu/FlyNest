@@ -1,13 +1,16 @@
-# Cost Record
+# FlyNest Cost Record
 
-Twice a week (Tuesday and Friday), and before every weekend and holiday:
-check Cost Explorer filtered by Owner = trainee-30259, and record it here.
-The console's Tag filter is not allowed for trainees (`ce:GetTags`), so use the command line (USD 0.01 per call):
+> Last updated: 23 December 2026.
+
+The cost of the resources with the tag `Owner = trainee-30259` is read from Cost Explorer and recorded in this document twice a week
+(Tuesday and Friday), and before every weekend and holiday. Trainees cannot use the tag filter of the console (`ce:GetTags`). Therefore,
+the command line is used (USD 0.01 per call):
 
 ```bash
 aws ce get-cost-and-usage --time-period Start=2026-12-01,End=<tomorrow> --granularity MONTHLY --metrics UnblendedCost --filter '{"Tags":{"Key":"Owner","Values":["trainee-30259"]}}' --group-by Type=DIMENSION,Key=SERVICE --profile flynest --region us-east-1
 ```
-This record feeds the Cost Report (docs/08-cost-report.md) at Checkpoint 4.
+
+This record is the source of the [Cost Report](08-cost-report.md).
 
 | Date | Cost so far in December (USD) | Server at end of day | Notes |
 | --- | --- | --- | --- |
@@ -18,7 +21,7 @@ This record feeds the Cost Report (docs/08-cost-report.md) at Checkpoint 4.
 
 **Correction (23 Dec 2026):** the rows above say that "EC2 other" contains the public address. The detailed figures show that
 it does not: it is the disk and the extra CPU power. The address costs USD 0.005 per running hour, and is not visible under
-our Owner tag.
+the tag `Owner`.
 
-**Note (13 Dec 2026):** the 9 Dec figure was a guess made before Cost Explorer could be read; the 13 Dec check is
+**Note (13 Dec 2026):** the 9 Dec figure was an estimate made before Cost Explorer could be read; the 13 Dec check is
 AWS's own figure. Cost Explorer marks the current month as an estimate until the bill is final.

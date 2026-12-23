@@ -17,7 +17,7 @@
 | **D.** Kafka | Event history and replay | Far too heavy for a 4 GiB server |
 
 ## Decision
-**We chose A: RabbitMQ.**
+**Option A is selected: RabbitMQ.**
 
 Why:
 - Reliable background delivery with retries, at low cost.
@@ -28,7 +28,7 @@ Why:
 - Failed messages are kept, not lost.
 - Queue length is a useful alert signal.
 
-**Risks we accept**
+**Accepted risks**
 - Another service to run and monitor. It holds no long-term business data, so a restart loses nothing important.
 
 **Revisit if**

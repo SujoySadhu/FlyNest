@@ -1,94 +1,94 @@
-# ADR-0008: Where we keep secrets, and how one command deletes everything
+# ADR-0008: Storage of secrets, and complete removal with one command
 
 | Status | Date | Ticket |
 |---|---|---|
 | Accepted | 2026-12-10 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686); started in [T1.3.1 #659684](https://redmine.bjitgroup.com/issues/659684); app secrets in [T2.3.3 #660035](https://redmine.bjitgroup.com/issues/660035) |
 
 ## Context
-This record answers two questions:
-1. **Where do we keep secrets** (passwords, tokens) safely?
-2. **How do we delete everything** the project created, with one command?
+This record decides two related questions:
+1. Where secrets (passwords, tokens) are stored.
+2. How all resources of the project are removed with one command.
 
-What we must follow:
+Requirements:
 - *"No secrets in code or images, only the access each part needs"* (*Project Handbook, §4, need 7*).
-- Secrets go in AWS **Parameter Store** (*AWS Guideline, §4*). It keeps each value encrypted.
-- Our own rule: one command must delete every project resource.
+- Secrets are stored in AWS **Parameter Store**, which encrypts each value (*AWS Guideline, §4*).
+- Project rule: one command must remove every project resource.
 
-The problem:
-- A secret must never appear in Git, in Terraform's state file (the file where Terraform records what it built), or in the terminal.
-- `terraform destroy` only deletes what Terraform created. A secret made by hand would be left behind.
-- So if Terraform holds the secret, the secret ends up in its state file. If we make the secret by hand, Terraform cannot delete it.
+Conflict between the requirements:
+- A secret must not appear in Git, in Terraform's state file or in the terminal.
+- `terraform destroy` deletes only resources that Terraform created. A manually created secret would remain.
+- If Terraform holds the secret, its value is written to the state file. If the secret is created manually, Terraform cannot delete it.
 
-The first secret is the Databricks token used by the data path (T1.3.1).
+The first secret is the Databricks token of the data path (T1.3.1).
 
 ## Options considered
-| Option | Good | Bad |
+| Option | Pros | Cons |
 |---|---|---|
-| **A.** Make secrets by hand; a script deletes them by name | Simple; Terraform never sees the secret | Not in code; easy to forget one |
-| **B.** Terraform stores the real secret | Everything in code | The secret is written into Terraform's state file |
-| **C.** Terraform asks for the secret each time it runs | Secret not written to the state file | `destroy` also asks for the secret, so it is not truly one command |
-| **D.** Terraform creates an empty "box" with a fake value; we put the real secret in once, by hand | Box is in code and deleted by `destroy`; secret never in Git, files or state | One manual step for each secret |
-| **E.** AWS Secrets Manager | Can change secrets automatically | Costs money every month for each secret; we do not need that feature |
+| **A.** Manually created secrets; a script deletes them by name | Simple; Terraform never reads the secret | Not in code; a secret can be forgotten |
+| **B.** Terraform stores the secret value | Everything in code | The value is written to Terraform's state file |
+| **C.** Terraform asks for the value at every run | The value is not written to the state file | `destroy` also asks for the value, so it is not one command |
+| **D.** Terraform creates the parameter with a placeholder value; the secret value is entered once, manually | The parameter is in code and removed by `destroy`; the value is never in Git, files or state | One manual step for each secret |
+| **E.** AWS Secrets Manager | Automatic rotation | Monthly cost for each secret; the rotation is not required |
 
 ## Decision
-**We chose D: Terraform owns the box, and we put the real secret in it ourselves.**
+**Option D is selected: Terraform manages the parameter, and the secret value is entered separately.**
 
-How it works:
-1. **Terraform creates the box**, a Parameter Store entry such as `/trainee-30259/flynest/databricks-token`, with the fake value `placeholder-set-by-cli`.
-2. **We put the real secret in once** with the AWS command line. Terraform never sees it, so it never writes it to any file.
-3. **Terraform is told not to touch the value after creating it** (a "write-only" setting). It will not put the fake value back.
-4. **Programs read the secret from Parameter Store** when they need it. From Week 2, Kubernetes gets it the same way, so no secret is ever stored in Git.
-5. **One command deletes everything:** [`scripts/destroy-all.sh`](../../scripts/destroy-all.sh). It:
-   - shows which AWS account, region and profile it will use;
-   - lists what it will delete and waits until you type `destroy`;
-   - cancels the project's Databricks tokens;
-   - runs `terraform destroy`, which removes the boxes and everything else Terraform built;
-   - checks that nothing tagged as ours is left, and reports an error if something is.
+Design:
+1. **Terraform creates the parameter** in Parameter Store, for example `/trainee-30259/flynest/databricks-token`, with the placeholder value `placeholder-set-by-cli`.
+2. **The secret value is entered once** with the AWS command line. Terraform does not read it and does not write it to a file.
+3. **Terraform does not change the value after the creation** (write-only argument), so the placeholder is not restored.
+4. **Applications read the secret from Parameter Store.** From Week 2, Kubernetes receives it in the same way, so no secret is stored in Git.
+5. **One command removes everything:** [`scripts/destroy-all.sh`](../../scripts/destroy-all.sh). The script:
+   - displays the AWS account, region and profile;
+   - lists the resources to be deleted, and waits for the confirmation `destroy`;
+   - revokes the project's Databricks tokens, if it is started with `--final`;
+   - runs `terraform destroy`, which removes the parameters and all other resources created by Terraform;
+   - checks that no resource with the project's tag remains, and reports an error otherwise.
 
-The values are encrypted with the free key that AWS provides. We do not create our own key.
+The values are encrypted with the AWS-managed key, which is free. No separate key is created.
 
-## The app's secrets in Kubernetes (T2.3.3)
-Three Parameter Store boxes hold the PROD app secrets (`infra/terraform/prod/app-secrets.tf`), the same way as above:
-`/trainee-30259/flynest/prod/app-env` (the app settings and passwords), `jwt-private-key`, and `argocd-deploy-key`.
+## Application secrets in Kubernetes (T2.3.3)
+Three parameters contain the PROD application secrets (`infra/terraform/prod/app-secrets.tf`), with the same design:
+`/trainee-30259/flynest/prod/app-env` (application settings and passwords), `jwt-private-key` and `argocd-deploy-key`.
 
-How they reach the pods:
-- **PROD:** `scripts/bootstrap.sh` reads them with the **server's own role** and turns them into Kubernetes secrets
-  (`flynest-env`, `flynest-jwt`, and the Argo CD repository secret). No person or laptop key is involved.
-- **DEV:** the Vagrantfile copies the same three files from the git-ignored `secrets/` folder; bootstrap does the rest.
-- The files on the server are kept in `/etc/flynest/secrets`, readable by root only, so bootstrap can run again.
-- Passwords are made by `scripts/new-app-env.sh` (random, different in DEV and PROD).
+Delivery to the pods:
+- **PROD:** `scripts/bootstrap.sh` reads the parameters with the **server's own role** and creates the Kubernetes secrets
+  (`flynest-env`, `flynest-jwt` and the Argo CD repository secret). No person and no key from the laptop is involved.
+- **DEV:** the Vagrantfile copies the same three files from the git-ignored folder `secrets/`; `bootstrap.sh` performs the remaining steps.
+- The files on the server are stored in `/etc/flynest/secrets`, readable by root only, so that `bootstrap.sh` can run again.
+- `scripts/new-app-env.sh` creates the passwords. They are random, and different in DEV and PROD.
 
-We chose a script over the External Secrets Operator for now: one less component on a 4 GiB server,
-and secrets change rarely. **Revisit** when secrets must rotate without re-running bootstrap.
+A script is used instead of the External Secrets Operator, because it avoids an additional component on a server with 4 GiB of memory,
+and secrets change rarely. **Revisit** when secrets must rotate without a new run of `bootstrap.sh`.
 
-Checked before relying on it: the server's role **can** decrypt SecureString parameters, even though
-`kms:Decrypt` is not in the trainee boundary (most likely because the AWS-managed `aws/ssm` key allows its use through Parameter Store).
+Verified before use: the server's role **can** decrypt SecureString parameters, although `kms:Decrypt` is not in the trainee boundary
+(most likely because the AWS-managed key `aws/ssm` allows its use through Parameter Store).
 
-**Lesson:** the AWS CLI snap wrote **nothing** when its output went straight into a file with `>`, and gave no error,
-so the first PROD secret files were empty. Proven on the server (redirect to a file: 0 bytes; through a variable: 603 bytes).
-Bootstrap now reads each value into a variable and **stops if it is empty**.
+**Lesson learned:** the AWS CLI snap wrote **no data** when its output was redirected to a file with `>`, and reported no error.
+Therefore, the first PROD secret files were empty. This was confirmed on the server (redirect to a file: 0 bytes; through a variable:
+603 bytes). `bootstrap.sh` now reads each value into a variable and **stops if it is empty**.
 
 ## Consequences
 **Benefits**
-- Every secret's box is written in code, so nothing is forgotten.
-- The secret itself is never in Git, in Terraform's files or in logs.
-- One command removes everything, without needing to know any secret.
+- Every parameter is defined in code, so no secret is forgotten at the removal.
+- The secret value is never in Git, in Terraform's files or in logs.
+- One command removes all resources without access to the secret values.
 
-**Risks we accept**
-- Putting each real secret in is one manual step. The runbook explains it.
-- Databricks Free Edition only offers personal tokens, so each token is set to expire after 30 days as a safety net.
-- Jenkins runs on the laptop, outside AWS, so it cannot get an AWS role the way a server does. Plan: Jenkins uses our own role that can only push images, through my access key kept only in Jenkins's protected credential store. Each build's access expires after one hour. To be confirmed with the trainer.
+**Accepted risks**
+- Entering each secret value is one manual step. It is described in the Runbook.
+- Databricks Free Edition offers only personal tokens. Each token expires after 30 days.
+- Jenkins runs on the laptop, outside AWS, and cannot receive an AWS role like a server. It uses its own IAM user, which can only push images ([ADR-0019](0019-jenkins-ops-vm.md)).
 
 **Revisit if**
-- A future Terraform version starts writing the secret into its state file.
+- A future Terraform version writes the secret value to its state file.
 
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
 | Searched Terraform's state file for the token: nothing found | The secret is not in Terraform's files | Done |
 | `terraform plan` said "No changes" after the real secret was put in | Terraform does not overwrite the real secret | Done |
-| [Pull request #2](https://github.com/SujoySadhu/FlyNest/pull/2) | The box and the delete script are in code | Done |
+| [Pull request #2](https://github.com/SujoySadhu/FlyNest/pull/2) | The parameter and the removal script are in code | Done |
 | The PROD server's role reads the SecureString parameters (`get-parameter --with-decryption`), [Redmine #660035](https://redmine.bjitgroup.com/issues/660035) | Secrets reach PROD with no person's key | Done |
 | A new PROD server came up with the app secrets from Parameter Store, and the smoke test passed | Kubernetes gets its secrets from Parameter Store, never from Git | Done |
 | `gitleaks git` over the whole history: `no leaks found` (one reviewed exception, `.gitleaks.toml`) | No secret was ever committed | Done |
-| A full run of `destroy-all.sh`, then everything rebuilt | One command really deletes everything, and it can all be rebuilt | Planned (T2.3.4) |
+| A full run of `destroy-all.sh`, then everything rebuilt | One command removes everything, and everything can be rebuilt | Done (T2.3.5, 11 Dec), with two interruptions: [rebuild log](../reports/rebuild-log.md) |

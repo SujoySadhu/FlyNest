@@ -18,7 +18,7 @@
 | **C.** The account's default VPC | Nothing to build | Not created from code; no control of names, tags or ranges |
 
 ## Decision
-**We chose A: VPC `10.20.0.0/16` with one public subnet `10.20.1.0/24` in us-east-1a.**
+**Option A is selected: VPC `10.20.0.0/16` with one public subnet `10.20.1.0/24` in us-east-1a.**
 
 Why:
 - It uses only allowed services and costs nothing.
@@ -28,17 +28,17 @@ Why:
 - AWS's default security group is taken over with no rules, so nothing can use it by accident.
 
 Added on 22 Dec ([T4.2.1 #660058](https://redmine.bjitgroup.com/issues/660058)):
-- **Office only.** Ports 80 and 443 accept only the office's public address (`allowed_cidrs` in `network.tf`), no longer everyone. FlyNest has no real customers yet, so nobody else needs the website. Session Manager does not use these ports, so administration still works from anywhere.
-- **A private way to S3.** A gateway endpoint (free, and the only endpoint type trainees may create) carries backups and image layers inside the AWS network. The backup bucket refuses every request that does not come through it, except my own user's. Stolen server credentials cannot read the dumps from outside.
+- **Office only.** Ports 80 and 443 accept only the office's public address (`allowed_cidrs` in `network.tf`), and no longer all addresses. FlyNest has no real customers yet, so no wider access is required. Session Manager does not use these ports, so administration still works from anywhere.
+- **A private way to S3.** A gateway endpoint (free, and the only endpoint type trainees may create) carries backups and image layers inside the AWS network. The backup bucket refuses every request that does not come through it, except those of the trainee's own user. Stolen server credentials cannot read the dumps from outside.
 
 ## Consequences
 **Benefits**
 - The whole network is code, tagged, and destroyed with one command.
 
-**Risks we accept**
+**Accepted risks**
 - One zone and one server: no high availability. Recorded in the Production Hardening Roadmap.
 - The public address changes after each daily start (Project Plan, risk R7).
-- If the office's address changes, the website is closed to us until `allowed_cidrs` is updated and applied (Runbook 5.7).
+- If the office's address changes, the website is not reachable from the office until `allowed_cidrs` is updated and applied (Runbook 5.7).
 - Security-group rules are written inline in the group. Separate rule resources carry their own tags, and the trainee isolation policy refuses them (seen on 7 Dec).
 
 **Revisit if**

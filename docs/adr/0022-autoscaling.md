@@ -19,7 +19,7 @@
 | **D.** A fixed number of pods | Simplest | 3 pods of everything all day do not fit in 4 GB, and 1 pod is not enough in a rush |
 
 ## Decision
-**We chose A.** [autoscaling.yaml](../../deploy/base/autoscaling.yaml) lets each of the three services run 1 to 3 pods.
+**Option A is selected.** [autoscaling.yaml](../../deploy/base/autoscaling.yaml) lets each of the three services run 1 to 3 pods.
 - flight-service and booking-service grow above 70% of the CPU they reserve.
 - notification-service gets one pod for every 10 waiting emails.
 - Pods are removed after 3 quiet minutes, so a short pause does not stop and start them.
@@ -30,7 +30,7 @@
 - The shop grows in under a minute without a person, and gives the memory back.
 - The same settings run in DEV and PROD.
 
-**Risks we accept**
+**Accepted risks**
 - **More pods do not help when the server itself is lost or full.** That needs more servers (Production Hardening Roadmap).
 - **Database connections.** At 3 pods each, all services together could open 105 connections in the worst case, and PostgreSQL allows 100. It cannot happen with today's load: each request uses one connection for a moment. Raise PostgreSQL's limit before raising the number of pods.
 - `replicas` is no longer in Git for these services, so Git shows the range, not the number running now.

@@ -6,9 +6,9 @@
 > "Every environment can be destroyed and rebuilt from code, by someone else, from your instructions."
 > Steps: [Runbook](../06-runbook.md) chapters 2 and 13.
 
-## What "from zero" means here
+## Scope of "from zero"
 
-| Environment | Destroyed | Kept, on purpose |
+| Environment | Destroyed | Kept intentionally |
 |---|---|---|
 | DEV | The whole `dev` VM: disk, k3s, Argo CD, database, every pod (`vagrant destroy -f dev`) | Nothing in the VM. The git-ignored `secrets/` folder on the laptop |
 | PROD | The whole server: disk, k3s, Argo CD, database, every pod (`terraform apply -replace=aws_instance.app`) | ECR images, Parameter Store secrets, S3 buckets, network, IAM |
@@ -24,7 +24,7 @@ longer be the exact images DEV tested (ADR-0011). The full `destroy-all.sh` run 
 |---|---|---|
 | Start | 08:35:52 | `date` |
 | `terraform apply` done (old server destroyed in 53 s, new one created in 18 s) | about 08:37:30 | Terraform output |
-| Bootstrap finished by itself (`Cluster ready (prod)`) | about 4 min after start | observed |
+| Bootstrap finished automatically (`Cluster ready (prod)`) | about 4 min after start | observed |
 | Release approved by hand, then `flynest` Synced and Healthy | about 15 min after start | observed |
 | Smoke test `Booking journey passed` | 09:05:57 (run later, not straight away) | `date` |
 
@@ -37,13 +37,13 @@ which the handbook asks for (Need 4).
 |---|---|---|
 | Start (`vagrant destroy -f dev`) | about 08:55 | estimated from pod ages |
 | `vagrant up dev` done, `Cluster ready (dev)` | about 09:03 | node age in the bootstrap output |
-| `flynest` Synced and Healthy (DEV syncs by itself) | 09:12:25 | `date` |
+| `flynest` Synced and Healthy (DEV syncs automatically) | 09:12:25 | `date` |
 | Smoke test `Booking journey passed` | 09:14 | run straight after |
 
 **From zero to a working DEV app: about 17 minutes.** Most of it is downloading the images to the laptop over the
 home internet connection.
 
-## What the rebuilds found, and what we changed
+## Findings and corrections
 
 | Found | Cause | Fix |
 |---|---|---|
@@ -52,7 +52,7 @@ home internet connection.
 | RabbitMQ restarted in a loop on a new PROD server | A fresh `t3a.medium` has few CPU credits and starts slowly; the liveness probe killed it after 60 s | A startup probe gives it up to 5 minutes |
 | The root app stayed "Unknown" on one DEV build | The first refresh never completed | Bootstrap asks for a hard refresh at the end |
 | DEV bootstrap failed once: `no matching resources found` | A race: the API answered before the node had registered, so `kubectl wait --all` found no node | Wait until a node exists, then wait for Ready |
-| One bad moment on the network could stop the setup | No retries on downloads | Downloads and the Argo CD install are tried up to 5 times |
+| A short network interruption could stop the setup | No retries on downloads | Downloads and the Argo CD install are tried up to 5 times |
 | A DEV failure could only be read in the PowerShell window | No log file on DEV | `/var/log/flynest-bootstrap.log` on DEV too, as on PROD |
 
 ## Notes and follow-ups
@@ -83,16 +83,16 @@ home internet connection.
 | dev VM provisioned again with a 10-minute wait | about 23:10 | `Cluster ready (dev)`, then Synced and Healthy |
 | DEV smoke test, booking `FN••ZB` | 23:15 | `Booking journey passed`; e-ticket in Mailpit at 23:15:45 |
 
-**Result:** both environments came back from nothing and passed the full booking journey. It was not one
+**Result:** both environments were rebuilt completely and passed the full booking journey. It was not one
 uninterrupted run: two problems stopped it, and both are now fixed in the scripts. One uninterrupted run is planned
 for after database backups exist (Week 3).
 
-### What the later run found
+### Findings of the later run
 
 | Found | Cause | Fix |
 |---|---|---|
 | Images came back with different digests, so PROD and DEV could not pull them | `docker buildx` pushes an **image index** (a small wrapper that points to the image). The deployed digests were the wrappers' digests. The backup (`skopeo copy` without `--all`) kept only the image inside, and the old repositories were already deleted | `skopeo copy --all --preserve-digests`, plus a `sha256sum` check of the saved `manifest.json` right after the backup and before the restore. The overlays now point to the restored digests: same layers and configuration, without the wrapper |
-| The web pod failed to pull once (`ImagePullBackOff`), then started | It asked ECR a minute before its image was pushed back | None needed; Kubernetes retries by itself |
+| The web pod failed to pull once (`ImagePullBackOff`), then started | It asked ECR a minute before its image was pushed back | None needed; Kubernetes retries automatically |
 | DEV bootstrap timed out waiting for Argo CD | Slow internet (5-minute limit) | Wait raised to 10 minutes |
 | The smoke test did not show which booking it made | It printed only the status codes | It now prints the booking reference and the seats |
 | DEV smoke test failed with `Connection refused` when Mailpit was not set | Mailpit is not reachable from the laptop on DEV either | Run it with `SMOKE_MAILPIT_URL=` and check the email inside the cluster: `sudo kubectl -n flynest exec deploy/mailpit -- wget -qO- "http://localhost:8025/api/v1/search?query=<reference>"` |

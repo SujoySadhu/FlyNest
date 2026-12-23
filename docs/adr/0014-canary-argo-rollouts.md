@@ -20,7 +20,7 @@
 | **D.** Keep rolling updates, roll back by hand | Nothing new | A bad release reaches everyone; does not meet need 4 |
 
 ## Decision
-**We chose A: Argo Rollouts (chart 2.44.1, app v1.11.0) with a basic canary for booking-service, flight-service and web.**
+**Option A is selected: Argo Rollouts (chart 2.44.1, app v1.11.0) with a basic canary for booking-service, flight-service and web.**
 
 The steps:
 | Service | Steps |
@@ -35,7 +35,7 @@ The `canary-health` check ([deploy/base/canary-analysis.yaml](../../deploy/base/
 - Kubernetes' own checks (`/healthz`, `/readyz`, `/version`) are left out. One failed measurement, or no numbers at all, fails the release.
 
 Why:
-- It meets need 4 with what we already run (Prometheus), and adds only one small controller.
+- It meets need 4 with the existing Prometheus, and adds only one small controller.
 - The ticket first planned 20% → 50% → 100%. With one pod per service and no traffic router, 20% cannot exist (a pod cannot be split), so the steps are 50% → 100%.
 - The check is strict on purpose: a version that was never tested must not pass.
 - The controller was installed first (T3.1.4 part A, 15 Dec), and the services were changed the next day, so a problem in either step was easy to find.
@@ -46,12 +46,12 @@ Why:
 - Every release leaves a record: the AnalysisRun with each measurement.
 - Jenkins and the PROD promotion work as before: they still only change image digests in Git ([ADR-0011](0011-image-tags.md)).
 
-**Risks we accept**
+**Accepted risks**
 - During the check, about half of real customers use the new version. A broken version can fail some of their requests for up to about 3 minutes.
 - The first switch from Deployment to Rollout removes the old pod before the new one is ready: about 20 to 30 seconds without that service, once per environment.
 - One extra pod of the service runs during a release, plus the small traffic Job (32 Mi). PROD has room for this today.
 - The other services (auth, payment, notification, hold-expiry) still use normal rolling updates.
-- No Rollouts dashboard or kubectl plugin (about 145 MB): we use `kubectl get rollout` and `kubectl get analysisrun` instead (Runbook 4.5).
+- No Rollouts dashboard or kubectl plugin (about 145 MB). `kubectl get rollout` and `kubectl get analysisrun` are used instead (Runbook 4.5).
 - Only image digests go through the approval ([ADR-0011](0011-image-tags.md)). A change to `deploy/base`, such as a Rollout's steps, reaches PROD as soon as it is merged. Fixed in Week 4: PROD follows a release branch that only the promotion job moves ([ADR-0021](0021-release-branch.md)).
 
 **Revisit if**
@@ -61,7 +61,7 @@ Why:
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
-| Argo Rollouts controller running in DEV and PROD (T3.1.4 part A) | The controller works with our Argo CD setup (not yet the canary itself) | Done (15 Dec) |
+| Argo Rollouts controller running in DEV and PROD (T3.1.4 part A) | The controller works with the Argo CD setup (not yet the canary itself) | Done (15 Dec) |
 | A good release in DEV: Rollout steps and a Successful AnalysisRun (Jenkins build #17) | The check passes a healthy version | Done (T3.1.4, 17 Dec) |
 | The same in PROD after promotion (booking-service digest `8b837d07`, AnalysisRun Successful) | Works in PROD | Done (T3.1.4, 17 Dec) |
 | A PROD release with `FAULT_ERROR_RATE=0.3`: the check measured 0.274 errors and Argo Rollouts aborted it 60 seconds after it started; no failed connection during the release ([rollback rehearsal report](../reports/rollback-rehearsal.md)) | Automatic rollback without downtime | Done (T3.1.5, 18 Dec) |

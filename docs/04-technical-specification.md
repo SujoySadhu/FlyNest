@@ -87,7 +87,7 @@ Every service exposes health, readiness, metrics and version endpoints, writes J
 4. After manual approval, the same image version is recorded for PROD.
 5. Argo CD deploys it to PROD as a canary release; a failing release rolls back automatically.
 
-Our own services use Kustomize (one base, DEV and PROD overlays). Third-party tools are installed from their official Helm charts.
+The FlyNest services use Kustomize (one base, DEV and PROD overlays). Third-party tools are installed from their official Helm charts.
 
 ### 7.1 One build, promoted from DEV to PROD
 

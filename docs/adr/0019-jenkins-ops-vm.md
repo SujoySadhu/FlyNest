@@ -8,17 +8,17 @@
 - Releases must be *"tested, security-checked, and the same build that passed DEV"* (*Project Handbook, §4, need 4*).
 - PROD is a single 4 GiB server that also runs the whole application (*AWS Guideline, §2*).
 - Jenkins was taught in the training. The repository is private on GitHub.
-- Roles and users we create must carry the trainee permissions boundary (*AWS Guideline, §4*).
+- Roles and users created by a trainee must carry the trainee permissions boundary (*AWS Guideline, §4*).
 
 ## Options considered
 | Option | Pros | Cons |
 |---|---|---|
 | **A.** Jenkins on the laptop's `ops` VM (4 GB), configured as code, checking Git every 2 minutes | No AWS cost; PROD memory stays with the app; taught in training | Only works while the laptop is on; needs AWS access to push images |
 | **B.** Jenkins on the PROD server | Always on | Takes 1–2 GB from the application; builds compete with customers |
-| **C.** GitHub Actions | No server to run | Not the taught tool; pushing to AWS needs a role that may be outside our limits |
+| **C.** GitHub Actions | No server to run | Not the taught tool; pushing to AWS needs a role that may exceed the permissions |
 
 ## Decision
-**We chose A: Jenkins on the `ops` VM, configured as code.**
+**Option A is selected: Jenkins on the `ops` VM, configured as code.**
 
 Why:
 - PROD's memory stays for the application, at no extra cost.
@@ -28,7 +28,7 @@ How it is built (all in Git except the secrets):
 - [`infra/jenkins/Dockerfile`](../../infra/jenkins/Dockerfile): Jenkins LTS 2.580.2 pinned by digest, plus the Docker CLI, BuildKit and the AWS CLI. [`plugins.txt`](../../infra/jenkins/plugins.txt) pins every plugin version.
 - [`infra/jenkins/jenkins.yaml`](../../infra/jenkins/jenkins.yaml) (Configuration as Code): one executor, admin login only, the two credentials and the `flynest-build` job. No setup wizard; changes made in the web page are lost on rebuild.
 - [`Jenkinsfile`](../../Jenkinsfile) and [`scripts/ci-build-push.sh`](../../scripts/ci-build-push.sh): find the services changed since the last successful build; for each, `docker build --no-cache`, a Trivy scan that stops the build on any Critical, push to ECR tagged with the short commit, print the digest ([ADR-0011](0011-image-tags.md)).
-- AWS access: a dedicated IAM user `trainee-30259-flynest-ci` (Terraform, [`ci.tf`](../../infra/terraform/prod/ci.tf)) with the boundary and a policy that can only push to the FlyNest ECR repositories. This replaces the earlier plan of a role reached with my own key: the trainee IAM policies allow such a user (Q-03), and it needs no key of mine.
+- AWS access: a dedicated IAM user `trainee-30259-flynest-ci` (Terraform, [`ci.tf`](../../infra/terraform/prod/ci.tf)) with the boundary and a policy that can only push to the FlyNest ECR repositories. This replaces the earlier plan of a role reached with the trainee's own key: the trainee IAM policies allow such a user (Q-03), and it needs no personal key.
 - GitHub access: a read-only deploy key for this repository only.
 - Secrets (access key, deploy key, admin password) are files in the git-ignored `secrets/jenkins` folder, mounted read-only at `/run/secrets`. The ECR login lives in a temporary folder deleted at the end of each build.
 
@@ -37,9 +37,9 @@ How it is built (all in Git except the secrets):
 - No cluster credentials in Jenkins: Argo CD deploys ([ADR-0006](0006-gitops-argocd.md)).
 - Jenkins rebuilt from code has the same job and credentials (shown on 10 Dec: the old Jenkins data was deleted and the new one configured itself).
 
-**Risks we accept**
+**Accepted risks**
 - CI is down when the laptop is off. Acceptable, because development happens on the same laptop.
-- Jenkins uses the ops VM's Docker socket, which is the same as root on that VM. Acceptable: `ops` is a VM on my laptop used only for CI, not reachable from the internet.
+- Jenkins uses the ops VM's Docker socket, which is the same as root on that VM. Acceptable: `ops` is a VM on the laptop used only for CI, not reachable from the internet.
 - The CI access key does not expire. It can only push images; it is rotated with the steps in the [Runbook, section 5.5](../06-runbook.md#55-rotate-the-aws-key-of-jenkins) and deleted at handover with everything else.
 
 **Revisit if**

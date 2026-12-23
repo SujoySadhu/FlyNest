@@ -1,4 +1,4 @@
-# ADR-0001: Build our own application (FlyNest, Flight Booking)
+# ADR-0001: Custom application (FlyNest, Flight Booking)
 
 | Status | Date | Ticket |
 |---|---|---|
@@ -10,18 +10,18 @@
   - at least two ways of storing data;
   - services that talk to each other, and one background job;
   - more than one programming language.
-- We may reuse open-source code, write our own with AI help, or combine both.
+- Open-source code, custom code written with AI help, or a combination of both is permitted.
 - Application features earn no marks: *"a simple product on an excellent platform beats a rich product on a weak one"* (*Project Handbook, §1.3*).
 
 ## Options considered
 | Option | Pros | Cons |
 |---|---|---|
 | **A.** Reuse an open-source flight-booking app | Less code to write | Few complete ones; most are monoliths or one language; all their Docker and pipeline files must be deleted; licence to track |
-| **B.** Write our own (FlyNest) with AI help | Fits every rule by design; no licence risk; every service fully understood | About one day to write and check |
-| **C.** Open-source core plus our own services | Some reuse | Two code styles and licences; most drawbacks of A |
+| **B.** Custom application (FlyNest), written with AI help | Fits every rule by design; no licence risk; every service fully understood | About one day to write and check |
+| **C.** Open-source core with custom services | Some reuse | Two code styles and licences; most drawbacks of A |
 
 ## Decision
-**We chose B: our own application, FlyNest.**
+**Option B is selected: the custom application FlyNest.**
 
 Why:
 - It meets every rule in §3.1 by design.
@@ -37,7 +37,7 @@ What FlyNest is:
 - No licence or provenance questions.
 - Every service can be explained at checkpoints.
 
-**Risks we accept**
+**Accepted risks**
 - Application bugs are ours to fix, and that time earns no marks. Mitigation: features are frozen after Week 1.
 
 **Revisit if**
@@ -46,5 +46,5 @@ What FlyNest is:
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
-| [First commit 19fa6ba](https://github.com/SujoySadhu/FlyNest/commit/19fa6ba) | The code is our own, and the first commit holds application code only | Done |
+| [First commit 19fa6ba](https://github.com/SujoySadhu/FlyNest/commit/19fa6ba) | The code is original, and the first commit holds application code only | Done |
 | [Smoke test passed twice, Redmine #659549](https://redmine.bjitgroup.com/issues/659549) | The application works end to end | Done |

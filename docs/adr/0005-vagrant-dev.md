@@ -19,7 +19,7 @@
 | **D.** kind or k3d directly on the laptop | Very light | Not a VM as the handbook asks |
 
 ## Decision
-**We chose A: Vagrant with a `dev` VM (4 GB) and an `ops` VM (4 GB), defined in one Vagrantfile (`infra/vagrant/`).**
+**Option A is selected: Vagrant with a `dev` VM (4 GB) and an `ops` VM (4 GB), defined in one Vagrantfile (`infra/vagrant/`).**
 
 Why:
 - Both VMs are code and rebuild with one command.
@@ -35,7 +35,7 @@ How `ops` fits in 4 GB:
 - Jenkins's Java memory is capped at 768 MB.
 - The box already has about 3 GB of swap as a safety net; the setup adds 2 GB only if a box has none.
 
-## What we found while building it (9 Dec)
+## Findings during implementation (9 Dec)
 The "Revisit if" condition below came true. With WSL 2, Windows runs Hyper-V and Virtualization-Based Security (VBS). VirtualBox then cannot use the CPU's VT-x directly and falls back to running through Hyper-V ("NEM" mode in `VBox.log`).
 - `dev` alone booted in 21 s, but `ops` booted next to it took **24 min 41 s** (kernel stage), so Vagrant timed out and left the VM half set up.
 
@@ -52,7 +52,7 @@ The laptop steps, and how to undo each one, are in the [Runbook, section 2.3](..
 - DEV and PROD both run k3s `v1.34.13+k3s1` ([ADR-0002](0002-k3s.md)), so behaviour matches.
 - Both VMs boot in under 30 s and run together.
 
-**Risks we accept**
+**Accepted risks**
 - 8 GB of the laptop's 16 GB is in use while the VMs run.
 - Builds run one at a time, so two changes pushed together wait in a queue.
 - WSL 1 cannot run Docker: images are built and scanned on `ops`, which has Docker and the repository at `/vagrant`.

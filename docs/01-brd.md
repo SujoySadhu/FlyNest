@@ -69,7 +69,7 @@ Each need from section 4 passes only when its criterion below is shown on the ru
 | Client (engineering lead) | Approves the plan and each checkpoint | A reliable, affordable, well-documented platform |
 | Customers | Book and manage flights | The site works and bookings are never lost |
 | FlyNest managers | Read the daily report | Correct daily numbers on revenue, routes and cancellations |
-| DevOps engineer | Plans, builds and hands over the platform | Clear requirements and timely approvals |
+| DevOps trainee | Plans, builds and hands over the platform | Clear requirements and timely approvals |
 
 ## 7. Scope
 
