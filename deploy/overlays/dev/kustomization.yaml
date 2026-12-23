@@ -9,21 +9,21 @@ resources:
 - ../../base
 
 images:
-- digest: sha256:133f2ae6ef44aa02a6d8a045c5ae4a0a2a16639cf61efb484a80b3fa6f44046a
+- digest: sha256:c6ec3b24b1a32061dc448e1754c8ecd4d8bdb3363f755db500118b0539a315d9
   name: flynest/auth-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-auth-service
-- digest: sha256:88dabacaf66f7e3ff538b9e690aa9b4cac4b1f8d2c0e048091e61666961742c5
+- digest: sha256:877d9160e25f26d3b2528df333c9e9de94c23dc124e90ddcee5495008790a1cf
   name: flynest/booking-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-booking-service
-- digest: sha256:1c412930946a4b134da01bdbf4616c17ddebe8a82fde0f98d9cd01b1fff32fa0
+- digest: sha256:be01b8d75f9cc5e4aebd49a3fb5860bc7414a61778b798da8b4da685f3a041c3
   name: flynest/flight-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-flight-service
-- digest: sha256:d0445ec83cf83f6776caebc6bc817cfc5b92c2e35b142b1dbaeda8944da53dc0
+- digest: sha256:4279fad684e6fcd59b109d97b82afec01edeb6ecd68a7f7b0c3a958a6f56b1de
   name: flynest/notification-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-notification-service
-- digest: sha256:b0b7c54fb74023773c48626d365d087336ad3771726c98d69de946eca32f6d7d
+- digest: sha256:e168082ce1db2cfddb013fa4c6d7cdf4de995734849437e4d4e05f1dea2b8156
   name: flynest/payment-service
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-payment-service
-- digest: sha256:d51a0b4df6c243af719c26592113e4e7bcf35a6acb575b82b1eb3a1942595e4c
+- digest: sha256:35664afa1b75af8cea48527ce6eb544282bf0cc21361ae56464ae2f49762f464
   name: flynest/web
   newName: 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web
