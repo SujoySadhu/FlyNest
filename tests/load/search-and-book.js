@@ -1,5 +1,5 @@
 // Load test (T4.2.2): 50 customers search and book for 5 minutes. For DEV only: it makes many bookings.
-// Run it from the ops VM (Runbook 15):
+// Run it from the ops VM (Runbook 12.9):
 //   docker run --rm -i -e BASE_URL=http://192.168.56.10 grafana/k6:1.8.3 run - < /vagrant/tests/load/search-and-book.js
 import http from "k6/http";
 import { check, sleep } from "k6";

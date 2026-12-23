@@ -63,6 +63,7 @@ spec:
             severity: critical
           annotations:
             summary: "{{ $labels.pod }} restarted more than 3 times in 15 minutes"
+            runbook: "docs/06-runbook.md, section 7.2"
 
         # More than 5% of a service's requests failed with a server error (5xx) over 5 minutes.
         - alert: HighErrorRate
@@ -76,6 +77,7 @@ spec:
             severity: critical
           annotations:
             summary: "{{ $labels.service }}: more than 5% of requests fail with a server error"
+            runbook: "docs/06-runbook.md, section 7.3"
 
         # 95 out of 100 requests should take less than half a second (p95 latency).
         - alert: HighLatency
@@ -88,6 +90,7 @@ spec:
             severity: warning
           annotations:
             summary: "{{ $labels.service }}: p95 latency is above 500 ms"
+            runbook: "docs/06-runbook.md, section 7.6"
 
         # The server uses more than 85% of its memory.
         - alert: NodeMemoryHigh
@@ -97,6 +100,7 @@ spec:
             severity: warning
           annotations:
             summary: "The server uses more than 85% of its memory"
+            runbook: "docs/06-runbook.md, section 7.7"
 
         # The server's main disk is more than 80% full.
         - alert: NodeDiskHigh
@@ -108,6 +112,7 @@ spec:
             severity: warning
           annotations:
             summary: "The server's disk is more than 80% full"
+            runbook: "docs/06-runbook.md, section 7.8"
 
         # Emails that failed for good wait in the dead-letter queue.
         - alert: DeadLetterQueueNotEmpty
@@ -117,10 +122,11 @@ spec:
             severity: warning
           annotations:
             summary: "{{ $value }} email messages are waiting in the dead-letter queue"
+            runbook: "docs/06-runbook.md, section 7.10"
 
         # Redis is not ready (Bug #664032, found in failure test (b)). Login keeps working without it,
         # but the login rate limit is then off and search runs without its cache, so someone should
-        # know. Redis holds no data, so a restart is enough in most cases (Runbook 11.5).
+        # know. Redis holds no data, so a restart is enough in most cases (Runbook 7.9).
         - alert: RedisDown
           expr: kube_deployment_status_replicas_available{namespace="flynest", deployment="redis"} < 1
           for: 2m
@@ -128,9 +134,10 @@ spec:
             severity: warning
           annotations:
             summary: "Redis is not ready: the login rate limit is off and search runs without its cache"
+            runbook: "docs/06-runbook.md, section 7.9"
 
         # The daily export (T3.3.1, ADR-0016) failed. Its Jobs never retry, so a failed run stays
-        # failed: one email per failed run. The alert clears when the failed Job is deleted (Runbook 12).
+        # failed: one email per failed run. The alert clears when the failed Job is deleted (Runbook 9.5).
         - alert: DailyExportFailed
           expr: kube_job_status_failed{namespace="flynest", job_name=~"daily-export-.*|export-manual-.*"} > 0
           for: 1m
@@ -138,9 +145,10 @@ spec:
             severity: warning
           annotations:
             summary: "The daily export run {{ $labels.job_name }} failed"
+            runbook: "docs/06-runbook.md, section 7.11"
 
         # A database backup run (T4.1.1, ADR-0017) failed. Like the export, a failed run is not
-        # retried: one email per failed run. It clears when the failed Job is deleted (Runbook 13).
+        # retried: one email per failed run. It clears when the failed Job is deleted (Runbook 10.6).
         - alert: DbBackupFailed
           expr: kube_job_status_failed{namespace="flynest", job_name=~"db-backup-.*|backup-manual-.*"} > 0
           for: 1m
@@ -148,6 +156,7 @@ spec:
             severity: warning
           annotations:
             summary: "The database backup run {{ $labels.job_name }} failed"
+            runbook: "docs/06-runbook.md, section 7.12"
 
     # The heartbeat (T3.2.3, ADR-0015): an alert that always fires. If it stops arriving outside
     # the cluster, Prometheus or Alertmanager is not working. In PROD, Alertmanager sends it to
@@ -160,6 +169,7 @@ spec:
             severity: none
           annotations:
             summary: "The monitoring inside the cluster works (always firing)"
+            runbook: "docs/06-runbook.md, section 7.13"
 
     # Service levels (T3.2.4, docs/slo.md). Counted only in business hours, 09:00 to 17:00 Dhaka,
     # which is 03:00 to 11:00 UTC (Prometheus works in UTC). Kubernetes' own checks are left out.
@@ -235,6 +245,7 @@ spec:
             service: booking-service
           annotations:
             summary: "Booking errors are using the error budget 14 times too fast (docs/slo.md)"
+            runbook: "docs/06-runbook.md, section 7.4"
         - alert: BookingErrorBudgetSlowBurn
           expr: |
             flynest:booking_error_ratio:rate6h > (6 * 0.005)
@@ -246,3 +257,4 @@ spec:
             service: booking-service
           annotations:
             summary: "Booking errors are using the error budget 6 times too fast (docs/slo.md)"
+            runbook: "docs/06-runbook.md, section 7.5"

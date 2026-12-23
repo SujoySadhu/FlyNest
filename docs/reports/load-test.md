@@ -1,7 +1,7 @@
 # Load test: do the services grow and shrink by themselves? (T4.2.2)
 
 > Version 1.1, 23 Dec 2026 (1.0: the tests in DEV; 1.1: the release to PROD). Ticket [T4.2.2 #660059](https://redmine.bjitgroup.com/issues/660059). Why we scale this way:
-> [ADR-0022](../adr/0022-autoscaling.md). How to repeat it: [Runbook 15](../06-runbook.md).
+> [ADR-0022](../adr/0022-autoscaling.md). How to repeat it: [Runbook 12.9](../06-runbook.md).
 
 **Result in short.** With 50 customers at the same time, flight-service grew from 1 to 3 pods and booking-service from 1
 to 2, and both were back at 1 about 3 and a half minutes after the last customer left. No request failed, and both service

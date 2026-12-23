@@ -8,7 +8,7 @@ spec:
   project: default
   source:
     repoURL: git@github.com:SujoySadhu/FlyNest.git
-    # Not main: release/prod moves only after my approval in Jenkins (ADR-0021, Runbook 9.7).
+    # Not main: release/prod moves only after my approval in Jenkins (ADR-0021, Runbook 4.3).
     targetRevision: release/prod
     path: deploy/overlays/prod
   destination:

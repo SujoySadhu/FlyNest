@@ -1,7 +1,7 @@
 # Security review: who and what can reach FlyNest in PROD (T4.2.1)
 
 > Version 1.0, 23 Dec 2026. Ticket [T4.2.1 #660058](https://redmine.bjitgroup.com/issues/660058). How to test and change
-> the rules: [Runbook 14](../06-runbook.md). Outputs of every test are attached to the ticket.
+> the rules: [Runbook 11](../06-runbook.md). Outputs of every test are attached to the ticket.
 
 **Result in short.** Only the office can open the website, and only two ports are open. Inside the cluster every
 connection is blocked unless it is written down. No FlyNest pod may run as root. Each service can open only its own

@@ -100,9 +100,9 @@ case "$STEP" in
         break
       fi
       # A canary that failed its check is rolled back by Argo Rollouts, and Argo CD shows the app as
-      # Degraded. Waiting longer would not change that, so the build stops at once (Runbook 9.8).
+      # Degraded. Waiting longer would not change that, so the build stops at once (Runbook 4.5).
       if [ "$revision" = "$TARGET" ] && [ "$health" = "Degraded" ]; then
-        echo "=== DEV is Degraded: a release failed, most likely a canary check (Runbook 9.8)" >&2
+        echo "=== DEV is Degraded: a release failed, most likely a canary check (Runbook 4.5)" >&2
         kubectl -n flynest get rollouts,analysisruns 2>/dev/null || true
         exit 1
       fi
@@ -126,7 +126,7 @@ case "$STEP" in
           # only confirms it: Healthy means the new version took over.
           PHASE="$(kubectl -n flynest get rollout "$deployment" -o jsonpath='{.status.phase}')"
           if [ "$PHASE" != "Healthy" ]; then
-            echo "=== ${deployment}: the canary release is ${PHASE}, not Healthy (Runbook 9.8)" >&2
+            echo "=== ${deployment}: the canary release is ${PHASE}, not Healthy (Runbook 4.5)" >&2
             exit 1
           fi
         else
@@ -146,7 +146,7 @@ case "$STEP" in
     ;;
 
   smoke)
-    # The same smoke test as after a rebuild (Runbook 10.7), in a throw-away Python container.
+    # The same smoke test as after a rebuild (Runbook 13.3), in a throw-away Python container.
     # Mailpit is not reachable from outside DEV, so its check is skipped (SMOKE_MAILPIT_URL empty).
     # Up to 3 tries, 30 seconds apart: the new pods may still be warming up.
     for try in 1 2 3; do

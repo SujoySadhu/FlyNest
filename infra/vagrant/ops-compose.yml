@@ -18,7 +18,7 @@ services:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
       - /vagrant/infra/jenkins/jenkins.yaml:/usr/share/jenkins/casc/jenkins.yaml:ro
-      # Secrets from the laptop's git-ignored secrets/jenkins folder (Runbook, section 9).
+      # Secrets from the laptop's git-ignored secrets/jenkins folder (Runbook, section 2.7).
       - /vagrant/secrets/jenkins:/run/secrets:ro
 
   # One Grafana for DEV and PROD (T3.2.2, ADR-0015). Its data sources and dashboards are files in
@@ -29,7 +29,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # The admin password comes from the git-ignored secrets folder (Runbook 11.6).
+      # The admin password comes from the git-ignored secrets folder (Runbook 2.7).
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana/admin-password
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"

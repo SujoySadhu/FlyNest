@@ -1,7 +1,7 @@
 # Recovery drill: PROD server lost, rebuilt and restored
 
 > Version 1.0, 23 Dec 2026. Runs the plan for the worst case in [ADR-0017](../adr/0017-backup-strategy.md): the server and its
-> disk are gone. Steps: [Runbook 13](../06-runbook.md), "Bring back the whole server". Times are Dhaka time.
+> disk are gone. Steps: [Runbook 10.5](../06-runbook.md#105-restore-the-whole-server). Times are Dhaka time.
 
 **Result in short.** We deleted the PROD server with its disk, built a new one from code and restored all five databases
 from S3. **The new server started at 09:51, and the full booking journey passed on it at 10:17: 26 minutes.** About 17 of

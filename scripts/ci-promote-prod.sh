@@ -101,7 +101,7 @@ check_release() {
   fi
   # release/prod may only move forward along main, never sideways.
   git merge-base --is-ancestor "$PROD" "$main" \
-    || stop "release/prod has a commit that main does not have (Runbook 9.7)"
+    || stop "release/prod has a commit that main does not have (Runbook 4.9)"
   check_dev_apps "$main"
 
   # PROD gets DEV's images. Whatever PROD does not run yet is new, and is checked below.
@@ -154,7 +154,7 @@ check_rollback() {
 case "$STEP" in
   check)
     git rev-parse --verify --quiet origin/release/prod > /dev/null \
-      || stop "The branch release/prod does not exist (Runbook 9.7)"
+      || stop "The branch release/prod does not exist (Runbook 4.9)"
     PROD="$(git rev-parse origin/release/prod)"
     images_in "$PROD" "$PROD_OVERLAY" > reports/prod.images
     "check_${ACTION}"
@@ -244,7 +244,7 @@ case "$STEP" in
         echo "=== The rollback is recorded on main"
       else
         echo "=== PROD is rolled back, but main could not be updated: merge release/prod into main" >&2
-        echo "    with a pull request before the next release (Runbook 9.7)" >&2
+        echo "    with a pull request before the next release (Runbook 4.9)" >&2
         exit 1
       fi
     fi

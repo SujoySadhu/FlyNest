@@ -29,9 +29,9 @@ if ! docker buildx version >/dev/null 2>&1; then
   apt-get install -y -q docker-buildx
 fi
 
-# 3. Grafana's admin password comes from the laptop's git-ignored secrets folder (Runbook 11.6).
+# 3. Grafana's admin password comes from the laptop's git-ignored secrets folder (Runbook 6.4).
 [ -s /vagrant/secrets/grafana/admin-password ] || {
-  echo "Missing secret file: /vagrant/secrets/grafana/admin-password (Runbook 11.6)" >&2
+  echo "Missing secret file: /vagrant/secrets/grafana/admin-password (Runbook 2.7)" >&2
   exit 1
 }
 
@@ -52,7 +52,7 @@ for attempt in 1 2 3 4 5 6; do
     break
   fi
   if [ "$attempt" -eq 6 ]; then
-    echo "Could not set Grafana's admin password (Runbook 11.6)" >&2
+    echo "Could not set Grafana's admin password (Runbook 6.4)" >&2
     exit 1
   fi
   sleep 10

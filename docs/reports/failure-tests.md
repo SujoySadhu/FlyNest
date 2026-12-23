@@ -72,7 +72,7 @@ seconds whenever RabbitMQ restarts.
   **automated** (`initiatedBy: automated`) at 09:37:53 UTC and took 1 s (`successfully synced`); the image is back
   to `@sha256:8b837d07…`, the digest in Git.
 - **The normal path.** A bad image cannot arrive through a release either: the promotion job checks the Cosign
-  signature of the exact digest, so a missing or unsigned image stops at its "Signatures" stage (Runbook 9.7).
+  signature of the exact digest, so a missing or unsigned image stops at its "Signatures" stage (Runbook 4.9).
 
 ## (e) Server reboot, 15:58 and 16:06
 

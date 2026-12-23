@@ -11,7 +11,7 @@ locals {
 # AWS's own health check of the server and its hardware failed twice in a row.
 resource "aws_cloudwatch_metric_alarm" "status_check" {
   alarm_name          = "${local.prefix}-alarm-status-check"
-  alarm_description   = "PROD server: AWS health check failed (Runbook 11.7)"
+  alarm_description   = "PROD server: AWS health check failed (Runbook 7.13)"
   namespace           = "AWS/EC2"
   metric_name         = "StatusCheckFailed"
   dimensions          = { InstanceId = aws_instance.app.id }
@@ -29,7 +29,7 @@ resource "aws_cloudwatch_metric_alarm" "status_check" {
 # CPU above 80% for 10 minutes (two 5-minute periods).
 resource "aws_cloudwatch_metric_alarm" "cpu_high" {
   alarm_name          = "${local.prefix}-alarm-cpu-high"
-  alarm_description   = "PROD server: CPU above 80% for 10 minutes (Runbook 11.7)"
+  alarm_description   = "PROD server: CPU above 80% for 10 minutes (Runbook 7.13)"
   namespace           = "AWS/EC2"
   metric_name         = "CPUUtilization"
   dimensions          = { InstanceId = aws_instance.app.id }
@@ -49,7 +49,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_high" {
 # "credit balance under 50" alarm, which means nothing in unlimited mode.
 resource "aws_cloudwatch_metric_alarm" "cpu_extra_cost" {
   alarm_name          = "${local.prefix}-alarm-cpu-extra-cost"
-  alarm_description   = "PROD server: extra CPU credits worth more than US$0.50 (Runbook 11.7)"
+  alarm_description   = "PROD server: extra CPU credits worth more than US$0.50 (Runbook 7.13)"
   namespace           = "AWS/EC2"
   metric_name         = "CPUSurplusCreditBalance"
   dimensions          = { InstanceId = aws_instance.app.id }
@@ -70,7 +70,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_extra_cost" {
 # minutes before Alertmanager sends its first heartbeat.
 resource "aws_cloudwatch_metric_alarm" "heartbeat" {
   alarm_name          = "${local.prefix}-alarm-heartbeat"
-  alarm_description   = "PROD server runs, but its monitoring sent no heartbeat for 15 minutes (Runbook 11.7)"
+  alarm_description   = "PROD server runs, but its monitoring sent no heartbeat for 15 minutes (Runbook 7.13)"
   evaluation_periods  = 3
   datapoints_to_alarm = 3
   threshold           = 1
@@ -114,7 +114,7 @@ resource "aws_cloudwatch_metric_alarm" "heartbeat" {
 # Memory and disk, from the CloudWatch agent on the server (scripts/bootstrap.sh, step 11).
 resource "aws_cloudwatch_metric_alarm" "memory_high" {
   alarm_name          = "${local.prefix}-alarm-memory-high"
-  alarm_description   = "PROD server: memory above 90% for 10 minutes (Runbook 11.7)"
+  alarm_description   = "PROD server: memory above 90% for 10 minutes (Runbook 7.13)"
   namespace           = "FlyNest"
   metric_name         = "mem_used_percent"
   dimensions          = { InstanceId = aws_instance.app.id }
@@ -131,7 +131,7 @@ resource "aws_cloudwatch_metric_alarm" "memory_high" {
 
 resource "aws_cloudwatch_metric_alarm" "disk_high" {
   alarm_name          = "${local.prefix}-alarm-disk-high"
-  alarm_description   = "PROD server: root disk more than 85% full (Runbook 11.7)"
+  alarm_description   = "PROD server: root disk more than 85% full (Runbook 7.13)"
   namespace           = "FlyNest"
   metric_name         = "disk_used_percent"
   dimensions          = { InstanceId = aws_instance.app.id, path = "/", fstype = "ext4" }

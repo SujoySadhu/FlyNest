@@ -12,7 +12,7 @@ spec:
 ---
 # A Rollout (T3.1.4, ADR-0014). nginx publishes no request numbers, so there is nothing for
 # Prometheus to check: the new version serves about half the visitors for 2 minutes, then
-# takes over. A release can still be stopped by hand during the pause (Runbook 9.8).
+# takes over. A release can still be stopped by hand during the pause (Runbook 4.5).
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
 metadata:

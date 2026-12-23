@@ -45,7 +45,7 @@ Why not the other ways:
 - **Hyper-V provider for Vagrant:** would also work, but changes how the VMs get fixed addresses and needs the Vagrantfile reworked.
 - **Remove WSL completely:** every tool and script would need rebuilding on Windows; WSL 1 keeps them all.
 
-The laptop steps, and how to undo each one, are in the [Runbook, section 8](../06-runbook.md#8-dev-on-the-laptop-vagrant).
+The laptop steps, and how to undo each one, are in the [Runbook, section 2.3](../06-runbook.md#23-prepare-windows).
 
 ## Consequences
 **Benefits**

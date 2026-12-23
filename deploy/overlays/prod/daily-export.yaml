@@ -127,7 +127,7 @@ spec:
 ---
 # The export's database user, export_reader (T4.2.1): it can only read, and only what is exported.
 # Argo CD runs this Job on every sync, after the migrations. It is safe to repeat, and it also puts
-# the user's rights back after a database was restored (Runbook 13).
+# the user's rights back after a database was restored (Runbook 10.4).
 apiVersion: batch/v1
 kind: Job
 metadata:

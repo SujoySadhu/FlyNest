@@ -27,10 +27,10 @@
 How it works ([deploy/overlays/prod/db-backup.yaml](../../deploy/overlays/prod/db-backup.yaml)):
 - **Step 1, dump** (`postgres:16-alpine`): `pg_dump --format=custom` of each database by its own database user, which owns it, so no admin password is used ([db-backup/backup-db.sh](../../deploy/overlays/prod/db-backup/backup-db.sh)). Any failure stops the run.
 - **Step 2, upload** (`amazon/aws-cli`): switches into the backup role and copies the dumps to `s3://trainee-30259-flynest-s3-backup/pg/<database>/<UTC time>.dump` ([db-backup/upload.sh](../../deploy/overlays/prod/db-backup/upload.sh)).
-- **The backup role may only add dumps** under `pg/` (`s3:PutObject`). The server's role loses its write access to the bucket and keeps only read access to `pg/`, so a person can restore from the PROD shell (Runbook 13).
+- **The backup role may only add dumps** under `pg/` (`s3:PutObject`). The server's role loses its write access to the bucket and keeps only read access to `pg/`, so a person can restore from the PROD shell (Runbook 10).
 - **RPO about 4 hours:** no data changes between the 16:40 and the next 08:40 run (PROD is stopped), and the runs are 4 hours apart during the day.
 - **Retention 7 days** (bucket lifecycle); versioning keeps a replaced file for one more day.
-- **No disk snapshots** (not allowed, see Context). A lost disk means: rebuild the server with Terraform and `bootstrap.sh`, let Argo CD deploy the application, then restore each database from its newest dump (Runbook 13). T4.1.2 timed the restore of one database: 9 minutes 17 seconds.
+- **No disk snapshots** (not allowed, see Context). A lost disk means: rebuild the server with Terraform and `bootstrap.sh`, let Argo CD deploy the application, then restore each database from its newest dump (Runbook 10). T4.1.2 timed the restore of one database: 9 minutes 17 seconds.
 - An alert `DbBackupFailed` sends an email when a run fails.
 
 ## Consequences

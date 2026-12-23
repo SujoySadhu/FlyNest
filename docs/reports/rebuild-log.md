@@ -4,7 +4,7 @@
 
 > Ticket: [T2.3.4 #660036](https://redmine.bjitgroup.com/issues/660036). Checks Need 2 of the handbook:
 > "Every environment can be destroyed and rebuilt from code, by someone else, from your instructions."
-> Steps: [Runbook](../06-runbook.md) sections 3, 8 and 10.
+> Steps: [Runbook](../06-runbook.md) chapters 2 and 13.
 
 ## What "from zero" means here
 
@@ -65,7 +65,7 @@ home internet connection.
 
 ## Later run: Fri 11 Dec 2026, the one-command scripts
 
-> Ticket: [T2.3.5 #662147](https://redmine.bjitgroup.com/issues/662147). Steps: [Runbook](../06-runbook.md) section 10.7.
+> Ticket: [T2.3.5 #662147](https://redmine.bjitgroup.com/issues/662147). Steps: [Runbook](../06-runbook.md) section 13.3.
 > This time **everything** was destroyed, including the ECR images and the access keys.
 
 | Step | Time | Result |

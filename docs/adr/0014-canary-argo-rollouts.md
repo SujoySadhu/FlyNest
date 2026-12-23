@@ -51,7 +51,7 @@ Why:
 - The first switch from Deployment to Rollout removes the old pod before the new one is ready: about 20 to 30 seconds without that service, once per environment.
 - One extra pod of the service runs during a release, plus the small traffic Job (32 Mi). PROD has room for this today.
 - The other services (auth, payment, notification, hold-expiry) still use normal rolling updates.
-- No Rollouts dashboard or kubectl plugin (about 145 MB): we use `kubectl get rollout` and `kubectl get analysisrun` instead (Runbook 9.8).
+- No Rollouts dashboard or kubectl plugin (about 145 MB): we use `kubectl get rollout` and `kubectl get analysisrun` instead (Runbook 4.5).
 - Only image digests go through the approval ([ADR-0011](0011-image-tags.md)). A change to `deploy/base`, such as a Rollout's steps, reaches PROD as soon as it is merged. Fixed in Week 4: PROD follows a release branch that only the promotion job moves ([ADR-0021](0021-release-branch.md)).
 
 **Revisit if**

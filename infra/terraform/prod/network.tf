@@ -2,7 +2,7 @@
 # No NAT gateway, Elastic IP or load balancer; only ports 80 and 443 are open, to the office only.
 
 # Who may open the website: the office's public address (T4.2.1). To allow another place, change
-# this value and run "terraform apply" (Runbook 14).
+# this value and run "terraform apply" (Runbook 5.7).
 variable "allowed_cidrs" {
   description = "Addresses that may reach ports 80 and 443 of PROD"
   type        = list(string)

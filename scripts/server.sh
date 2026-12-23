@@ -15,7 +15,7 @@ case "$ACTION" in
   status) aws_cli ec2 describe-instances --instance-ids "$id" \
             --query "Reservations[0].Instances[0].[State.Name,PublicIpAddress]" --output text ;;
   # A Session Manager tunnel, as you, from this laptop's port 9091 to Prometheus on the server
-  # (node port 30090), for Grafana on the ops VM (T3.2.2, Runbook 11.6). Our AWS users may use
+  # (node port 30090), for Grafana on the ops VM (T3.2.2, Runbook 6.3). Our AWS users may use
   # only the plain port-forwarding type (to a port on the server itself), not "...ToRemoteHost".
   # AWS closes a session after 20 minutes without traffic, so the tunnel is opened again by
   # itself until you press Ctrl+C.

@@ -34,7 +34,7 @@ The gates, in the order Jenkins runs them ([`Jenkinsfile`](../../Jenkinsfile)):
 
 **Exceptions** (only after a review):
 - **Trivy:** one line per CVE in [`.trivyignore`](../../.trivyignore), with the reason and review date in a comment above it, and an **end date** (`exp:YYYY-MM-DD`). After that date the exception stops working by itself, and the build fails again until someone looks at it.
-- **Gitleaks:** a path or rule allowlist in [`.gitleaks.toml`](../../.gitleaks.toml), with its reason. A real leaked secret is never allowlisted: it is replaced at once (*Runbook, section 10.1*).
+- **Gitleaks:** a path or rule allowlist in [`.gitleaks.toml`](../../.gitleaks.toml), with its reason. A real leaked secret is never allowlisted: it is replaced at once (*Runbook, section 8.8*).
 
 Why:
 - Option A blocks what matters most and keeps the gate honest: it never fails for a reason nobody can fix.
@@ -47,7 +47,7 @@ Why:
 
 **Risks we accept**
 - A High finding can be in a release until it is reviewed. Reviews happen when the High report changes.
-- Gitleaks checks only commits new since the last successful build. The whole history was scanned once by hand on 10 Dec ([ADR-0008](0008-secrets-and-teardown.md)) and can be scanned again at any time (*Runbook, section 10.4*).
+- Gitleaks checks only commits new since the last successful build. The whole history was scanned once by hand on 10 Dec ([ADR-0008](0008-secrets-and-teardown.md)) and can be scanned again at any time (*Runbook, section 11.3*).
 
 **Revisit if**
 - Debian publishes fixes for the open High findings: then consider stopping on High too.
