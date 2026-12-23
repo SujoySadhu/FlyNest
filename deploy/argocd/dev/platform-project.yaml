@@ -16,12 +16,22 @@ spec:
     - https://prometheus-community.github.io/helm-charts
     # Argo Rollouts (deploy/argocd/<env>/argo-rollouts.yaml)
     - https://argoproj.github.io/argo-helm
+    # KEDA (deploy/argocd/<env>/keda.yaml)
+    - https://kedacore.github.io/charts
   destinations:
     - server: https://kubernetes.default.svc
       namespace: monitoring
     # Argo Rollouts, which releases the services step by step (T3.1.4)
     - server: https://kubernetes.default.svc
       namespace: argo-rollouts
+    # KEDA, which scales notification-service by its queue (T4.2.2). Its chart also puts one
+    # RoleBinding each into flynest (to scale there) and kube-system (to answer the metrics API).
+    - server: https://kubernetes.default.svc
+      namespace: keda
+    - server: https://kubernetes.default.svc
+      namespace: flynest
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
   # The only cluster-wide objects this project may create:
   clusterResourceWhitelist:
     # the namespaces listed above ("monitoring" and "argo-rollouts")
@@ -36,3 +46,6 @@ spec:
       kind: ClusterRole
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
+    # KEDA answers Kubernetes' questions about the queue length through this
+    - group: apiregistration.k8s.io
+      kind: APIService

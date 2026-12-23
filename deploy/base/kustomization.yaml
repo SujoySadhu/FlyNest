@@ -30,6 +30,8 @@ resources:
   # Sync wave 3: the web front end and its entry from outside
   - web.yaml
   - ingress.yaml
+  # Sync wave 4: more pods when it is busy (T4.2.2)
+  - autoscaling.yaml
   # After a successful sync: demo flights for the next 45 days
   - flight-seed.yaml
 

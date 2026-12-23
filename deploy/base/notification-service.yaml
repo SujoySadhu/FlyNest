@@ -20,7 +20,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
-  replicas: 1
+  # No "replicas" here: autoscaling.yaml sets 1 to 3.
   selector:
     matchLabels:
       app: notification-service
