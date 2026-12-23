@@ -6,7 +6,7 @@
 # from the node, and k3s always lets them through.
 # The PROD-only jobs have their policies next to them: deploy/overlays/prod/daily-export.yaml
 # and deploy/overlays/prod/db-backup.yaml.
-# How to test the rules: Runbook 14.
+# How to test the rules: Runbook 11.2.
 
 # 1. Nothing is allowed unless a policy below allows it.
 apiVersion: networking.k8s.io/v1

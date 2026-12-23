@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore all five databases from one backup run in S3 (T4.4.1, ADR-0017, Runbook 13).
+# Restore all five databases from one backup run in S3 (T4.4.1, ADR-0017, Runbook 10.5).
 # For a new or empty PROD server. It REPLACES what is in the databases now.
 # Usage, on the PROD server:  sudo bash restore-all.sh <run>    for example 20261223T025800Z
 #        list the runs:       aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/

@@ -1,7 +1,7 @@
 # Restore test: the bookings database from S3 (T4.1.2)
 
 > Version 1.1, 22 Dec 2026 (1.0: 21 Dec; 1.1: a missing step found, and lesson 3 corrected). Ticket [T4.1.2 #660055](https://redmine.bjitgroup.com/issues/660055). Backup design:
-> [ADR-0017](../adr/0017-backup-strategy.md). Steps: [Runbook 13](../06-runbook.md).
+> [ADR-0017](../adr/0017-backup-strategy.md). Steps: [Runbook 10.4](../06-runbook.md).
 
 **Result in short.** We deleted the `bookings` database in PROD and brought it back from the 12:40 scheduled dump in
 **9 minutes 17 seconds** (target: under 30 minutes). No data was lost: every booking came back, including the test
@@ -41,12 +41,12 @@ be tested, because trainees are not allowed to create snapshots.
 `db/init/01-create-databases.sh` takes away everyone's right to connect (`REVOKE ALL ... FROM PUBLIC`) when it creates a
 database. The restore steps used only `CREATE DATABASE`, so after the test the other services' database users could
 **connect** to `bookings`. They could not read or change its tables. Found on 22 Dec while preparing the access review,
-and closed the same morning with `REVOKE`; the check shows only `booking_user` can connect. Runbook 13 now has the step.
+and closed the same morning with `REVOKE`; the check shows only `booking_user` can connect. Runbook 10.4 now has the step.
 
 ## What we learned
 
 1. **The restore itself is fast; the person is the slow part.** About 5 of the 9 minutes were lost to running
-   commands in the laptop terminal instead of the server's. Runbook 13 now says which prompt is which, and that the
+   commands in the laptop terminal instead of the server's. Runbook 10.4 now says which prompt is which, and that the
    server session closes after 20 minutes without typing.
 2. **The server's read-only access is enough to restore.** Downloading the dump on the server needed no new
    permission and no credentials on the laptop; only the backup job can write dumps.

@@ -56,7 +56,7 @@ resource "aws_iam_role_policy" "ec2_access" {
       },
       {
         # Dumps are written only by the backup job, with its own role (below). The server may
-        # read them, so a person can restore from the PROD shell (Runbook 13). The raw-data
+        # read them, so a person can restore from the PROD shell (Runbook 10). The raw-data
         # bucket is written only by the daily export, with its own role (below).
         Sid      = "ListBackups"
         Effect   = "Allow"
@@ -70,7 +70,7 @@ resource "aws_iam_role_policy" "ec2_access" {
         Resource = "${aws_s3_bucket.backup.arn}/pg/*"
       },
       {
-        # A newer bootstrap.sh for the running server is copied through tools/ (Runbook 10.3).
+        # A newer bootstrap.sh for the running server is copied through tools/ (Runbook 5.9).
         Sid      = "ReadTools"
         Effect   = "Allow"
         Action   = ["s3:GetObject"]

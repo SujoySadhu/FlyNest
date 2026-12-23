@@ -28,7 +28,7 @@ How it works:
 - The image also carries OCI labels: `revision` (commit), `version`, `created`, `source`.
 - Release versions (`v1.0.0`) are Git tags on the repository, given at the final freeze.
 - The deployment files in Git refer to `image@digest` (T2.3.3); promoting to PROD copies the digest that ran in DEV.
-- Since T3.1.3 the `flynest-promote-prod` job does that copy, after my approval: it reads the digests from the DEV overlay, checks that DEV runs them, and writes the same digests to the PROD overlay (Runbook 9.7). Nothing is rebuilt for PROD.
+- Since T3.1.3 the `flynest-promote-prod` job does that copy, after my approval: it reads the digests from the DEV overlay, checks that DEV runs them, and writes the same digests to the PROD overlay (Runbook 4.3). Nothing is rebuilt for PROD.
 - `destroy-all.sh` saves the images of both overlays, because DEV can run a newer image than PROD until it is promoted.
 
 ## Consequences

@@ -209,7 +209,7 @@ EOF
 
 # 8. The root app (app-of-apps): Argo CD watches deploy/argocd/<environment> in Git,
 #    and the apps listed there deploy everything else. DEV follows main. PROD follows
-#    release/prod, which moves only after my approval in Jenkins (ADR-0021, Runbook 9.7).
+#    release/prod, which moves only after my approval in Jenkins (ADR-0021, Runbook 4.3).
 if [ "$ENVIRONMENT" = prod ]; then
   GIT_BRANCH="release/prod"
 else
@@ -239,7 +239,7 @@ EOF
 
 # 9. Nothing extra for PROD: since T3.1.3 its app syncs by itself (deploy/argocd/prod/flynest.yaml),
 #    so a brand-new server deploys the last approved release at once: release/prod changes only
-#    after my approval in Jenkins (the flynest-promote-prod job, Runbook 9.7).
+#    after my approval in Jenkins (the flynest-promote-prod job, Runbook 4.3).
 
 # On one fresh DEV build the root app stayed "Unknown" with no error until a hard refresh.
 # Asking for one here costs nothing and makes the first sync start at once.

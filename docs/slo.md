@@ -47,7 +47,7 @@ add up the 5-minute values, so they also count business hours only. The rules we
 
 ## Where to see it
 
-Grafana on the ops VM ([Runbook 11.6](06-runbook.md)), dashboard **FlyNest service levels**: both service levels for
+Grafana on the ops VM ([Runbook 6.3](06-runbook.md)), dashboard **FlyNest service levels**: both service levels for
 the selected time (24 hours by default), the error budget left, and the burn rate over time. Choose DEV or PROD
 with **Environment**; PROD needs the tunnel open.
 
@@ -65,8 +65,8 @@ fires quickly in a real problem and stops soon after the problem ends.
 In PROD both alerts are emailed through SNS, like every other alert ([ADR-0015](adr/0015-monitoring.md)).
 
 **What to do:** open the **FlyNest services** dashboard (errors and response time per service), then follow
-[Runbook 11.7](06-runbook.md). If a release just happened, the canary should have stopped it; if it did not, roll back
-with a Git revert of the promotion commit ([Runbook 9.8](06-runbook.md)).
+[Runbook 7](06-runbook.md#7-alert-response). If a release just happened, the canary should have stopped it; if it did not, roll back
+in Jenkins ([Runbook 4.4](06-runbook.md#44-roll-back-prod)).
 
 ## Known limits
 

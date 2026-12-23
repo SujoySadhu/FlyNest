@@ -108,7 +108,7 @@ jobs:
         }
       }
       pipelineJob('flynest-branch-check') {
-        description('Runs the gates on one branch, only when started by hand (Runbook 9.5). Never pushes to ECR or deploys. Steps: Jenkinsfile in the repository.')
+        description('Runs the gates on one branch, only when started by hand (Runbook 4.7). Never pushes to ECR or deploys. Steps: Jenkinsfile in the repository.')
         parameters {
           stringParam('BRANCH', '', 'Branch to check, without origin/ (for example feature/660042-promotion)')
           booleanParam('BUILD_ALL', false, 'Build and scan every service')
@@ -130,7 +130,7 @@ jobs:
         }
       }
       pipelineJob('flynest-promote-prod') {
-        description('Releases to PROD exactly what DEV runs and tested, or rolls PROD images back, after my approval (Runbook 9.7). Started by hand only. Steps: Jenkinsfile.promote in the repository.')
+        description('Releases to PROD exactly what DEV runs and tested, or rolls PROD images back, after my approval (Runbook 4.3). Started by hand only. Steps: Jenkinsfile.promote in the repository.')
         parameters {
           choiceParam('ACTION', ['release', 'rollback'], 'release: move PROD to the newest main. rollback: put back the images before the last image release.')
         }

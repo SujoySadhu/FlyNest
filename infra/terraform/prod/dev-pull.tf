@@ -1,7 +1,7 @@
 # The user the DEV cluster (laptop VM) uses to pull images from ECR (ADR-0006).
 # The VM is outside AWS, so it cannot use a role the way the PROD server does.
 # It can only pull the FlyNest images. Its access key is created once by hand and kept
-# outside Git, in secrets/dev/aws-ecr-pull (Runbook, section 10).
+# outside Git, in secrets/dev/aws-ecr-pull (Runbook, section 2.7).
 resource "aws_iam_user" "dev_pull" {
   name                 = "${local.prefix}-dev-pull"
   permissions_boundary = local.boundary_arn

@@ -13,7 +13,7 @@ datasources:
     jsonData:
       timeInterval: 30s
   # PROD: the laptop (192.168.56.1 on the VirtualBox network), where a person opens a Session
-  # Manager tunnel to PROD with "scripts/server.sh tunnel" (Runbook 11.6). Empty while the tunnel
+  # Manager tunnel to PROD with "scripts/server.sh tunnel" (Runbook 6.3). Empty while the tunnel
   # is closed or the PROD server is stopped.
   - name: PROD
     uid: prometheus-prod

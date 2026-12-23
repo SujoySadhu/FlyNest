@@ -4,7 +4,7 @@
 
 > Ticket: [T3.1.5 #660044](https://redmine.bjitgroup.com/issues/660044). Pull requests: #57 (the bad release) and
 > #58 (the manual rollback). How canary releases work: [ADR-0014](../adr/0014-canary-argo-rollouts.md) and
-> [Runbook](../06-runbook.md) section 9.8.
+> [Runbook](../06-runbook.md) section 4.5.
 
 ## Result in short
 
@@ -131,6 +131,6 @@ share of errors than the dashboard shows.
    `bash /vagrant/scripts/probe.sh https://<PROD IP>/api/v1/bookings /home/vagrant/probe.log`
 2. In the PROD shell, watch the Rollout: `sudo kubectl -n flynest get rollout booking-service -w`
 3. Merge a pull request with the patch of #57 (`FAULT_ERROR_RATE` to `0.3` in the PROD overlay).
-4. After the Rollout drops back to one pod, collect the state, the AnalysisRun and the events (Runbook 9.8).
+4. After the Rollout drops back to one pod, collect the state, the AnalysisRun and the events (Runbook 4.5).
 5. Revert the merge commit (`git revert -m 1 <merge commit>`) in a new pull request and merge it.
 6. When the Rollout is `Healthy`, stop the probe with Ctrl+C and keep its summary.

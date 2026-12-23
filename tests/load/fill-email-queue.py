@@ -2,7 +2,7 @@
 
 It puts thousands of "your seat hold has ended" events for invented bookings into RabbitMQ. The emails
 go to Mailpit, which keeps only the newest ones. It runs inside a notification-service pod, which has
-the RabbitMQ address and the library (Runbook 15):
+the RabbitMQ address and the library (Runbook 12.9):
 
   sudo kubectl -n flynest exec -i deploy/notification-service -- python - < /vagrant/tests/load/fill-email-queue.py
 """

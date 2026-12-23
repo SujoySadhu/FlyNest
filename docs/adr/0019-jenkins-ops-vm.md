@@ -40,7 +40,7 @@ How it is built (all in Git except the secrets):
 **Risks we accept**
 - CI is down when the laptop is off. Acceptable, because development happens on the same laptop.
 - Jenkins uses the ops VM's Docker socket, which is the same as root on that VM. Acceptable: `ops` is a VM on my laptop used only for CI, not reachable from the internet.
-- The CI access key does not expire. It can only push images; it is rotated with the steps in the [Runbook, section 9](../06-runbook.md#9-jenkins-ci) and deleted at handover with everything else.
+- The CI access key does not expire. It can only push images; it is rotated with the steps in the [Runbook, section 5.5](../06-runbook.md#55-rotate-the-aws-key-of-jenkins) and deleted at handover with everything else.
 
 **Revisit if**
 - Two changes waiting in the queue regularly slow work down (one executor).

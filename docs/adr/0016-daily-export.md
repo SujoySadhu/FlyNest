@@ -39,7 +39,7 @@ Why:
 ## Consequences
 **Benefits**
 - Raw data is kept for good, one folder per day, in S3 and in Databricks.
-- Any day can be exported again by setting `RUN_DATE` (Runbook section 12).
+- Any day can be exported again by setting `RUN_DATE` (Runbook section 9.4).
 - The export's access is small and visible in one Terraform file ([infra/terraform/prod/iam.tf](../../infra/terraform/prod/iam.tf)).
 
 **Risks we accept**

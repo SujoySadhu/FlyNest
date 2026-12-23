@@ -47,7 +47,7 @@ Why:
 - **Terraform is not covered.** AWS changes are applied by hand from the laptop after reading `terraform plan`.
 - **A rollback puts back images only.** A wrong configuration is undone with a normal release: revert it on `main`, let DEV deploy it, promote.
 - **After a rollback, DEV still runs the bad image,** and the next release offers it again. Fix or revert it on `main` first; the approval screen shows the digests.
-- `release/prod` is not protected on GitHub (not checked yet whether our plan allows it), so a person with write access could still push to it. The rule is in the Runbook (9.7): only the job moves it.
+- `release/prod` is not protected on GitHub (not checked yet whether our plan allows it), so a person with write access could still push to it. The rule is in the Runbook (4.1): only the job moves it.
 - If something is merged between the check and the approval, the job stops and must be run again.
 
 **Revisit if**

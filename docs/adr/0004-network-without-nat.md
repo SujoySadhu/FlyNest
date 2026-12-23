@@ -38,7 +38,7 @@ Added on 22 Dec ([T4.2.1 #660058](https://redmine.bjitgroup.com/issues/660058)):
 **Risks we accept**
 - One zone and one server: no high availability. Recorded in the Production Hardening Roadmap.
 - The public address changes after each daily start (Project Plan, risk R7).
-- If the office's address changes, the website is closed to us until `allowed_cidrs` is updated and applied (Runbook 14).
+- If the office's address changes, the website is closed to us until `allowed_cidrs` is updated and applied (Runbook 5.7).
 - Security-group rules are written inline in the group. Separate rule resources carry their own tags, and the trainee isolation policy refuses them (seen on 7 Dec).
 
 **Revisit if**

@@ -6,7 +6,16 @@
 # later releases still need a person (ADR-0006).
 # Steps: AWS (Terraform) -> images back into ECR -> new access keys -> dev and ops VMs
 #        -> smoke test on PROD and DEV.
+# The very first build has no saved images yet:  ./scripts/setup-all.sh --first-build
+# It builds AWS, the access keys and the ops VM, then stops. Jenkins builds the images next, and
+# the dev VM and the PROD server follow when the images exist (Runbook section 2).
 set -euo pipefail
+
+case "${1:-}" in
+  "")            FIRST_BUILD=false ;;
+  --first-build) FIRST_BUILD=true ;;
+  *)             echo "usage: setup-all.sh [--first-build]" >&2; exit 1 ;;
+esac
 
 PROFILE="flynest"
 REGION="us-east-1"
@@ -21,7 +30,7 @@ STACKS=(
   infra/terraform/prod
 )
 
-# Files that must exist before anything is built (all git-ignored, Runbook section 10.1).
+# Files that must exist before anything is built (all git-ignored, Runbook section 2.7).
 REQUIRED_SECRETS=(
   secrets/prod/app.env
   secrets/prod/jwt-private.pem
@@ -33,6 +42,8 @@ REQUIRED_SECRETS=(
   secrets/jenkins/cosign.key
   secrets/jenkins/COSIGN_PASSWORD
   secrets/jenkins/github-push-key
+  secrets/grafana/admin-password
+  secrets/databricks-token
 )
 
 aws_cli() { aws --profile "$PROFILE" --region "$REGION" "$@"; }
@@ -132,13 +143,15 @@ smoke() {
 
 # 1. Check the tools, the secrets and the saved images before changing anything.
 for tool in aws terraform python3 skopeo vagrant.exe; do
-  command -v "$tool" >/dev/null || { echo "Missing tool: $tool (Runbook section 10.7)" >&2; exit 1; }
+  command -v "$tool" >/dev/null || { echo "Missing tool: $tool (Runbook section 2.4)" >&2; exit 1; }
 done
 for file in "${REQUIRED_SECRETS[@]}"; do
-  [ -s "$file" ] || { echo "Missing secret file: $file (Runbook section 10.1)" >&2; exit 1; }
+  [ -s "$file" ] || { echo "Missing secret file: $file (Runbook section 2.7)" >&2; exit 1; }
 done
-ls "$BACKUP_DIR"/*/*/manifest.json >/dev/null 2>&1 \
-  || { echo "No saved images in $BACKUP_DIR. Run destroy-all.sh first, which saves them." >&2; exit 1; }
+if [ "$FIRST_BUILD" = false ]; then
+  ls "$BACKUP_DIR"/*/*/manifest.json >/dev/null 2>&1 \
+    || { echo "No saved images in $BACKUP_DIR. Use --first-build if none exist yet (Runbook section 2)." >&2; exit 1; }
+fi
 if [ ! -x "$SMOKE_VENV/bin/python" ]; then
   python3 -m venv "$SMOKE_VENV"
   "$SMOKE_VENV/bin/pip" install -q -r tests/smoke/requirements.txt
@@ -160,8 +173,10 @@ instance=$(terraform -chdir=infra/terraform/prod output -raw instance_id)
 public_ip=$(terraform -chdir=infra/terraform/prod output -raw public_ip)
 
 # 4. The images PROD and DEV run, back into ECR with the same digests.
-log "Restoring the saved images to ECR"
-restore_images
+if [ "$FIRST_BUILD" = false ]; then
+  log "Restoring the saved images to ECR"
+  restore_images
+fi
 
 # 5. New access keys for Jenkins and the DEV cluster (their old keys died with the users).
 log "Creating access keys"
@@ -169,6 +184,14 @@ create_key_if_missing trainee-30259-flynest-ci secrets/jenkins/aws-ci-key.json
 create_key_if_missing trainee-30259-flynest-dev-pull secrets/dev/aws-ecr-pull.json
 write_key_files
 sleep 15   # a new key takes a few seconds to work everywhere in AWS
+
+# The first build stops here: without images, the dev cluster and PROD cannot start the app.
+if [ "$FIRST_BUILD" = true ]; then
+  log "Building the ops VM"
+  (cd infra/vagrant && vagrant.exe up --provision ops)
+  log "First part done. Next: build the images in Jenkins (Runbook section 2.9)"
+  exit 0
+fi
 
 # 6. The laptop VMs. --provision re-runs their setup, so a running VM picks up the new keys.
 log "Building the ops and dev VMs"

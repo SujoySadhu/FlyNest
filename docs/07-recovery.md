@@ -36,8 +36,8 @@ them ([ADR-0017](adr/0017-backup-strategy.md)).
 
 | Role | Person | Task |
 | --- | --- | --- |
-| Finds the problem | Alert emails, or a customer | See Runbook 11 for each alert |
-| Decides and restores | The platform engineer on duty (today: Sujoy) | Follows this plan and Runbook 13 |
+| Finds the problem | Alert emails, or a customer | See Runbook 7 for each alert |
+| Decides and restores | Sujoy | Follows this plan and Runbook 10 |
 | Is informed | The engineering lead | When customers are affected for more than a few minutes, and when it is over |
 
 The person needs the AWS profile `flynest`, the repository, Terraform, and the `secrets/` folder.
@@ -47,20 +47,20 @@ The person needs the AWS profile `flynest`, the repository, Terraform, and the `
 | Failure | How we notice | What to do | Expect |
 | --- | --- | --- | --- |
 | One pod dies | Usually nobody does | Nothing: Kubernetes starts a new one | Seconds |
-| Redis stops | Email `RedisDown` | Login and search keep working. If Redis does not return, delete its pod (Runbook 11.5) | Minutes |
+| Redis stops | Email `RedisDown` | Login and search keep working. If Redis does not return, delete its pod (Runbook 7.9) | Minutes |
 | RabbitMQ restarts | Email `HighErrorRate` | Nothing: the services connect again. Booking pauses meanwhile | About 30 seconds |
-| A bad release | The canary check, or `HighErrorRate` | The canary stops it by itself. If not: Jenkins, `ACTION` = `rollback` (Runbook 9.7) | 1 to 5 minutes |
+| A bad release | The canary check, or `HighErrorRate` | The canary stops it by itself. If not: Jenkins, `ACTION` = `rollback` (Runbook 4.4) | 1 to 5 minutes |
 | Somebody changes the cluster by hand | Argo CD | Nothing: Argo CD puts back what Git says | Seconds |
 | The server restarts | Outside alarm, if it takes long | Nothing: everything starts by itself | About 2.5 minutes |
-| **One database is damaged or deleted** | Email `HighErrorRate` | Restore it from the newest copy: Runbook 13, "Restore one database" | About 10 minutes |
+| **One database is damaged or deleted** | Email `HighErrorRate` | Restore it from the newest copy: Runbook 10.4 | About 10 minutes |
 | **The server or its disk is lost** | Email from the CloudWatch heartbeat | Build a new server and restore all databases (section 4) | Under 30 minutes |
-| A backup fails | Email `DbBackupFailed` | Read its log, run it again by hand (Runbook 13) | Minutes |
-| A secret leaks | Gitleaks, or a person | Make a new secret at once (Runbook 9.4 for the Jenkins key, 12 for the Databricks token), then inform the lead | Same hour |
+| A backup fails | Email `DbBackupFailed` | Read its log, run it again by hand (Runbook 10.6) | Minutes |
+| A secret leaks | Gitleaks, or a person | Make a new secret at once (Runbook 5.5 for the Jenkins key, 5.6 for the Databricks token), then inform the lead | Same hour |
 | The AWS region fails | AWS status page | Wait. We have no second region ([roadmap](reports/production-hardening-roadmap.md)) | Unknown |
 
 ## 4. The worst case, step by step
 
-The exact commands with their expected output are in [Runbook 13](06-runbook.md), "Bring back the whole server".
+The exact commands with their expected output are in [Runbook 10.5](06-runbook.md#105-restore-the-whole-server).
 
 1. **If the old server still answers, make a last backup.** Then nothing is lost.
 2. **Choose the newest complete backup run.** It has five files, one per database.

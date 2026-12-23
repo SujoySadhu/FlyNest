@@ -1,6 +1,6 @@
 # The user Jenkins (on the laptop ops VM) uses to push and sign images in ECR (ADR-0019, ADR-0013, Q-03).
 # It has the required permissions boundary and can only push to the FlyNest repositories.
-# Its access key is created by scripts/setup-all.sh and kept outside Git (Runbook, section 9).
+# Its access key is created by scripts/setup-all.sh and kept outside Git (Runbook, section 5.5).
 resource "aws_iam_user" "ci" {
   name                 = "${local.prefix}-ci"
   permissions_boundary = local.boundary_arn
