@@ -60,6 +60,6 @@ Why:
 | Every run on 18 Dec (four manual runs, then the scheduled one) added its own file per table in `date=2026-12-18`, none overwritten | Re-runs add new raw files | Done (18 Dec) |
 | The scheduled run `daily-export-29959830` at 16:30: log starts with `assumed-role/trainee-30259-flynest-role-export`, files in S3 and the volume, Databricks run `653471937467290`, `Export finished` | It runs by itself, with its own role | Done (18 Dec, 16:30) |
 | The `DailyExportFailed` email for the three failed manual runs at 15:34, then "resolved" at 15:39 after they were deleted | A failed run is reported | Done (18 Dec) |
-| Running the same day twice leaves silver and gold unchanged (MERGE) | Safe re-runs end to end | Planned ([T4.3.3](https://redmine.bjitgroup.com/issues/660063), after silver and gold exist) |
+| 21 Dec processed again on 23 Dec: all seven silver and gold tables identical ([ADR-0018](0018-databricks-medallion.md)) | Safe re-runs end to end | Done |
 
 Status becomes **Accepted** only when at least one item is Done.

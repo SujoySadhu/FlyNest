@@ -925,6 +925,7 @@ Run in PowerShell, in `infra\vagrant`.
 | `VERR_ALREADY_EXISTS` | The folder of the old VM remains | Destroy the VM, delete `$HOME\VirtualBox VMs\<vm name>`, create it again |
 | `VERR_SSM_LOAD_CONFIG_MISMATCH` | The VM was saved in a different VirtualBox mode | `VBoxManage discardstate <vm name>`, then `vagrant up <vm>` |
 | `Signature expired` from AWS, or `System clock synchronized: no` | The VM's clock is wrong | `vagrant provision <vm> --provision-with clock` |
+| `JSON::ParserError` in `synced_folders.rb` | A Vagrant state file is damaged | `Remove-Item .vagrant\machines\<vm>\virtualbox\synced_folders`, then `vagrant reload <vm>`. Vagrant creates the file again |
 | `JSON::ParserError` in `cleanup_disks.rb` | A Vagrant state file is damaged | `Set-Content -Path .vagrant\machines\<vm>\virtualbox\disk_meta -Value '{}' -NoNewline`, then `vagrant up <vm>` |
 | `lookup github.com … server misbehaving` | The network's DNS server refuses GitHub | `vagrant provision <vm> --provision-with dns`. Then, in `dev`: `sudo kubectl -n kube-system rollout restart deployment coredns`; in `ops`: `sudo systemctl restart docker` |
 
@@ -2403,7 +2404,7 @@ PROD accepts HTTPS only. It uses a self-signed certificate, because the platform
 | --- | --- | --- | --- |
 | A pod is lost | Section [12.2](#122-lost-pod) | A new pod starts automatically | 12 s, no failed request |
 | A manual change in the cluster | Section [12.3](#123-manual-change-in-the-cluster) | Argo CD restores the state from Git | About 1 s |
-| The database stops | Section [12.4](#124-database-failure) | It starts again with its data | Not measured |
+| The database stops | Section [12.4](#124-database-failure) | It starts again with its data | About 10 s in DEV |
 | Redis stops | Section [12.5](#125-redis-failure) | Login and search continue; an alert is sent | No failed request |
 | RabbitMQ stops | Section [12.6](#126-rabbitmq-failure) | The services reconnect | About 30 s |
 | The server restarts | Section [12.7](#127-server-restart) | Everything starts automatically | About 2.5 min |
@@ -2465,7 +2466,7 @@ sudo kubectl -n flynest get deployment payment-service -o wide
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
-| PROD server or DEV VM | Not measured | Login, search and booking fail until the database answers |
+| PROD server or DEV VM | About 10 seconds in DEV | Login, search and booking fail until the database answers |
 
 1. Count the bookings (section [3.6](#36-inspect-a-database-or-queue)), and note the result.
 
@@ -2609,6 +2610,10 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 
 ### 13.2 Rebuild DEV
 
+| Run from | Duration | Impact |
+| --- | --- | --- |
+| PowerShell | About 25 minutes | All data in DEV is deleted. PROD is not affected |
+
 1. Delete the VM:
 
    ```powershell
@@ -2622,6 +2627,9 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
    ```
 
 **Verification:** sections [3.3](#33-check-platform-health) and [3.4](#34-run-the-smoke-test) pass on DEV.
+
+**Test status:** tested on 23 December 2026. The cluster was ready after about 12 minutes, and all applications were healthy after at most
+25 minutes.
 
 ### 13.3 Destroy and rebuild all environments
 

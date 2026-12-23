@@ -89,4 +89,4 @@ Kustomize and Helm, each where it fits:
 | PROD release started by hand (`initiatedBy: sujoy`); DEV synced by itself after each merge | Promotion to PROD needs a person; DEV follows `main` | Done |
 | Smoke test `Booking journey passed` against DEV and PROD | The deployed app works end to end | Done |
 | `kubectl top nodes` in PROD: 2,194 MiB (57 %) with the whole app and Argo CD Core | The memory budget (under 3.2 GB) holds | Done |
-| The Git commit that promoted a new image to PROD, naming the approver and the Jenkins build | Releases go through Git, after approval | Planned (first promotion, T3.1.3) |
+| The [release commit d0af7f0](https://github.com/SujoySadhu/FlyNest/commit/d0af7f0) of 22 Dec: it names the approver and the Jenkins build | Releases go through Git, after approval | Done |

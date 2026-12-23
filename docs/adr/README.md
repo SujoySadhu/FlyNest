@@ -7,7 +7,7 @@
 
 | ADR | Decision | Written in ticket | Status |
 |---|---|---|---|
-| [0001](0001-own-application.md) | Custom application (FlyNest, Flight Booking) | T1.1.1 | Proposed |
+| [0001](0001-own-application.md) | Custom application (FlyNest, Flight Booking) | T1.1.1 | Accepted |
 | [0002](0002-k3s.md) | k3s as the Kubernetes distribution (DEV and PROD) | T1.4.1 → T2.2.1 | Accepted |
 | [0003](0003-terraform-remote-state.md) | Terraform with S3 remote state and native locking | T1.4.1 → T2.1.1 | Accepted |
 | [0004](0004-network-without-nat.md) | Network without NAT gateway or Elastic IP | T2.1.1 | Accepted |
@@ -15,8 +15,8 @@
 | [0006](0006-gitops-argocd.md) | GitOps with Argo CD Core (app-of-apps) and Kustomize | T1.4.1 → T2.3.3 | Accepted |
 | [0007](0007-session-manager.md) | Session Manager instead of SSH | T2.1.3 | Accepted |
 | [0008](0008-secrets-and-teardown.md) | Storage of secrets, and complete removal with one command | T1.4.1 → T2.3.3 | Accepted |
-| [0009](0009-rabbitmq.md) | RabbitMQ for booking events and email | T1.4.1 | Proposed |
-| [0010](0010-one-postgresql.md) | One PostgreSQL instance, one database per service | T1.4.1 | Proposed |
+| [0009](0009-rabbitmq.md) | RabbitMQ for booking events and email | T1.4.1 | Accepted |
+| [0010](0010-one-postgresql.md) | One PostgreSQL instance, one database per service | T1.4.1 | Accepted |
 | [0011](0011-image-tags.md) | Images tagged by commit, promoted by digest | T2.3.2 | Accepted |
 | [0012](0012-trivy-gate.md) | Trivy gate rules and exceptions | T3.1.1 | Accepted |
 | [0013](0013-cosign-signing.md) | Image signing with Cosign | T3.1.1 | Accepted |

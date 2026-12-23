@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-03 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686) |
+| Accepted | 2026-12-03, accepted 2026-12-23 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686) |
 
 ## Context
 - *"Each part keeps its own data, and the product uses at least two different ways of storing data"* (*Project Handbook, §3.1*).
@@ -23,13 +23,13 @@
 Why:
 - Clear data ownership: each service can open only its own database.
 - Lowest cost and one backup routine for everything.
-- Redis is the second storage type (seat holds and cache).
+- Redis is the second storage type (search cache and login rate limit).
 
 The databases are created by [`db/init/01-create-databases.sh`](../../db/init/01-create-databases.sh).
 
 ## Consequences
 **Benefits**
-- One backup covers all databases (ADR-0017, planned).
+- One backup covers all databases ([ADR-0017](0017-backup-strategy.md)).
 
 **Accepted risks**
 - PostgreSQL is a single point of failure. Mitigation: backups every 4 hours and a tested restore.

@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-03 | [T1.1.1 #659202](https://redmine.bjitgroup.com/issues/659202) |
+| Accepted | 2026-12-03, accepted 2026-12-23 | [T1.1.1 #659202](https://redmine.bjitgroup.com/issues/659202) |
 
 ## Context
 - The client needs a real-looking microservices product (*Project Handbook, §3.1 "What the application must have"*):

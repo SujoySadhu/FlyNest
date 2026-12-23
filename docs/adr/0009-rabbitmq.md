@@ -2,7 +2,7 @@
 
 | Status | Date | Ticket |
 |---|---|---|
-| Proposed | 2026-12-03 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686) |
+| Accepted | 2026-12-03, accepted 2026-12-23 | [T1.4.1 #659686](https://redmine.bjitgroup.com/issues/659686) |
 
 ## Context
 - The product needs *"at least one job [that] happens in the background, for example sending a confirmation after an order"* (*Project Handbook, §3.1*).
