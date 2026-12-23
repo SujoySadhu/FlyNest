@@ -1,19 +1,36 @@
 {
   "uid": "flynest-slo",
   "title": "FlyNest service levels",
-  "description": "The two service levels and the error budget (T3.2.4, docs/slo.md). Counted in business hours only, 09:00 to 17:00 Dhaka. The values use the selected time range (24 hours by default). The panels calculate from the raw numbers (the same formulas as the recording rules in docs/slo.md), so they also show the time before the rules existed.",
+  "description": "The two service levels and the error budget. Counted in business hours only, 09:00 to 17:00 Dhaka. The values use the selected time range (24 hours by default). The panels calculate from the raw numbers (the same formulas as the recording rules in docs/slo.md), so they also show the time before the rules existed.",
   "tags": [
     "flynest"
   ],
   "timezone": "Asia/Dhaka",
-  "refresh": "1m",
+  "refresh": "30s",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "time": {
     "from": "now-24h",
     "to": "now"
   },
+  "graphTooltip": 1,
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "FlyNest dashboards",
+      "tags": [
+        "flynest"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -35,18 +52,24 @@
   "panels": [
     {
       "id": 1,
+      "type": "row",
+      "title": "Are the targets met in the selected time?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
       "type": "stat",
       "title": "Booking availability (target 99.5%)",
-      "description": "Share of booking requests in the selected time that did not fail with a server error.",
+      "description": "Share of booking requests that did not fail with a server error, from 09:00 to 17:00.",
       "datasource": {
         "type": "prometheus",
         "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 8,
-        "x": 0,
-        "y": 0
       },
       "targets": [
         {
@@ -56,7 +79,9 @@
             "uid": "${env}"
           },
           "expr": "1 - (sum_over_time(((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) or vector(0)) and on() (hour() >= 3 and hour() < 11))[$__range:1m]) / sum_over_time((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m]))",
-          "instant": true
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -66,30 +91,30 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "#d44a3a",
                 "value": null
               },
               {
-                "color": "green",
+                "color": "#299c46",
                 "value": 0.995
               }
             ]
           },
-          "decimals": 2,
-          "noValue": "No requests yet",
+          "noValue": "No requests in this period",
           "mappings": [
             {
               "type": "special",
               "options": {
                 "match": "null+nan",
                 "result": {
-                  "text": "No requests yet",
-                  "color": "#808080",
-                  "index": 0
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
                 }
               }
             }
-          ]
+          ],
+          "decimals": 2
         },
         "overrides": []
       },
@@ -103,23 +128,28 @@
         },
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 2,
-      "type": "stat",
-      "title": "Fast searches (target 95% under 250 ms)",
-      "description": "Share of flight searches in the selected time answered within 0.25 seconds.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       },
+      "id": 2,
       "gridPos": {
         "h": 6,
         "w": 8,
-        "x": 8,
-        "y": 0
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Fast searches (target 95% within 0.25 seconds)",
+      "description": "Share of flight searches answered within 0.25 seconds, from 09:00 to 17:00.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
       },
       "targets": [
         {
@@ -129,7 +159,9 @@
             "uid": "${env}"
           },
           "expr": "sum_over_time((sum(rate(http_request_duration_seconds_bucket{namespace=\"flynest\", service=\"flight-service\", route=\"/api/v1/flights/search\", le=\"0.25\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m]) / sum_over_time((sum(rate(http_request_duration_seconds_count{namespace=\"flynest\", service=\"flight-service\", route=\"/api/v1/flights/search\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m])",
-          "instant": true
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -139,30 +171,30 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "#d44a3a",
                 "value": null
               },
               {
-                "color": "green",
+                "color": "#299c46",
                 "value": 0.95
               }
             ]
           },
-          "decimals": 2,
-          "noValue": "No requests yet",
+          "noValue": "No requests in this period",
           "mappings": [
             {
               "type": "special",
               "options": {
                 "match": "null+nan",
                 "result": {
-                  "text": "No requests yet",
-                  "color": "#808080",
-                  "index": 0
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
                 }
               }
             }
-          ]
+          ],
+          "decimals": 2
         },
         "overrides": []
       },
@@ -176,23 +208,28 @@
         },
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Booking error budget left",
-      "description": "How much of the 0.5% error budget is left in the selected time. Below 0% means the target was missed.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
       },
+      "id": 3,
       "gridPos": {
         "h": 6,
         "w": 8,
-        "x": 16,
-        "y": 0
+        "x": 8,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Error budget left",
+      "description": "0.5% of the booking requests may fail. 100%: nothing is used. Below 0%: the target is missed.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
       },
       "targets": [
         {
@@ -202,7 +239,9 @@
             "uid": "${env}"
           },
           "expr": "1 - ((sum_over_time(((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[5m])) or vector(0)) and on() (hour() >= 3 and hour() < 11))[$__range:1m]) / sum_over_time((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[5m])) and on() (hour() >= 3 and hour() < 11))[$__range:1m])) / 0.005)",
-          "instant": true
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -212,34 +251,34 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "red",
+                "color": "#d44a3a",
                 "value": null
               },
               {
-                "color": "orange",
+                "color": "#EAB839",
                 "value": 0
               },
               {
-                "color": "green",
+                "color": "#299c46",
                 "value": 0.25
               }
             ]
           },
-          "decimals": 1,
-          "noValue": "No requests yet",
+          "noValue": "No requests in this period",
           "mappings": [
             {
               "type": "special",
               "options": {
                 "match": "null+nan",
                 "result": {
-                  "text": "No requests yet",
-                  "color": "#808080",
-                  "index": 0
+                  "text": "No requests in this period",
+                  "color": "#6e7681",
+                  "index": 99
                 }
               }
             }
-          ]
+          ],
+          "decimals": 1
         },
         "overrides": []
       },
@@ -253,80 +292,41 @@
         },
         "colorMode": "background",
         "graphMode": "none",
-        "textMode": "value"
-      }
-    },
-    {
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
       "id": 4,
-      "type": "timeseries",
-      "title": "Booking error-budget burn rate",
-      "description": "How fast the budget is used: 1 = exactly on budget. The fast alert fires above 14.4 (1 hour and 5 minutes); the slow alert above 6 (6 hours and 30 minutes).",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${env}"
-      },
       "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 6
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${env}"
-          },
-          "expr": "((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[1h])) or vector(0)) / sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[1h])) and on() (hour() >= 3 and hour() < 11)) / 0.005",
-          "legendFormat": "1 hour"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${env}"
-          },
-          "expr": "((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[6h])) or vector(0)) / sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[6h])) and on() (hour() >= 3 and hour() < 11)) / 0.005",
-          "legendFormat": "6 hours"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 1
       }
     },
     {
       "id": 5,
+      "type": "row",
+      "title": "How did it develop?",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "panels": []
+    },
+    {
       "type": "timeseries",
-      "title": "Service levels over time (5-minute windows)",
-      "description": "Booking availability and fast-search share, in business hours.",
+      "title": "Service levels, for each 5 minutes",
+      "description": "Both service levels over time. Dashed line: target for bookings (99.5%). The target for searches is 95%.",
       "datasource": {
         "type": "prometheus",
         "uid": "${env}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 14
       },
       "targets": [
         {
@@ -352,27 +352,195 @@
         "defaults": {
           "unit": "percentunit",
           "min": null,
+          "noValue": "No requests in service hours",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "drawStyle": "line",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#d44a3a",
+                "value": 0.995
+              }
+            ]
+          },
           "max": 1
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Booking availability"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#299c46"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fast searches"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
         },
         "tooltip": {
           "mode": "multi",
           "sort": "desc"
         }
+      },
+      "id": 6,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Speed at which the error budget is used",
+      "description": "1: exactly the permitted speed. Dashed line: the alert BookingErrorBudgetFastBurn fires above 14.4. The slow alert fires above 6.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${env}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[1h])) or vector(0)) / sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[1h])) and on() (hour() >= 3 and hour() < 11)) / 0.005",
+          "legendFormat": "Last hour"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${env}"
+          },
+          "expr": "((sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\", status=~\"5..\"}[6h])) or vector(0)) / sum(rate(http_requests_total{namespace=\"flynest\", service=\"booking-service\", route!~\"/healthz|/readyz|/version|/metrics\"}[6h])) and on() (hour() >= 3 and hour() < 11)) / 0.005",
+          "legendFormat": "Last 6 hours"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "noValue": "No requests in service hours",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "drawStyle": "line",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            },
+            "axisSoftMax": 16
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#d44a3a",
+                "value": 14.4
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last hour"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF9830"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last 6 hours"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5794F2"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
       }
     }
-  ],
-  "annotations": {
-    "list": []
-  }
+  ]
 }
