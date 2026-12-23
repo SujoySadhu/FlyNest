@@ -157,7 +157,7 @@ Our own services use Kustomize (one base, DEV and PROD overlays). Third-party to
 | Secret scanning | Gitleaks | TruffleHog | Fast, simple to run in the pipeline and before commits | — |
 | Software bill of materials | Syft | CycloneDX tools | Standard formats; pairs with image scanning | — |
 | Image signing | Cosign | Notary v2 | Simple key-based signing checked before PROD | ADR-0013 (planned) |
-| Autoscaling | HPA + KEDA (queue length) | HPA only | Scales the email worker on queue length, not just CPU | — |
+| Autoscaling | HPA + KEDA (queue length) | HPA only | Scales the email worker on queue length, not just CPU | ADR-0022 |
 | Load testing | k6 | JMeter, Locust | Scripted tests, small footprint | — |
 | Test email inbox | Mailpit | MailHog, real email service | Maintained, self-hosted, no outside service | — |
 | Data platform | Databricks Free Edition with Asset Bundles | Report job on the server, notebooks made by hand | Required by the client; jobs and dashboard as code; no load on the server | ADR-0018 (planned) |

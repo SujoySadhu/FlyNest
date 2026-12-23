@@ -4,7 +4,7 @@
 > **Proposed** = written, not yet proven. **Accepted** = has at least one evidence link from the real system.
 > All records must be complete by **Checkpoint 4 (Thu 2026-12-24)**, ticket T4.4.3.
 > Planned list below. Check it matches the numbering in the Plan document before writing the files.
-> Numbers are never reused: **0020 was dropped**, and the next new record is **0022**.
+> Numbers are never reused: **0020 was dropped**, and the next new record is **0023**.
 
 | ADR | Decision | Written in ticket | Status |
 |---|---|---|---|
@@ -29,3 +29,4 @@
 | [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Accepted |
 | 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |
 | [0021](0021-release-branch.md) | PROD follows a release branch that only the promotion job moves | T4.2.3 (review point 3.2) | Accepted |
+| [0022](0022-autoscaling.md) | Autoscaling by CPU with HPA, and by queue length with KEDA | T4.2.2 | Accepted |
