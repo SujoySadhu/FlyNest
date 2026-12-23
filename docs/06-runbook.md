@@ -106,7 +106,7 @@ Each procedure states where its commands run.
 
 | Name | Prompt | Description |
 | --- | --- | --- |
-| Workstation | `bjit@…/FlyNest$` | WSL terminal in the repository root |
+| Workstation | `<user>@…/FlyNest$` | WSL terminal in the repository root |
 | PowerShell | `PS …\infra\vagrant>` | Windows terminal in `infra\vagrant` |
 | PROD server | `$` | Session Manager shell on the AWS server |
 | DEV VM | `vagrant@flynest-dev:~$` | Shell on the DEV cluster |
@@ -153,10 +153,17 @@ aws ssm describe-instance-information --profile flynest --region us-east-1 --fil
 3. PROD changes only through the release job and its approval (section [4.3](#43-release-to-prod)).
 4. Secrets are never printed, committed or shown on a shared screen.
 5. Text in angle brackets, such as `<pod>`, is replaced before a command is run.
+6. From chapter 3, the commands contain the values of the current installation, such as the prefix `trainee-30259`. Another installation uses
+   its own values from section [2.5](#25-prepare-the-repository).
 
 ## 2. Build from zero
 
 This chapter builds the complete platform on a new laptop, without saved images or data. The sections are completed in order.
+
+**Precondition:** the AWS account contains no FlyNest resources. Existing resources are removed first (section [13.4](#134-remove-the-platform)).
+
+**Notation:** a command with a placeholder, such as `<prefix>`, is followed by an example. The example shows the original command of the current
+installation, unless stated otherwise.
 
 ### 2.1 Select the build path
 
@@ -182,34 +189,17 @@ This chapter builds the complete platform on a new laptop, without saved images 
 | --- | --- |
 | Laptop | Windows 11 with hardware virtualization. The two VMs use 8 GB of memory |
 | AWS | An account with programmatic access, region `us-east-1`, and permission to create the resources in section [2.13](#213-terraform-stacks) |
-| GitHub | A repository with the code, and permission to add deploy keys |
+| GitHub | An account with access to the FlyNest repository, and permission to add deploy keys to the repository in use |
 | Databricks | A Free Edition workspace |
 | Email | An address for alerts |
 
 ### 2.3 Prepare Windows
 
-Performed once, in PowerShell as administrator. VirtualBox requires exclusive use of the processor's virtualization, which WSL 2,
-Hyper-V and Virtualization-Based Security (VBS) otherwise occupy.
+Performed once, in PowerShell as administrator.
 
-| Step | Command | Reversal |
-| --- | --- | --- |
-| 1. Back up WSL | `wsl --shutdown`, then `wsl --export Ubuntu <folder>\ubuntu-backup.tar` | `wsl --import Ubuntu <new folder> <folder>\ubuntu-backup.tar` |
-| 2. Change WSL to version 1 | `wsl --set-version Ubuntu 1`, then `wsl --set-default-version 1` | `wsl --set-version Ubuntu 2` |
-| 3. Disable Hyper-V at start | `bcdedit /set hypervisorlaunchtype off` | `bcdedit /set hypervisorlaunchtype auto` |
-| 4. Disable the VBS engine at start | `bcdedit /set vsmlaunchtype off` | `bcdedit /deletevalue vsmlaunchtype` |
-| 5. Disable VBS | `Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard" -Name EnableVirtualizationBasedSecurity -Value 0` | The same command with `-Value 1` |
-| 6. Remove the Virtual Machine Platform | `Disable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart` | `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform` |
-| 7. Restart Windows | | |
+**Install the programs**
 
-**Verification:** `Get-ComputerInfo -Property HyperVisorPresent` returns `False`.
-
-**Note:** WSL 1 cannot run Docker. Images are built and scanned on the ops VM, where the repository is available at `/vagrant`.
-
-### 2.4 Install the tools
-
-**Windows** (PowerShell as administrator)
-
-1. Install Git, VirtualBox, Vagrant and WSL:
+1. Install Git, VirtualBox and Vagrant:
 
    ```powershell
    winget install --id Git.Git
@@ -220,13 +210,39 @@ Hyper-V and Virtualization-Based Security (VBS) otherwise occupy.
    ```powershell
    winget install --id Hashicorp.Vagrant
    ```
+
+2. Install WSL with Ubuntu. The option `--enable-wsl1` is required for step 2 of the next table.
+
    ```powershell
-   wsl --install -d Ubuntu
+   wsl --install --enable-wsl1 -d Ubuntu
    ```
 
-2. Prepare Windows for VirtualBox (section [2.3](#23-prepare-windows)), and restart it.
+3. Restart Windows, open **Ubuntu** from the Start menu, and create the Linux user name and password.
 
-**WSL**
+**Release the virtualization for VirtualBox**
+
+VirtualBox requires exclusive use of the processor's virtualization, which WSL 2, Hyper-V and Virtualization-Based Security (VBS) otherwise
+occupy.
+
+| Step | Command | Reversal |
+| --- | --- | --- |
+| 1. Back up WSL, only if it already contains data | `wsl --shutdown`, then `wsl --export Ubuntu <folder>\ubuntu-backup.tar` | `wsl --import Ubuntu <new folder> <folder>\ubuntu-backup.tar` |
+| 2. Change WSL to version 1 | `wsl --set-version Ubuntu 1`, then `wsl --set-default-version 1` | `wsl --set-version Ubuntu 2` |
+| 3. Disable Hyper-V at start | `bcdedit /set hypervisorlaunchtype off` | `bcdedit /set hypervisorlaunchtype auto` |
+| 4. Disable the VBS engine at start | `bcdedit /set vsmlaunchtype off` | `bcdedit /deletevalue vsmlaunchtype` |
+| 5. Disable VBS | `Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard" -Name EnableVirtualizationBasedSecurity -Value 0` | The same command with `-Value 1` |
+| 6. Remove the Virtual Machine Platform | `Disable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart` | `Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform` |
+| 7. Restart Windows | | |
+
+**Example for step 1,** with an existing folder: `wsl --export Ubuntu C:\Backup\ubuntu-backup.tar`.
+
+**Verification:** `Get-ComputerInfo -Property HyperVisorPresent` returns `False`.
+
+**Note:** WSL 1 cannot run Docker. Images are built and scanned on the ops VM, where the repository is available at `/vagrant`.
+
+### 2.4 Install the tools
+
+All commands of this section run in WSL.
 
 1. Install the basic packages:
 
@@ -294,11 +310,50 @@ Hyper-V and Virtualization-Based Security (VBS) otherwise occupy.
    curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sudo sh
    ```
 
-7. Configure the AWS access. Region: `us-east-1`. Output format: `json`.
+7. Configure the AWS access. The profile name `flynest` is used by all scripts and is not changed.
 
    ```bash
    aws configure --profile flynest
    ```
+
+   | Question | Answer |
+   | --- | --- |
+   | AWS Access Key ID, AWS Secret Access Key | The access key of the engineer's own AWS user |
+   | Default region name | `us-east-1` |
+   | Default output format | `json` |
+
+8. Set the author of the commits:
+
+   ```bash
+   git config --global user.name "<name>"
+   ```
+
+   Example:
+
+   ```bash
+   git config --global user.name "Sujoy"
+   ```
+
+   ```bash
+   git config --global user.email "<email>"
+   ```
+
+   Example, with an invented address:
+
+   ```bash
+   git config --global user.email "name@example.com"
+   ```
+
+9. Create an SSH key for GitHub, and display its public part. Existing keys in `~/.ssh` can be used instead.
+
+   ```bash
+   ssh-keygen -t ed25519
+   ```
+   ```bash
+   cat ~/.ssh/id_ed25519.pub
+   ```
+
+10. Add the displayed line on GitHub under **profile picture → Settings → SSH and GPG keys → New SSH key**.
 
 **Verification**
 
@@ -307,52 +362,111 @@ Hyper-V and Virtualization-Based Security (VBS) otherwise occupy.
 | AWS CLI with the profile `flynest` | `aws sts get-caller-identity --profile flynest` |
 | Session Manager plugin | `session-manager-plugin --version` |
 | Terraform 1.11 or later | `terraform version` |
-| Vagrant 2.4 or later, VirtualBox 7 | `vagrant --version` |
+| Skopeo, Python | `skopeo --version`, `python3 --version` |
+| Cosign, Gitleaks | `~/bin/cosign version`, `~/bin/gitleaks version` |
+| Databricks CLI | `databricks --version` |
+| GitHub access. Expected: `successfully authenticated` | `ssh -T git@github.com` |
+| Vagrant 2.4 or later | `vagrant --version` (PowerShell) |
 | `vagrant.exe` in WSL | `vagrant.exe --version` |
 
 ### 2.5 Prepare the repository
 
-1. Clone the repository into a Windows folder, because Vagrant runs in Windows:
+1. In WSL, open the folder that will hold the project. It can be any folder on a Windows drive (`/mnt/c/…`), because Vagrant runs in Windows.
+   The Linux home folder (`~`) is not suitable.
 
    ```bash
-   git clone git@github.com:SujoySadhu/FlyNest.git /mnt/c/Users/<user>/Desktop/FlyNest
+   cd <project folder>
    ```
 
-2. Open the folder. All later commands run from here.
+   Example:
 
    ```bash
-   cd /mnt/c/Users/<user>/Desktop/FlyNest
+   cd /mnt/c/Users/bjit/Desktop
    ```
 
-**For another AWS account, repository or location,** replace the following values. The same account and repository require no change.
+2. Clone the FlyNest repository. The example contains the address of the current repository.
 
-| Value | Meaning | Location |
-| --- | --- | --- |
-| `trainee-30259` | Prefix of all resource names. Bucket names must be unique worldwide | Many files (search below) |
-| `072262450408` | AWS account number | [deploy/](../deploy/) |
-| `SujoySadhu/FlyNest` | GitHub repository | [deploy/argocd/](../deploy/argocd/), [scripts/](../scripts/), [infra/jenkins/jenkins.yaml](../infra/jenkins/jenkins.yaml) |
-| `sujoysadhu.cse@gmail.com` | Alert address | [infra/terraform/prod/alerts.tf](../infra/terraform/prod/alerts.tf), [data/resources/daily_pipeline.job.yml](../data/resources/daily_pipeline.job.yml) |
-| `103.197.206.34/32` | Network that may open the website | [infra/terraform/prod/network.tf](../infra/terraform/prod/network.tf) |
-| `BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY` | Permissions boundary of the academy's account | [infra/terraform/prod/iam.tf](../infra/terraform/prod/iam.tf). In an account without this policy, remove `permissions_boundary` from all roles and users |
-| Databricks address and job ID | Workspace and pipeline | Section [2.6](#26-prepare-databricks) |
+   ```bash
+   git clone git@github.com:<owner>/<repository>.git
+   ```
 
-List the files that contain a value:
+   Example:
+
+   ```bash
+   git clone git@github.com:SujoySadhu/FlyNest.git
+   ```
+
+3. Open the repository. All later commands run from here, the repository root.
+
+   ```bash
+   cd FlyNest
+   ```
+
+**Same AWS account and repository:** the preparation is complete. Continue with section [2.6](#26-prepare-databricks).
+
+**Another AWS account or repository:** the repository contains the values of the current installation. Replace them as follows.
+
+| Placeholder | Meaning | Example (current installation) | Location |
+| --- | --- | --- | --- |
+| `<prefix>` | Prefix of all resource names. It must be unique, because bucket names are unique worldwide | `trainee-30259` | Many files |
+| `<account ID>` | AWS account number, 12 digits | `072262450408` | [deploy/](../deploy/) |
+| `<owner>/<repository>` | New GitHub repository, if another one is used | `SujoySadhu/FlyNest` | [deploy/argocd/](../deploy/argocd/), [scripts/](../scripts/), [infra/jenkins/jenkins.yaml](../infra/jenkins/jenkins.yaml), Dockerfiles |
+| `<alert email>` | Address that receives the alerts | See the files | [infra/terraform/prod/alerts.tf](../infra/terraform/prod/alerts.tf), [data/resources/daily_pipeline.job.yml](../data/resources/daily_pipeline.job.yml) |
+| `<network>` | Public address that may open the website. `curl https://checkip.amazonaws.com` shows it; `/32` is added | `103.197.206.34/32` | [infra/terraform/prod/network.tf](../infra/terraform/prod/network.tf) |
+| `<boundary>` | Permissions boundary, if the account requires one | `BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY` | [infra/terraform/prod/iam.tf](../infra/terraform/prod/iam.tf). Without a boundary, `permissions_boundary` is removed from all roles and users |
+| Databricks address and job ID | Workspace and pipeline | See the section | Section [2.6](#26-prepare-databricks) |
+
+**Procedure for each value**
+
+List the files that contain the current value:
 
 ```bash
-grep -rl "trainee-30259" --exclude-dir=.git --exclude-dir=docs --exclude-dir=secrets .
+git grep -l "<current value>" -- . ':!docs'
 ```
 
 Replace it in all of these files:
 
 ```bash
-grep -rl "trainee-30259" --exclude-dir=.git --exclude-dir=docs --exclude-dir=secrets . | xargs sed -i "s/trainee-30259/<new prefix>/g"
+git grep -l "<current value>" -- . ':!docs' | xargs sed -i "s#<current value>#<new value>#g"
 ```
 
-**New repository only:** create the branch that PROD follows, after the changes are merged into `main`:
+**Example:** the prefix of the current installation, `trainee-30259`, becomes `trainee-10001`.
 
 ```bash
-git push origin origin/main:refs/heads/release/prod
+git grep -l "trainee-30259" -- . ':!docs' | xargs sed -i "s#trainee-30259#trainee-10001#g"
 ```
+
+**Verification:** the first command returns no file.
+
+**Save the changes**
+
+- **Same repository:** merge them into `main` with a pull request.
+- **New repository:** create an empty repository on GitHub, and connect the folder to it:
+
+  ```bash
+  git remote set-url origin git@github.com:<owner>/<repository>.git
+  ```
+
+  Example, with the address of the current repository:
+
+  ```bash
+  git remote set-url origin git@github.com:SujoySadhu/FlyNest.git
+  ```
+
+  Commit the changes and upload them:
+
+  ```bash
+  git commit -am "Set the values of the new installation"
+  ```
+  ```bash
+  git push -u origin main
+  ```
+
+  Create the branch that PROD follows:
+
+  ```bash
+  git push origin origin/main:refs/heads/release/prod
+  ```
 
 ### 2.6 Prepare Databricks
 
@@ -363,10 +477,14 @@ git push origin origin/main:refs/heads/release/prod
    CREATE VOLUME IF NOT EXISTS workspace.flynest.raw;
    ```
 
-2. Create the folder for secrets, then create the access token in it (section [5.6](#56-replace-the-databricks-token), steps 1 and 2):
+2. Create an access token under **Settings → Developer → Access tokens**, and store it in the folder for secrets. In the editor, the token is
+   pasted, saved with Ctrl+O and Enter, and closed with Ctrl+X.
 
    ```bash
    mkdir -p secrets
+   ```
+   ```bash
+   nano secrets/databricks-token
    ```
 
 3. Sign in with the CLI:
@@ -375,25 +493,39 @@ git push origin origin/main:refs/heads/release/prod
    databricks auth login --host <workspace address> --profile flynest
    ```
 
+   Example:
+
+   ```bash
+   databricks auth login --host https://dbc-5778f818-1694.cloud.databricks.com --profile flynest
+   ```
+
 4. For a new workspace, replace its address in [data/databricks.yml](../data/databricks.yml), [data/resources/daily_pipeline.job.yml](../data/resources/daily_pipeline.job.yml),
    [deploy/overlays/prod/daily-export.yaml](../deploy/overlays/prod/daily-export.yaml) and [scripts/destroy-all.sh](../scripts/destroy-all.sh).
-5. Deploy the pipeline and the dashboard. Run this in the folder [data/](../data/):
+5. Deploy the pipeline and the dashboard from the folder [data/](../data/), then return to the repository root:
 
+   ```bash
+   cd data
+   ```
    ```bash
    databricks bundle deploy --profile flynest
    ```
+   ```bash
+   cd ..
+   ```
 
-6. Read the ID of the job `…-flynest-daily-pipeline`:
+6. Read the ID of the job `<prefix>-flynest-daily-pipeline`. Example: `trainee-30259-flynest-daily-pipeline`.
 
    ```bash
    databricks jobs list --profile flynest
    ```
 
-7. Enter the ID as `DATABRICKS_JOB_ID` in [deploy/overlays/prod/daily-export.yaml](../deploy/overlays/prod/daily-export.yaml), and merge the changes.
+7. Enter the ID as `DATABRICKS_JOB_ID` in [deploy/overlays/prod/daily-export.yaml](../deploy/overlays/prod/daily-export.yaml). Example: `39062037077815`.
+8. Save the changes (section [2.5](#25-prepare-the-repository), "Save the changes").
 
 ### 2.7 Create the secrets
 
-All files are stored in `secrets/`, which Git ignores. They are never printed or committed.
+All files are stored in `secrets/`, which Git ignores. They are never printed or committed. If the folder `secrets/` of an earlier installation
+exists, it is copied to the new laptop, and this section is skipped.
 
 1. Create the folders:
 
@@ -443,9 +575,23 @@ All files are stored in `secrets/`, which Git ignores. They are never printed or
    ssh-keygen -t ed25519 -N "" -C flynest-jenkins-push-key -f secrets/jenkins/github-push-key
    ```
 
-6. Add the three `.pub` files on GitHub under **Settings → Deploy keys**. Only `github-push-key` receives **write access**.
-7. Create the signing key. Run this in the folder `secrets/jenkins`:
+6. Add the public keys on GitHub, in the repository, under **Settings → Deploy keys**. The command displays all three, in this order:
 
+   ```bash
+   cat secrets/argocd/github-deploy-key.pub secrets/jenkins/github-deploy-key.pub secrets/jenkins/github-push-key.pub
+   ```
+
+   | Key | Allow write access |
+   | --- | --- |
+   | `flynest-argocd` | No |
+   | `flynest-jenkins-deploy-key` | No |
+   | `flynest-jenkins-push-key` | Yes |
+
+7. Create the signing key in the folder `secrets/jenkins`, then return to the repository root:
+
+   ```bash
+   cd secrets/jenkins
+   ```
    ```bash
    export COSIGN_PASSWORD="$(cat COSIGN_PASSWORD)"
    ```
@@ -455,8 +601,11 @@ All files are stored in `secrets/`, which Git ignores. They are never printed or
    ```bash
    unset COSIGN_PASSWORD
    ```
+   ```bash
+   cd ../..
+   ```
 
-8. Copy the public key into the repository, and merge it (repository root):
+8. Copy the public key into the repository, and save the change (section [2.5](#25-prepare-the-repository), "Save the changes"):
 
    ```bash
    cp secrets/jenkins/cosign.pub infra/cosign/cosign.pub
@@ -487,7 +636,7 @@ All files are stored in `secrets/`, which Git ignores. They are never printed or
 **Verification**
 
 - The last line is `First part done. Next: build the images in Jenkins`.
-- Jenkins and Grafana open at the addresses in the section [1.1](#11-platform).
+- Jenkins and Grafana open at the addresses in section [1.1](#11-platform).
 
 **Note:** the PROD server exists now, but its services cannot start without images. Section [2.10](#210-release-to-prod-for-the-first-time) completes it.
 
@@ -496,7 +645,17 @@ All files are stored in `secrets/`, which Git ignores. They are never printed or
 1. Open the Jenkins job `flynest-build` (login: section [4.10](#410-operate-jenkins)). It starts by itself within 2 minutes and builds all services.
 2. Wait until the stage **Update DEV (Git)** is successful. The next stage fails at this point, because DEV does not exist yet. This is
    expected.
-3. Create the DEV VM (PowerShell):
+3. In PowerShell, open the folder of the VMs, and create the DEV VM:
+
+   ```powershell
+   cd <project folder>\FlyNest\infra\vagrant
+   ```
+
+   Example:
+
+   ```powershell
+   cd C:\Users\bjit\Desktop\FlyNest\infra\vagrant
+   ```
 
    ```powershell
    vagrant up dev
@@ -549,6 +708,7 @@ All files are stored in `secrets/`, which Git ignores. They are never printed or
 | Terraform stacks, both VMs and the secrets | Tested in the full rebuild of 11 December 2026 |
 | PROD server from the current code | Tested on 23 December 2026 ([recovery drill](reports/recovery-drill.md)) |
 | Complete first build in an empty account, with `--first-build` | Not tested. The option was checked with simulated tools only |
+| WSL installation with `--enable-wsl1` on a new laptop | Not tested. The current laptop already contained WSL |
 
 ### 2.13 Terraform stacks
 
