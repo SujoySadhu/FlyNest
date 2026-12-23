@@ -4,8 +4,7 @@
 > **Proposed** = written, not yet proven. **Accepted** = has at least one evidence link from the real system.
 > All records must be complete by **Checkpoint 4 (Thu 2026-12-24)**, ticket T4.4.3.
 > Planned list below. Check it matches the numbering in the Plan document before writing the files.
-> Numbers are never reused: **0017 and 0018 are reserved** for the backup strategy and the data pipeline (written in
-> Week 4, T4.1.1 and T4.3.1), **0020 was dropped**, and the next new record is **0022**.
+> Numbers are never reused: **0020 was dropped**, and the next new record is **0022**.
 
 | ADR | Decision | Written in ticket | Status |
 |---|---|---|---|
@@ -26,7 +25,7 @@
 | [0015](0015-monitoring.md) | How we monitor DEV and PROD (each cluster monitors itself; one Grafana on ops; CloudWatch from outside) | T1.4.1 → T3.2.1 | Accepted |
 | [0016](0016-daily-export.md) | Daily export by `updated_at` to S3, then Databricks (its own IAM role) | T3.3.1 | Accepted |
 | [0017](0017-backup-strategy.md) | Database backups with pg_dump to S3 (its own IAM role); no disk snapshots, as trainees may not create them | T4.1.1 → T4.1.2 | Accepted |
-| 0018 | Databricks medallion pipeline with Asset Bundles | T4.3.1 | Planned (reserved) |
+| [0018](0018-databricks-medallion.md) | Business data in Databricks: bronze, silver and gold as an Asset Bundle | T4.3.1 → T4.3.3 | Accepted |
 | [0019](0019-jenkins-ops-vm.md) | Jenkins on the laptop ops VM | T1.4.1 → T2.3.2 | Accepted |
 | 0020 | ~~Metrics federation over port 9443 with mutual TLS~~ | — | Dropped: replaced by ADR-0015 |
 | [0021](0021-release-branch.md) | PROD follows a release branch that only the promotion job moves | T4.2.3 (review point 3.2) | Accepted |
