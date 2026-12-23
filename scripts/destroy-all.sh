@@ -203,6 +203,10 @@ really_exists() {
       aws_cli ec2 describe-volumes --volume-ids "$id" >/dev/null 2>&1 ;;
     *:security-group/*)
       aws_cli ec2 describe-security-groups --group-ids "$id" >/dev/null 2>&1 ;;
+    *:vpc-endpoint/*)
+      state=$(aws_cli ec2 describe-vpc-endpoints --vpc-endpoint-ids "$id" \
+                --query 'VpcEndpoints[0].State' --output text 2>/dev/null || true)
+      [ -n "$state" ] && [ "$state" != "None" ] && [ "${state,,}" != "deleted" ] ;;
     *)
       true ;;
   esac
