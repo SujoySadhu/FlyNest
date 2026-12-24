@@ -37,8 +37,49 @@ fi
 
 # 4. Jenkins and Grafana. "up -d --build" only changes what differs, so a second run is safe.
 # Jenkins needs the number of the docker group to use the Docker socket.
-log "Starting Jenkins and Grafana"
 export DOCKER_GID="$(stat -c %g /var/run/docker.sock)"
+
+# Grafana's image (500 MB) is downloaded first, with a check. On 24 Dec the connection died in the
+# middle, and Docker waited for ever. So the script looks at the network card every 30 seconds:
+# after 5 minutes with less than 1 MB received, it stops the download and starts it again.
+received_mb() { echo $(( $(cat "${RX_FILE:-/sys/class/net/eth0/statistics/rx_bytes}") / 1000000 )); }
+download_grafana() {
+  local pid before now quiet=0
+  docker compose -f /vagrant/infra/vagrant/ops-compose.yml pull --quiet grafana &
+  pid=$!
+  before=$(received_mb)
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep "${CHECK_SECONDS:-30}"
+    now=$(received_mb)
+    if [ "$now" -gt "$before" ]; then
+      quiet=0
+    else
+      quiet=$((quiet + 1))
+    fi
+    before=$now
+    if [ "$quiet" -ge 10 ]; then
+      echo "Nothing received for 5 minutes. Stopping this download."
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" || true
+      return 1
+    fi
+  done
+  wait "$pid"
+}
+log "Downloading Grafana (no progress is shown; usually a few minutes)"
+for attempt in 1 2 3 4 5; do
+  if download_grafana; then
+    break
+  fi
+  if [ "$attempt" -eq 5 ]; then
+    echo "Grafana could not be downloaded in 5 attempts. Check the network, then run this again." >&2
+    exit 1
+  fi
+  echo "Attempt $attempt failed. Trying again."
+  sleep "${CHECK_SECONDS:-30}"
+done
+
+log "Starting Jenkins and Grafana"
 docker compose -f /vagrant/infra/vagrant/ops-compose.yml up -d --build
 docker compose -f /vagrant/infra/vagrant/ops-compose.yml ps
 
