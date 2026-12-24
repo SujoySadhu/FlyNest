@@ -1,6 +1,7 @@
 # Rollback rehearsal: a bad release in PROD
 
-> Version 1.1, 21 Dec 2026: the errors for users, the three timeouts and the probe's limit, after the Checkpoint 3 review.
+> Version 1.2, 24 Dec 2026: rollback with the Jenkins job added. Version 1.1, 21 Dec 2026: the errors for users, the three timeouts
+> and the probe's limit, after the Checkpoint 3 review.
 
 > Ticket: [T3.1.5 #660044](https://redmine.bjitgroup.com/issues/660044). Pull requests: #57 (the bad release) and
 > #58 (the manual rollback). Canary design: [ADR-0014](../adr/0014-canary-argo-rollouts.md) and
@@ -104,6 +105,24 @@ booking availability for 5-minute windows dipped to about 91% at 11:50 and was b
 1-hour burn rate peaked at 11.5, below the fast-burn alert level of 14.4, so no burn alert was sent. These numbers
 include the canary check's own test traffic, which went only to the bad pod, so real customers saw a smaller
 share of errors than the dashboard shows.
+
+## Rollback with the Jenkins job, 24 Dec 2026
+
+On 18 December, the manual rollback was a `git revert`. Since 22 December, the job `flynest-promote-prod` performs it with `ACTION` = `rollback`
+([ADR-0021](../adr/0021-release-branch.md)). This test confirmed the job in PROD. The current version was not faulty: `booking-service`
+returned to its previous image, which differs only in a README file.
+
+| Time (Dhaka) | Event | Source |
+| --- | --- | --- |
+| 13:30:36 | The approved rollback moved `release/prod` | Commit [`80011d9`](https://github.com/SujoySadhu/FlyNest/commit/80011d9) |
+| 13:30:40 | The rollback was recorded on `main` | Commit [`7592256`](https://github.com/SujoySadhu/FlyNest/commit/7592256) |
+| 13:32:31 | The canary check of the previous image started, after a requested refresh of Argo CD | AnalysisRun |
+| 13:35:31 | The last of the four measurements passed | AnalysisRun |
+
+**Result:** the rollback took **4 min 55 s**, from the change in Git to the passed check. The number of available pods was never below 1, and the
+pod then ran the previous image (`sha256:b2aff58b…`).
+
+**Limitation:** failed requests were not measured during this test.
 
 ## Lessons learned
 

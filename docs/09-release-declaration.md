@@ -29,7 +29,7 @@ This document declares what runs in PROD at the final freeze, with its measured 
 | Server | `i-075355afef5bbe600`, `t3a.medium`, region `us-east-1`, built on 24 December |
 | Address | `https://<address>`. It changes at every start; `./scripts/server.sh status` displays it. Access from the office network only |
 | Operating hours | 08:00 to 17:00 on working days |
-| Build of `booking-service` | Commit [`cc9f549`](https://github.com/SujoySadhu/FlyNest/commit/cc9f549), promoted to PROD on 24 December at 09:55 with [`0ad2e46`](https://github.com/SujoySadhu/FlyNest/commit/0ad2e46) |
+| Build of `booking-service` | Commit [`cc9f549`](https://github.com/SujoySadhu/FlyNest/commit/cc9f549), promoted to PROD on 24 December at 09:55 with [`0ad2e46`](https://github.com/SujoySadhu/FlyNest/commit/0ad2e46), and again with the final release after a rollback test |
 | Build of the other services | Commit [`b0fdb26`](https://github.com/SujoySadhu/FlyNest/commit/b0fdb26), promoted to PROD on 24 December at 07:30 with [`7a1126b`](https://github.com/SujoySadhu/FlyNest/commit/7a1126b) |
 
 **Images.** DEV and PROD run the same images. They are signed and identified by digest. The repository names begin with
@@ -62,6 +62,7 @@ sudo kubectl -n flynest get pods -o custom-columns=POD:.metadata.name,IMAGE:.sta
 | Service levels in PROD, 24 hours until 18 December, 11:23 | 100% and 100% | [Redmine #660049](https://redmine.bjitgroup.com/issues/660049) |
 | Lowest availability during the test of a faulty release, 18 December | About 91% in one 5-minute window | [Rollback rehearsal](reports/rollback-rehearsal.md) |
 | Release of one service to PROD, from the approval to the completed canary, 24 December | About 5 min 30 s | [`0ad2e46`](https://github.com/SujoySadhu/FlyNest/commit/0ad2e46), canary check |
+| Rollback of one service with the Jenkins job, 24 December | 4 min 55 s | [Rollback rehearsal](reports/rollback-rehearsal.md#rollback-with-the-jenkins-job-24-dec-2026) |
 | Automatic removal of a faulty release | 60 seconds. About 15% of the requests failed in this time | [Rollback rehearsal](reports/rollback-rehearsal.md) |
 | 50 simultaneous customers in DEV | No failed booking request. 95% of the searches within 89 ms | [Load test](reports/load-test.md) |
 | Recovery of a lost pod | 12 seconds, no failed request | [Failure tests](reports/failure-tests.md) |
