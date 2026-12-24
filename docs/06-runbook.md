@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2.4 |
+| Version | 2.5 |
 | Date | 24 December 2026 |
 | Owner | Sujoy (trainee 30259) |
 | Applies to | FlyNest PROD, DEV and the CI and monitoring tools |
@@ -1318,7 +1318,7 @@ git log --oneline origin/release/prod..origin/main
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
-| Jenkins | A few minutes | PROD returns to the images before the last image release |
+| Jenkins | About 5 minutes for one service | PROD returns to the images before the last image release |
 
 **Procedure**
 
@@ -1327,6 +1327,9 @@ git log --oneline origin/release/prod..origin/main
 3. At the stage **Approve**, review the images and select **Approve this rollback**.
 
 **Verification:** sections [3.3](#33-check-platform-health) and [3.4](#34-run-the-smoke-test) pass on PROD.
+
+**Measured on 24 December 2026:** 4 min 55 s for `booking-service`, from the change in Git to the passed canary check, with a requested refresh of
+Argo CD (section [4.3](#43-release-to-prod), step 5). See the [rollback rehearsal](reports/rollback-rehearsal.md#rollback-with-the-jenkins-job-24-dec-2026).
 
 **Limitations**
 
@@ -3546,3 +3549,4 @@ aws resourcegroupstaggingapi get-resources --profile flynest --region us-east-1 
 | 2.2 | 24 Dec 2026 | Sujoy (trainee 30259) | Test status and duration of the complete rebuild (13.1, 13.3) |
 | 2.3 | 24 Dec 2026 | Sujoy (trainee 30259) | A description before each command, the purpose of the procedures, examples for placeholders, basic terms (1.4) and the structure of the commands (1.5). Clearer selection of the backup (10.7), after a test of this section. Immediate deployment and measured duration of a release (4.3) |
 | 2.4 | 24 Dec 2026 | Sujoy (trainee 30259) | The command of 10.7 displays only the newest backup, after a second test in which an older file was selected. Selection of a backup after damaged data (10.4). Location of each command and prerequisite in 4.6, after a test of this section |
+| 2.5 | 24 Dec 2026 | Sujoy (trainee 30259) | Measured duration of a rollback (4.4) |
