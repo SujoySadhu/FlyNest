@@ -1,6 +1,7 @@
 # Rebuild log: DEV and PROD from zero
 
-> Version 1.1, 11 Dec 2026 (1.0: clean run of the morning; 1.1: later run with the one-command scripts).
+> Version 1.2, 24 Dec 2026 (1.0: clean run of the morning of 11 Dec; 1.1: later run with the one-command scripts; 1.2: two complete
+> rebuilds with all data on 24 Dec).
 
 > Ticket: [T2.3.4 #660036](https://redmine.bjitgroup.com/issues/660036). Checks Need 2 of the handbook:
 > "Every environment can be destroyed and rebuilt from code, by someone else, from your instructions."
@@ -122,3 +123,57 @@ not only the deployed images. Command: `aws ecr describe-repositories --query "r
 
 The PROD server was replaced again, this time followed by a restore of all five databases: 26 minutes until the smoke test
 passed. Times and findings: [recovery drill](recovery-drill.md).
+
+## Later runs: Thu 24 Dec 2026, everything destroyed twice, with all data
+
+> Ticket: [T5.1.4 #660073](https://redmine.bjitgroup.com/issues/660073). Steps: [Runbook 13.3](../06-runbook.md#133-destroy-and-rebuild-all-environments). Times are
+> Dhaka time.
+
+**Summary:** AWS (all three Terraform stacks), the DEV VM and the ops VM were destroyed and rebuilt twice in one night. The first run required
+manual corrections. They became part of the code, and the second run confirmed them. The second run was interrupted once by a
+dead network connection. All five databases were restored in both runs, and no booking, user or payment of the backup was lost.
+
+| Check | First run | Second run |
+| --- | --- | --- |
+| Destruction, from the confirmation | 00:15 to about 00:22 | 04:33:35 to 04:40:44 (**7 min 9 s**) |
+| Both smoke tests passed | 02:22:17 | 06:44:22 |
+| Databases restored | 03:26:51, in 47 s | 06:54:01, in **46 s** |
+| From the confirmation to the restored data | 3 h 12 min | **2 h 20 min**, including the interruption |
+| Corrections on the running system | Grafana database, Prometheus operator, clock of the ops VM | None |
+| First Jenkins build | Failed twice, passed after the corrections | Passed, about 33 minutes |
+| Release to PROD | Promoted at 04:19:42 | 07:27 to 07:40, smoke test passed |
+
+### Timeline of the second run
+
+| Time | Step | Source |
+| --- | --- | --- |
+| 04:33:35 | `destroy` confirmed. The script saves the backups, the raw data and the images | `destroy-all.sh` |
+| 04:40:44 | `No FlyNest resources remain in us-east-1, and the VMs are gone` | `destroy-all.sh` |
+| 04:41:39 | Rebuild started | `setup-all.sh` |
+| 04:45:01 | AWS complete, data copied back to S3, images restored until 04:54 | `setup-all.sh` |
+| 04:55:01 | DEV VM, then ops VM | `setup-all.sh` |
+| Before 06:07 | **Interruption:** the download of the Grafana image received no more data. Docker was restarted, and the script stopped | Terminal |
+| 06:19:26 | The same command was started again. It kept everything that existed | `setup-all.sh` |
+| 06:44:20, 06:44:22 | Smoke tests of PROD and DEV passed, 25 minutes after the second start | `setup-all.sh` |
+| 06:44 | The new Jenkins started its first build without an action | Jenkins |
+| 06:53:15 to 06:54:01 | Databases restored: 19 users, 2,352 flights, 17 bookings, 31 payments | `restore-all.sh` |
+| 07:30:10 | Release approved and promoted | [7a1126b](https://github.com/SujoySadhu/FlyNest/commit/7a1126b) |
+| 07:40 | PROD healthy; the smoke test passed afterwards | Argo CD, smoke test |
+
+### Findings and corrections
+
+| Found | Cause | Correction | Confirmed by the second run |
+| --- | --- | --- | --- |
+| Grafana restarted repeatedly with `migration failed` | The script set the password while a new Grafana was creating its database | The script waits until Grafana is ready ([#91](https://github.com/SujoySadhu/FlyNest/pull/91)) | Yes |
+| Prometheus was missing in PROD, although the smoke test passed | The Prometheus operator checks the installed object types only once, at its start, and started too early | Argo CD installs the operator after the object types ([#92](https://github.com/SujoySadhu/FlyNest/pull/92)) | Yes, in DEV and PROD |
+| Jenkins could not sign in to AWS: `Signature expired` | The clock of the ops VM was about 17 minutes behind, most likely because the laptop had slept | The VMs check the time about every minute, and Jenkins waits for a correct clock ([#92](https://github.com/SujoySadhu/FlyNest/pull/92)) | The build passed. The laptop did not sleep, so the wait was not needed |
+| A deleted VPC endpoint was reported as a leftover | The AWS tag search is delayed | The script asks AWS for the endpoint directly ([#91](https://github.com/SujoySadhu/FlyNest/pull/91)) | Yes |
+| Backups and raw data were copied manually | The scripts did not contain this step | `destroy-all.sh` saves them, `setup-all.sh` copies them back ([#92](https://github.com/SujoySadhu/FlyNest/pull/92)) | Yes |
+| The Grafana download stopped without an error | Dead network connection | The download is restarted after 5 minutes without data, up to 5 times ([#93](https://github.com/SujoySadhu/FlyNest/pull/93)) | **No.** Tested only with a simulated Docker. The next download worked at the first attempt |
+
+### Lessons learned
+
+1. **A passed smoke test does not prove that the monitoring works.** The verification in the Runbook therefore includes all Argo CD
+   applications.
+2. **Errors of the first start appear only on a new system.** They did not occur in any earlier update of the running VMs.
+3. **The metrics history and the build history are lost in a complete rebuild.** Required evidence is saved before.

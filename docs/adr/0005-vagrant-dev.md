@@ -69,5 +69,5 @@ The laptop steps, and how to undo each one, are in the [Runbook, section 2.3](..
 | `kubectl get nodes -o wide` on `dev`: Ready, `192.168.56.10`, `v1.34.13+k3s1` | DEV runs the same k3s as PROD | Done |
 | `free -m`: `dev` 3913 MB total, 2684 MB available; `ops` 3913 MB total, 2801 MB available, 2.9 GB swap | Each VM fits in its 4 GB | Done |
 | `VBox.log`: NEM before, `HM: Using VT-x` after; `systemd-analyze`: `ops` 24 min 41 s before, 13.7 s after | The hypervisor fix works | Done |
-| `free -h` on `ops` during a build | `ops` fits in 4 GB under load | Planned (T2.3.2) |
+| First `flynest-build` on a new `ops` VM, 24 Dec: all services tested, built and scanned while Grafana ran on the same VM; every stage passed, [Redmine #660073](https://redmine.bjitgroup.com/issues/660073) | `ops` completes a full build with 4 GB | Done |
 | `vagrant destroy -f` then `vagrant up`: both VMs rebuilt from nothing in about 17 minutes (finished 22:06 on 9 Dec), most of it downloading images | DEV rebuilds from code | Done |

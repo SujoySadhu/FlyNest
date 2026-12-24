@@ -4,7 +4,7 @@ kind: Service
 metadata:
   name: rabbitmq
   labels:
-    # Prometheus reads RabbitMQ's queue numbers through this Service (deploy/base/monitoring.yaml).
+    # Prometheus reads RabbitMQ's queue numbers through this Service (deploy/monitoring/monitoring.yaml).
     flynest.io/metrics: rabbitmq
 spec:
   selector:
