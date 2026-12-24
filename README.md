@@ -1,10 +1,48 @@
 # FlyNest
 
-FlyNest is a domestic flight-booking demo for Bangladesh. It includes search and seat inventory, customer and admin accounts, booking holds and expiry, a simulated payment gateway, RabbitMQ email notifications, a React web app, and a traffic generator.
+FlyNest is a flight-booking application for domestic flights in Bangladesh, with the platform that builds, releases, monitors and protects
+it. Customers search flights, choose seats, pay with a simulated payment, and receive an e-ticket by email.
 
-Start with the [team setup guide](docs/application-team-workspace.md) for Windows, macOS or Linux. The [project record](docs/application-project-record.md) tracks verification, decisions and open issues. The build specification (kept outside this repository) defines the contracts.
+![FlyNest architecture](docs/architecture/architecture-v2.png)
+
+## Platform
+
+| Area | Implementation |
+| --- | --- |
+| Environments | DEV on a laptop VM, PROD on one AWS server. Both run Kubernetes (k3s) and are built from code |
+| Release | Jenkins tests, scans, signs and publishes the images. Argo CD deploys them. PROD requires an approval |
+| Monitoring | Prometheus, Grafana, alert emails, and CloudWatch alarms outside the server |
+| Data | Backups every 4 hours while PROD runs, and a daily business report in Databricks |
+
+## Documents
+
+| Question | Document |
+| --- | --- |
+| What does the current release contain? | [Release Declaration](docs/09-release-declaration.md) |
+| How is the platform operated, repaired and rebuilt? | [Operations Runbook](docs/06-runbook.md) |
+| How is the platform designed? | [Technical Specification](docs/04-technical-specification.md), [decision records](docs/adr/README.md) |
+| How is it recovered after a failure? | [Recovery Plan and Test Report](docs/07-recovery.md) |
+| What does it cost? | [Cost Report](docs/08-cost-report.md) |
+| What was required and planned? | [Business Requirements](docs/01-brd.md), [Work Breakdown Structure](docs/02-wbs.md), [Project Plan](docs/03-project-plan.md) |
+| Which third-party components are used? | [Sources](docs/sources.md) |
+| How does the application work? | [Application handbook](application-handbook.md) |
+
+## Repository
+
+| Folder | Content |
+| --- | --- |
+| [apps/](apps/) | Website, services and data generator |
+| [infra/](infra/) | Terraform (AWS), Vagrant (laptop VMs), Jenkins and Grafana |
+| [deploy/](deploy/) | Kubernetes configuration of DEV and PROD, read by Argo CD |
+| [data/](data/) | Databricks pipeline and dashboard |
+| [scripts/](scripts/) | Setup, rebuild, release and restore scripts |
+| [tests/](tests/) | Smoke test and load tests |
+| [docs/](docs/) | Documents |
 
 ## Local stack
+
+The application can also run without Kubernetes, with Docker Compose. The [team setup guide](docs/application-team-workspace.md) describes
+the setup on Windows, macOS and Linux.
 
 Install Docker Engine with Compose, OpenSSL, and Python 3.12 for the external smoke test. Commands below run from the repository root in a POSIX shell. Supply local-only credentials through the environment or a private environment file. The checked-in example contains demonstration values. Local Compose limits range from 64 MiB for migration containers to 384 MiB for PostgreSQL and RabbitMQ.
 
