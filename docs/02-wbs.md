@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | 1.0 | 4 Dec 2026 | Sujoy (trainee 30259) | First issue, for approval at Checkpoint 1 |
 | 1.1 | 7 Dec 2026 | Sujoy (trainee 30259) | Rebuilt to match the Redmine Epics, Stories and Tasks; re-planned to the 24 Dec freeze |
-| 1.2 | 24 Dec 2026 | Sujoy (trainee 30259) | Added the tasks T2.3.5 and T4.2.3, created during the project; number of slides as in the demo plan |
+| 1.2 | 24 Dec 2026 | Sujoy (trainee 30259) | Added the tasks T2.3.5 and T4.2.3, created during the project; estimates as in Redmine; number of slides as in the demo plan |
 
 ## 1. Introduction
 
@@ -23,25 +23,25 @@ This document breaks the FlyNest project into deliverables and tasks, so that al
 ## 2. Hierarchy
 
 ```
-FlyNest platform (145.5 h)
-├── W1 Plan the engagement and run FlyNest locally .............. 24 h
-├── W2 Put FlyNest live in DEV and PROD from code ............... 45.5 h
+FlyNest platform (148.5 h)
+├── W1 Plan the engagement and run FlyNest locally .............. 28 h
+├── W2 Put FlyNest live in DEV and PROD from code ............... 43.5 h
 ├── W3 Release safely and see the health of every service ....... 30 h
-├── W4 Protect the data, secure the platform and document it .... 37 h
+├── W4 Protect the data, secure the platform and document it .... 38 h
 └── W5 Hand over and clean up ................................... 9 h
 ```
 
 ## 3. Work packages and tasks
 
-### W1 · Plan the engagement and run FlyNest locally (24 h)
+### W1 · Plan the engagement and run FlyNest locally (28 h)
 
 **Milestone:** Checkpoint 1 · Plan approved — Fri 4 Dec
 
-#### S1.1 Project is set up and traceable (4 h)
+#### S1.1 Project is set up and traceable (8 h)
 
 | ID | Task | Redmine | Estimate | Day |
 | --- | --- | --- | --- | --- |
-| T1.1.1 | Read the project guidelines, set up the repository, invite the collaborator and set up the Redmine project | #659202 | 4 h | 1 Dec |
+| T1.1.1 | Read the project guidelines, set up the repository, invite the collaborator and set up the Redmine project | #659202 | 8 h | 1 Dec |
 
 #### S1.2 FlyNest runs on my machine (9 h)
 
@@ -64,7 +64,7 @@ FlyNest platform (145.5 h)
 | T1.4.1 | Write the planning documents and architecture diagram v1 | #659686 | 6 h | 3–4 Dec |
 | T1.4.2 | Publish the Checkpoint 1 evidence page and present | #660079 | 2 h | 4 Dec |
 
-### W2 · Put FlyNest live in DEV and PROD from code (45.5 h)
+### W2 · Put FlyNest live in DEV and PROD from code (43.5 h)
 
 **Milestone:** Checkpoint 2 · Platform live — Fri 11 Dec
 
@@ -84,14 +84,14 @@ FlyNest platform (145.5 h)
 | T2.2.1 | Write the bootstrap script for k3s and Argo CD | #660030 | 3 h | 9 Dec |
 | T2.2.2 | Build the dev and ops VMs from one Vagrantfile | #660031 | 3 h | 9 Dec |
 
-#### S2.3 FlyNest runs in DEV and PROD (18 h)
+#### S2.3 FlyNest runs in DEV and PROD (16 h)
 
 | ID | Task | Redmine | Estimate | Day |
 | --- | --- | --- | --- | --- |
 | T2.3.1 | Harden the container images | #660033 | 3 h | 10 Dec |
-| T2.3.2 | Set up Jenkins and the build-and-push pipeline | #660034 | 4 h | 10 Dec |
-| T2.3.3 | Deploy FlyNest to DEV and PROD with Argo CD | #660035 | 4 h | 11 Dec |
-| T2.3.4 | Rebuild PROD and DEV from zero and present Checkpoint 2 | #660036 | 2 h | 11 Dec |
+| T2.3.2 | Set up Jenkins and the build-and-push pipeline | #660034 | 3 h | 10 Dec |
+| T2.3.3 | Deploy FlyNest to DEV and PROD with Argo CD | #660035 | 3.5 h | 11 Dec |
+| T2.3.4 | Rebuild PROD and DEV from zero and present Checkpoint 2 | #660036 | 1.5 h | 11 Dec |
 | T2.3.5 | Rebuild everything with one command | #662147 | 5 h | 11 Dec |
 
 #### S2.4 Second-priority features are added (3 h)
@@ -136,7 +136,7 @@ FlyNest platform (145.5 h)
 | --- | --- | --- | --- | --- |
 | T3.3.1 | Schedule the daily export to S3 and Databricks | #660052 | 3 h | 18 Dec |
 
-### W4 · Protect the data, secure the platform and document it (37 h)
+### W4 · Protect the data, secure the platform and document it (38 h)
 
 **Milestone:** Checkpoint 4 and final freeze — Thu 24 Dec, 17:00 (v1.0.0 tag, release declaration and slides submitted; servers stopped)
 
@@ -148,11 +148,11 @@ FlyNest platform (145.5 h)
 | T4.1.2 | Prove a timed restore | #660055 | 2 h | 21 Dec |
 | T4.1.3 | Run the five failure tests | #660056 | 3 h | 21 Dec |
 
-#### S4.2 Platform is secured and scales (7 h)
+#### S4.2 Platform is secured and scales (8 h)
 
 | ID | Task | Redmine | Estimate | Day |
 | --- | --- | --- | --- | --- |
-| T4.2.1 | Lock down networking, pod security and access | #660058 | 2 h | 22 Dec |
+| T4.2.1 | Lock down networking, pod security and access | #660058 | 3 h | 22 Dec |
 | T4.2.2 | Autoscale under a load test | #660059 | 2 h | 22 Dec |
 | T4.2.3 | Make PROD follow a release branch that only the promotion job moves | #664309 | 3 h | 22 Dec |
 
