@@ -91,4 +91,4 @@ Therefore, the first PROD secret files were empty. This was confirmed on the ser
 | The PROD server's role reads the SecureString parameters (`get-parameter --with-decryption`), [Redmine #660035](https://redmine.bjitgroup.com/issues/660035) | Secrets reach PROD with no person's key | Done |
 | A new PROD server came up with the app secrets from Parameter Store, and the smoke test passed | Kubernetes gets its secrets from Parameter Store, never from Git | Done |
 | `gitleaks git` over the whole history: `no leaks found` (one reviewed exception, `.gitleaks.toml`) | No secret was ever committed | Done |
-| A full run of `destroy-all.sh`, then everything rebuilt | One command removes everything, and everything can be rebuilt | Done (T2.3.5, 11 Dec), with two interruptions: [rebuild log](../reports/rebuild-log.md) |
+| A full run of `destroy-all.sh`, then everything rebuilt | One command removes everything, and everything can be rebuilt | Done (11 Dec with two interruptions; repeated twice on 24 Dec with all data): [rebuild log](../reports/rebuild-log.md) |

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2.1 |
+| Version | 2.3 |
 | Date | 24 December 2026 |
 | Owner | Sujoy (trainee 30259) |
 | Applies to | FlyNest PROD, DEV and the CI and monitoring tools |
@@ -112,6 +112,8 @@ Each procedure states where its commands run.
 | DEV VM | `vagrant@flynest-dev:~$` | Shell on the DEV cluster |
 | ops VM | `vagrant@flynest-ops:~$` | Shell on the Jenkins and Grafana VM |
 
+Commands that are entered in the wrong place fail. The prompt at the beginning of the line shows the current place.
+
 SSH is not available. The user on the PROD server is `ssm-user`; administrative commands require `sudo`. AWS closes a session after
 20 minutes without input.
 
@@ -119,21 +121,42 @@ SSH is not available. The user on the PROD server is `ssm-user`; administrative 
 
 1. Read the server ID:
 
+   Terraform stores the ID of the server that it created. This command displays the ID, which begins with `i-`.
+
    ```bash
    terraform -chdir=infra/terraform/prod output -raw instance_id
    ```
 
 2. Open the session:
 
+   This command connects the terminal to the server through AWS Session Manager. Every following command then runs on the server, until `exit` is entered.
+
    ```bash
    aws ssm start-session --profile flynest --region us-east-1 --target <server ID>
    ```
 
+   Example:
+
+   ```bash
+   aws ssm start-session --profile flynest --region us-east-1 --target i-075355afef5bbe600
+   ```
+
+3. Start the shell `bash`. The first shell does not support the arrow keys, and typing errors are difficult to correct in it.
+
+   ```bash
+   bash
+   ```
+
 **DEV VM and ops VM** (PowerShell)
+
+This command opens a shell on the VM `dev`, which runs the test environment.
 
 ```powershell
 vagrant ssh dev
 ```
+
+This command opens a shell on the VM `ops`, which runs Jenkins and Grafana.
+
 ```powershell
 vagrant ssh ops
 ```
@@ -142,17 +165,68 @@ vagrant ssh ops
 
 **The session does not open:** check that the server's agent is online. Expected: `Online`.
 
+This command asks AWS whether the Session Manager agent on the server responds.
+
 ```bash
 aws ssm describe-instance-information --profile flynest --region us-east-1 --filters "Key=InstanceIds,Values=<server ID>" --query "InstanceInformationList[].PingStatus"
 ```
 
-### 1.4 Operating rules
+Example:
+
+```bash
+aws ssm describe-instance-information --profile flynest --region us-east-1 --filters "Key=InstanceIds,Values=i-075355afef5bbe600" --query "InstanceInformationList[].PingStatus"
+```
+
+### 1.4 Basic terms
+
+| Term | Meaning |
+| --- | --- |
+| Container, image | An image is a package with a program and everything it requires. A container is a running image |
+| Kubernetes, cluster | Kubernetes starts and monitors containers. A cluster is one installation of Kubernetes. k3s is a small version of it |
+| Pod | The smallest unit in Kubernetes: one running copy of a service |
+| Deployment, Rollout, StatefulSet | The definition of how many pods of a service run and how they are replaced |
+| Job, CronJob | A task that runs once, and a task that runs on a schedule |
+| Namespace | A named area in the cluster. FlyNest uses `flynest`, the monitoring uses `monitoring`, and Argo CD uses `argocd` |
+| Argo CD | Compares the cluster with Git, and deploys every difference |
+| Canary release | The new version first receives a part of the requests, and replaces the old version only after a successful check |
+| Digest | A checksum that identifies exactly one image |
+| Terraform | Creates AWS resources from code |
+| S3, ECR | Storage in AWS for files, and for images |
+| Dump | A file with the complete content of one database |
+| Prometheus, Grafana | Collects measurements, and displays them as charts |
+
+### 1.5 Structure of the commands
+
+Most commands on the servers use `kubectl`, the control program of Kubernetes. Example:
+
+```text
+sudo kubectl -n flynest get pods
+```
+
+| Part | Meaning |
+| --- | --- |
+| `sudo` | Run with administrator rights |
+| `kubectl` | The control program of Kubernetes |
+| `-n flynest` | In the namespace `flynest` |
+| `get` | The action: `get` lists, `describe` displays details, `logs` displays messages, `exec` runs a command inside a pod, `delete` deletes |
+| `pods` | The type of object, optionally followed by its name |
+
+| Notation | Meaning |
+| --- | --- |
+| `<text>` | A placeholder. It is replaced, including the angle brackets. Most placeholders are followed by an example |
+| `\|` | Passes the output of the first command to the second command |
+| `>` | Writes the output to a file instead of the screen |
+| Ctrl+C | Ends a command that continues to run |
+
+Names of pods, server IDs and addresses in the examples are values of the current installation. They change with every release or rebuild.
+
+### 1.6 Operating rules
 
 1. Configuration changes are made in Git. Argo CD reverts manual changes to managed objects.
 2. Every change is tested in DEV before it is released to PROD.
 3. PROD changes only through the release job and its approval (section [4.3](#43-release-to-prod)).
 4. Secrets are never printed, committed or shown on a shared screen.
-5. Text in angle brackets, such as `<pod>`, is replaced before a command is run.
+5. Text in angle brackets, such as `<pod>`, is replaced before a command is run (section [1.5](#15-structure-of-the-commands)).
 6. From chapter 3, the commands contain the values of the current installation, such as the prefix `trainee-30259`. Another installation uses
    its own values from section [2.5](#25-prepare-the-repository).
 
@@ -201,17 +275,27 @@ Performed once, in PowerShell as administrator.
 
 1. Install Git, VirtualBox and Vagrant:
 
+   Git manages the versions of the source code.
+
    ```powershell
    winget install --id Git.Git
    ```
+
+   VirtualBox runs the two VMs on the laptop.
+
    ```powershell
    winget install --id Oracle.VirtualBox
    ```
+
+   Vagrant creates and configures the VMs from a file.
+
    ```powershell
    winget install --id Hashicorp.Vagrant
    ```
 
 2. Install WSL with Ubuntu. The option `--enable-wsl1` is required for step 2 of the next table.
+
+   This command installs WSL, which provides a Linux terminal in Windows, with the distribution Ubuntu.
 
    ```powershell
    wsl --install --enable-wsl1 -d Ubuntu
@@ -246,71 +330,115 @@ All commands of this section run in WSL.
 
 1. Install the basic packages:
 
+   This command refreshes the list of available packages.
+
    ```bash
    sudo apt update
    ```
+
+   This command installs the packages. Among them are `git`, `openssl` for keys and passwords, and `skopeo` for copying container images.
+
    ```bash
    sudo apt install -y git unzip curl gpg openssl python3-venv skopeo
    ```
 
 2. Install Terraform from the HashiCorp repository:
 
+   This command downloads the public key of HashiCorp, with which Ubuntu verifies the packages.
+
    ```bash
    curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg
    ```
+
+   This command adds the HashiCorp repository to the package sources.
+
    ```bash
    echo "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
    ```
+
+   The package list is refreshed again, so that it contains the new repository.
+
    ```bash
    sudo apt update
    ```
+
+   This command installs Terraform, which creates the AWS resources from code.
+
    ```bash
    sudo apt install -y terraform
    ```
 
 3. Install the AWS CLI:
 
+   This command downloads the installation archive of the AWS CLI.
+
    ```bash
    curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscli.zip
    ```
+
+   This command extracts the archive.
+
    ```bash
    unzip -q /tmp/awscli.zip -d /tmp
    ```
+
+   This command installs the AWS CLI, which controls AWS from the terminal.
+
    ```bash
    sudo /tmp/aws/install
    ```
 
 4. Install the Session Manager plugin:
 
+   This command downloads the plugin. The AWS CLI requires it to open a shell on the server.
+
    ```bash
    curl -fsSL https://s3.amazonaws.com/session-manager-downloads/plugin/latest/ubuntu_64bit/session-manager-plugin.deb -o /tmp/session-manager-plugin.deb
    ```
+
+   This command installs the downloaded package.
+
    ```bash
    sudo dpkg -i /tmp/session-manager-plugin.deb
    ```
 
 5. Install Cosign and Gitleaks in `~/bin`:
 
+   This command creates the folder `bin` in the home folder, if it does not exist.
+
    ```bash
    mkdir -p ~/bin
    ```
+
+   This command downloads Cosign, which signs and verifies container images.
+
    ```bash
    curl -fsSL https://github.com/sigstore/cosign/releases/download/v3.0.5/cosign-linux-amd64 -o ~/bin/cosign
    ```
+
+   This command makes the downloaded file executable.
+
    ```bash
    chmod +x ~/bin/cosign
    ```
+
+   This command downloads and extracts Gitleaks, which searches the source code for secrets.
+
    ```bash
    curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar -xz -C ~/bin gitleaks
    ```
 
 6. Install the Databricks CLI:
 
+   This command downloads and runs the official installation script. The CLI deploys the data pipeline.
+
    ```bash
    curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sudo sh
    ```
 
 7. Configure the AWS access. The profile name `flynest` is used by all scripts and is not changed.
+
+   This command stores the access key and the region under the name `flynest`. It asks four questions:
 
    ```bash
    aws configure --profile flynest
@@ -324,6 +452,8 @@ All commands of this section run in WSL.
 
 8. Set the author of the commits:
 
+   This name appears in every commit.
+
    ```bash
    git config --global user.name "<name>"
    ```
@@ -333,6 +463,8 @@ All commands of this section run in WSL.
    ```bash
    git config --global user.name "Sujoy"
    ```
+
+   This address appears in every commit.
 
    ```bash
    git config --global user.email "<email>"
@@ -346,9 +478,14 @@ All commands of this section run in WSL.
 
 9. Create an SSH key for GitHub, and display its public part. Existing keys in `~/.ssh` can be used instead.
 
+   This command creates a key pair: a private key, which remains on the laptop, and a public key. Enter accepts the suggested file.
+
    ```bash
    ssh-keygen -t ed25519
    ```
+
+   This command displays the public key.
+
    ```bash
    cat ~/.ssh/id_ed25519.pub
    ```
@@ -374,6 +511,8 @@ All commands of this section run in WSL.
 1. In WSL, open the folder that will hold the project. It can be any folder on a Windows drive (`/mnt/c/…`), because Vagrant runs in Windows.
    The Linux home folder (`~`) is not suitable.
 
+   The command `cd` opens a folder.
+
    ```bash
    cd <project folder>
    ```
@@ -386,6 +525,8 @@ All commands of this section run in WSL.
 
 2. Clone the FlyNest repository. The example contains the address of the current repository.
 
+   This command downloads the repository with its complete history into the new folder `FlyNest`.
+
    ```bash
    git clone git@github.com:<owner>/<repository>.git
    ```
@@ -397,6 +538,8 @@ All commands of this section run in WSL.
    ```
 
 3. Open the repository. All later commands run from here, the repository root.
+
+   This command opens the folder of the repository.
 
    ```bash
    cd FlyNest
@@ -420,11 +563,15 @@ All commands of this section run in WSL.
 
 List the files that contain the current value:
 
+This command searches all files except the documents, and displays only the file names.
+
 ```bash
 git grep -l "<current value>" -- . ':!docs'
 ```
 
 Replace it in all of these files:
+
+This command passes the list of files to `sed`, which replaces the text in each file.
 
 ```bash
 git grep -l "<current value>" -- . ':!docs' | xargs sed -i "s#<current value>#<new value>#g"
@@ -443,6 +590,8 @@ git grep -l "trainee-30259" -- . ':!docs' | xargs sed -i "s#trainee-30259#traine
 - **Same repository:** merge them into `main` with a pull request.
 - **New repository:** create an empty repository on GitHub, and connect the folder to it:
 
+  This command sets the address to which `git push` sends the commits.
+
   ```bash
   git remote set-url origin git@github.com:<owner>/<repository>.git
   ```
@@ -455,14 +604,21 @@ git grep -l "trainee-30259" -- . ':!docs' | xargs sed -i "s#trainee-30259#traine
 
   Commit the changes and upload them:
 
+  This command records all changed files in a commit.
+
   ```bash
   git commit -am "Set the values of the new installation"
   ```
+
+  This command uploads the commit to GitHub.
+
   ```bash
   git push -u origin main
   ```
 
   Create the branch that PROD follows:
+
+  This command creates the branch `release/prod` on GitHub, with the same content as `main`.
 
   ```bash
   git push origin origin/main:refs/heads/release/prod
@@ -472,6 +628,8 @@ git grep -l "trainee-30259" -- . ':!docs' | xargs sed -i "s#trainee-30259#traine
 
 1. In the workspace, open the **SQL Editor** and create the storage for the raw files:
 
+   The first line creates a schema (a group of tables and files). The second line creates a volume (a folder for files) in it.
+
    ```sql
    CREATE SCHEMA IF NOT EXISTS workspace.flynest;
    CREATE VOLUME IF NOT EXISTS workspace.flynest.raw;
@@ -480,14 +638,21 @@ git grep -l "trainee-30259" -- . ':!docs' | xargs sed -i "s#trainee-30259#traine
 2. Create an access token under **Settings → Developer → Access tokens**, and store it in the folder for secrets. In the editor, the token is
    pasted, saved with Ctrl+O and Enter, and closed with Ctrl+X.
 
+   This command creates the folder for secrets.
+
    ```bash
    mkdir -p secrets
    ```
+
+   This command opens the file in the text editor `nano`.
+
    ```bash
    nano secrets/databricks-token
    ```
 
 3. Sign in with the CLI:
+
+   This command opens the browser for the login, and stores the session under the name `flynest`.
 
    ```bash
    databricks auth login --host <workspace address> --profile flynest
@@ -503,17 +668,27 @@ git grep -l "trainee-30259" -- . ':!docs' | xargs sed -i "s#trainee-30259#traine
    [deploy/overlays/prod/daily-export.yaml](../deploy/overlays/prod/daily-export.yaml) and [scripts/destroy-all.sh](../scripts/destroy-all.sh).
 5. Deploy the pipeline and the dashboard from the folder [data/](../data/), then return to the repository root:
 
+   This command opens the folder of the data pipeline.
+
    ```bash
    cd data
    ```
+
+   This command creates or updates the job, the dashboard and the alert in Databricks from the files in this folder.
+
    ```bash
    databricks bundle deploy --profile flynest
    ```
+
+   This command returns to the repository root.
+
    ```bash
    cd ..
    ```
 
 6. Read the ID of the job `<prefix>-flynest-daily-pipeline`. Example: `trainee-30259-flynest-daily-pipeline`.
+
+   This command lists all jobs. The first column contains the ID.
 
    ```bash
    databricks jobs list --profile flynest
@@ -529,53 +704,83 @@ exists, it is copied to the new laptop, and this section is skipped.
 
 1. Create the folders:
 
+   Each folder holds the secrets of one part of the platform.
+
    ```bash
    mkdir -p secrets/dev secrets/prod secrets/argocd secrets/jenkins secrets/grafana
    ```
 
 2. Create the application passwords:
 
+   The script creates random passwords. This command stores them for DEV.
+
    ```bash
    bash scripts/new-app-env.sh > secrets/dev/app.env
    ```
+
+   This command creates different passwords for PROD.
+
    ```bash
    bash scripts/new-app-env.sh > secrets/prod/app.env
    ```
 
 3. Create the JWT keys:
 
+   `auth-service` signs the login tokens of the customers with this key. This command creates the key for DEV.
+
    ```bash
    openssl genrsa -out secrets/jwt-private.pem 2048
    ```
+
+   This command creates a separate key for PROD.
+
    ```bash
    openssl genrsa -out secrets/prod/jwt-private.pem 2048
    ```
 
 4. Create the passwords of Jenkins, Grafana and the signing key:
 
+   This command creates a random password and stores it in a file without displaying it. It is the password for the login to Jenkins.
+
    ```bash
    openssl rand -base64 24 | tr -d '\n' > secrets/jenkins/JENKINS_ADMIN_PASSWORD
    ```
+
+   This command creates the password for the login to Grafana.
+
    ```bash
    openssl rand -base64 24 | tr -d '\n' > secrets/grafana/admin-password
    ```
+
+   This command creates the password that protects the signing key.
+
    ```bash
    openssl rand -base64 24 | tr -d '\n' > secrets/jenkins/COSIGN_PASSWORD
    ```
 
 5. Create the three GitHub deploy keys:
 
+   With this key, Argo CD reads the repository.
+
    ```bash
    ssh-keygen -t ed25519 -N "" -C flynest-argocd -f secrets/argocd/github-deploy-key
    ```
+
+   With this key, Jenkins reads the repository.
+
    ```bash
    ssh-keygen -t ed25519 -N "" -C flynest-jenkins-deploy-key -f secrets/jenkins/github-deploy-key
    ```
+
+   With this key, Jenkins writes the release commits.
+
    ```bash
    ssh-keygen -t ed25519 -N "" -C flynest-jenkins-push-key -f secrets/jenkins/github-push-key
    ```
 
 6. Add the public keys on GitHub, in the repository, under **Settings → Deploy keys**. The command displays all three, in this order:
+
+   Only the public parts are displayed. They are not secret.
 
    ```bash
    cat secrets/argocd/github-deploy-key.pub secrets/jenkins/github-deploy-key.pub secrets/jenkins/github-push-key.pub
@@ -589,23 +794,39 @@ exists, it is copied to the new laptop, and this section is skipped.
 
 7. Create the signing key in the folder `secrets/jenkins`, then return to the repository root:
 
+   Cosign writes its files into the current folder. Therefore, this command opens the target folder first.
+
    ```bash
    cd secrets/jenkins
    ```
+
+   This command loads the password into a temporary variable, from which Cosign reads it.
+
    ```bash
    export COSIGN_PASSWORD="$(cat COSIGN_PASSWORD)"
    ```
+
+   This command creates the private key `cosign.key` and the public key `cosign.pub`.
+
    ```bash
    ~/bin/cosign generate-key-pair
    ```
+
+   This command removes the password from the terminal session.
+
    ```bash
    unset COSIGN_PASSWORD
    ```
+
+   This command returns to the repository root.
+
    ```bash
    cd ../..
    ```
 
 8. Copy the public key into the repository, and save the change (section [2.5](#25-prepare-the-repository), "Save the changes"):
+
+   Jenkins verifies the signature of every image with this public key.
 
    ```bash
    cp secrets/jenkins/cosign.pub infra/cosign/cosign.pub
@@ -627,6 +848,8 @@ exists, it is copied to the new laptop, and this section is skipped.
 
 1. Start the build. The script checks the tools and secrets, displays the account and requires the word `build`.
 
+   With `--first-build`, the script creates the AWS resources and the ops VM only, because no images exist yet.
+
    ```bash
    ./scripts/setup-all.sh --first-build
    ```
@@ -647,6 +870,8 @@ exists, it is copied to the new laptop, and this section is skipped.
    expected.
 3. In PowerShell, open the folder of the VMs, and create the DEV VM:
 
+   Vagrant must run in the folder that contains the `Vagrantfile`.
+
    ```powershell
    cd <project folder>\FlyNest\infra\vagrant
    ```
@@ -656,6 +881,8 @@ exists, it is copied to the new laptop, and this section is skipped.
    ```powershell
    cd C:\Users\bjit\Desktop\FlyNest\infra\vagrant
    ```
+
+   This command creates and starts the VM, and installs Kubernetes and Argo CD on it.
 
    ```powershell
    vagrant up dev
@@ -670,6 +897,8 @@ exists, it is copied to the new laptop, and this section is skipped.
 
 1. Release the images to PROD (section [4.3](#43-release-to-prod), procedure). The verification follows in step 3.
 2. Replace the server, so that it starts with the released images. It contains no data yet.
+
+   The option `-replace` deletes the server and creates a new one. Terraform displays the plan and requires the answer `yes`.
 
    ```bash
    terraform -chdir=infra/terraform/prod apply -replace=aws_instance.app
@@ -722,9 +951,14 @@ The script applies three stacks in this order:
 
 **Apply one stack only**
 
+This command prepares the folder. It downloads the AWS plugin and connects to the stored state.
+
 ```bash
 terraform -chdir=infra/terraform/prod init
 ```
+
+This command compares the code with AWS, displays the differences, and applies them after the answer `yes`.
+
 ```bash
 terraform -chdir=infra/terraform/prod apply
 ```
@@ -746,6 +980,8 @@ terraform -chdir=infra/terraform/prod apply
 
 ### 3.2 Start or stop PROD
 
+**Purpose:** The server costs money while it runs. It is therefore started only when it is required.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | Workstation | 5 minutes until the website answers | Service starts or stops |
@@ -754,17 +990,23 @@ PROD starts and stops on a schedule (section [3.1](#31-service-hours)). This pro
 
 **Start**
 
+This command starts the stopped server. All services then start automatically.
+
 ```bash
 ./scripts/server.sh start
 ```
 
 **Status and current public address**
 
+This command displays the state of the server, `running` or `stopped`, and its current public address.
+
 ```bash
 ./scripts/server.sh status
 ```
 
 **Stop**
+
+This command shuts the server down. The data on its disk is kept.
 
 ```bash
 ./scripts/server.sh stop
@@ -774,11 +1016,15 @@ PROD starts and stops on a schedule (section [3.1](#31-service-hours)). This pro
 
 ### 3.3 Check platform health
 
+**Purpose:** This procedure shows within a minute whether all parts of the platform work.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | 1 minute | None |
 
 1. List the applications. Expected: `Synced` and `Healthy` for each one.
+
+   An application is a group of components that Argo CD deploys from Git. `Synced` means that the cluster matches Git. `Healthy` means that all components work.
 
    ```bash
    sudo kubectl -n argocd get applications
@@ -786,11 +1032,15 @@ PROD starts and stops on a schedule (section [3.1](#31-service-hours)). This pro
 
 2. List the pods. Expected: `1/1` and `Running` for services, `Completed` for jobs.
 
+   This command lists the running parts of FlyNest. `1/1` means that one of one container is ready.
+
    ```bash
    sudo kubectl -n flynest get pods
    ```
 
 3. Check the memory. Expected: more than 600 MB in the column `available`.
+
+   This command displays the memory of the server in megabytes.
 
    ```bash
    free -m
@@ -800,11 +1050,15 @@ PROD starts and stops on a schedule (section [3.1](#31-service-hours)). This pro
 
 ### 3.4 Run the smoke test
 
+**Purpose:** The smoke test is a script that acts as a customer. It proves within a minute that the complete booking journey works.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | Workstation | Under 1 minute | One test booking, paid and cancelled |
 
 **DEV**
+
+The test registers a customer, logs in, searches a flight, books, pays and cancels. This command runs it against DEV.
 
 ```bash
 SMOKE_BASE_URL=http://192.168.56.10 SMOKE_MAILPIT_URL= ~/smoke-venv/bin/python tests/smoke/smoke_test.py
@@ -812,8 +1066,16 @@ SMOKE_BASE_URL=http://192.168.56.10 SMOKE_MAILPIT_URL= ~/smoke-venv/bin/python t
 
 **PROD** (address from section [3.2](#32-start-or-stop-prod))
 
+This command runs the same test against PROD. `SMOKE_VERIFY_TLS=false` accepts the self-signed certificate.
+
 ```bash
 SMOKE_BASE_URL=https://<PROD address> SMOKE_MAILPIT_URL= SMOKE_VERIFY_TLS=false ~/smoke-venv/bin/python tests/smoke/smoke_test.py
+```
+
+Example:
+
+```bash
+SMOKE_BASE_URL=https://3.94.251.68 SMOKE_MAILPIT_URL= SMOKE_VERIFY_TLS=false ~/smoke-venv/bin/python tests/smoke/smoke_test.py
 ```
 
 **Verification:** the last line is `Booking journey passed`.
@@ -822,11 +1084,15 @@ SMOKE_BASE_URL=https://<PROD address> SMOKE_MAILPIT_URL= SMOKE_VERIFY_TLS=false 
 
 ### 3.5 Read and search logs
 
+**Purpose:** Each service writes a log, a list of messages about its work. The log is the first source for the cause of an error.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | Workstation, PROD server or DEV VM | 1 minute | None |
 
 **Live log of a service** (PROD server or DEV VM; Ctrl+C ends it)
+
+This command displays the last 20 lines of the log, and each new line as it is written. For another service, the name after `app=` is replaced.
 
 ```bash
 sudo kubectl -n flynest logs -l app=booking-service --tail=20 -f
@@ -834,11 +1100,15 @@ sudo kubectl -n flynest logs -l app=booking-service --tail=20 -f
 
 **Stored PROD logs, last 7 days** (Workstation)
 
+This command reads the log lines of the last hour from CloudWatch. They remain available when the pod or the server no longer exists.
+
 ```bash
 aws logs tail /trainee-30259/flynest/booking-service --since 1h --profile flynest --region us-east-1
 ```
 
 **Errors only**
+
+This command displays only the lines that contain the word `error`.
 
 ```bash
 aws logs tail /trainee-30259/flynest/booking-service --since 1h --filter-pattern error --profile flynest --region us-east-1
@@ -847,6 +1117,8 @@ aws logs tail /trainee-30259/flynest/booking-service --since 1h --filter-pattern
 **One request across services**
 
 Each log line contains a `request_id`. The same value identifies the request in the next service:
+
+This command displays only the lines of one request. The value is copied from an earlier log line.
 
 ```bash
 aws logs tail /trainee-30259/flynest/payment-service --since 1h --filter-pattern '"<request_id>"' --profile flynest --region us-east-1
@@ -859,11 +1131,15 @@ disabled.
 
 ### 3.6 Inspect a database or queue
 
+**Purpose:** This procedure displays stored data without changing it.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | 1 minute | None |
 
 **Bookings by status**
+
+This command runs a query in the database `bookings`. It displays the number of bookings and the total amount for each status.
 
 ```bash
 sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -d bookings -c "SELECT status, count(*), sum(total_bdt) FROM bookings GROUP BY status;"
@@ -871,11 +1147,15 @@ sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -d bookings -c "SELE
 
 **Databases and owners**
 
+This command lists all databases and the user that owns each of them.
+
 ```bash
 sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "\l"
 ```
 
 **Messages waiting in RabbitMQ**
+
+This command lists each queue with the number of waiting messages and of connected receivers. `0` in the column `messages` is normal.
 
 ```bash
 sudo kubectl -n flynest exec rabbitmq-0 -- rabbitmqctl list_queues name messages consumers
@@ -885,12 +1165,22 @@ sudo kubectl -n flynest exec rabbitmq-0 -- rabbitmqctl list_queues name messages
 
 ### 3.7 Report the cloud cost
 
+**Purpose:** This procedure displays the AWS cost of the current month.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | Workstation | 1 minute | USD 0.01 per request |
 
+This command reads the cost since 1 December from AWS Cost Explorer, for all resources with the tag of this project, by AWS service.
+
 ```bash
 aws ce get-cost-and-usage --time-period Start=2026-12-01,End=<tomorrow, YYYY-MM-DD> --granularity MONTHLY --metrics UnblendedCost --filter '{"Tags":{"Key":"Owner","Values":["trainee-30259"]}}' --group-by Type=DIMENSION,Key=SERVICE --profile flynest --region us-east-1
+```
+
+Example:
+
+```bash
+aws ce get-cost-and-usage --time-period Start=2026-12-01,End=2026-12-25 --granularity MONTHLY --metrics UnblendedCost --filter '{"Tags":{"Key":"Owner","Values":["trainee-30259"]}}' --group-by Type=DIMENSION,Key=SERVICE --profile flynest --region us-east-1
 ```
 
 **Reference:** the expected cost is about USD 12 per month ([cost report](08-cost-report.md)).
@@ -966,11 +1256,15 @@ Reports are stored with each build under **Build Artifacts → reports**.
 
 **Read Git immediately** (DEV VM)
 
+Argo CD reads Git about every 3 minutes. This command requests an immediate check.
+
 ```bash
 sudo kubectl annotate application flynest -n argocd argocd.argoproj.io/refresh=hard --overwrite
 ```
 
 ### 4.3 Release to PROD
+
+**Purpose:** This procedure transfers the version that was tested in DEV to the customers in PROD.
 
 | Run from | Duration | Impact | Rollback |
 | --- | --- | --- | --- |
@@ -983,6 +1277,8 @@ sudo kubectl annotate application flynest -n argocd argocd.argoproj.io/refresh=h
 
 **Changes waiting for release** (Workstation, after `git fetch`)
 
+This command lists the commits that are in `main` but not yet in PROD.
+
 ```bash
 git log --oneline origin/release/prod..origin/main
 ```
@@ -993,6 +1289,15 @@ git log --oneline origin/release/prod..origin/main
 2. Set `ACTION` to `release` and select **Build**. The job checks DEV, the image signatures and the smoke test.
 3. At the stage **Approve**, review the commits, files and images.
 4. Select **Approve this release**. **Abort** leaves PROD unchanged.
+5. Optional, on the PROD server: start the deployment at once. Argo CD otherwise reads Git about every 3 minutes.
+
+   This command requests an immediate check of Git. It is run when the Jenkins job is complete.
+
+   ```bash
+   sudo kubectl annotate application flynest -n argocd argocd.argoproj.io/refresh=hard --overwrite
+   ```
+
+**Measured on 24 December 2026:** about 5 min 30 s from the approval to the completed canary of one service, with step 5.
 
 **Verification**
 
@@ -1008,6 +1313,8 @@ git log --oneline origin/release/prod..origin/main
 | An application stays `Degraded` | A canary check stopped the release, and the previous version serves. See section [4.5](#45-monitor-abort-or-repeat-a-canary-release) |
 
 ### 4.4 Roll back PROD
+
+**Purpose:** This procedure returns PROD to the previous version when a release causes errors.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -1042,17 +1349,23 @@ about half of the requests during the check.
 
 **Monitor the release** (Ctrl+C ends it)
 
+A rollout replaces the old version of a service in steps. This command displays each change as it occurs.
+
 ```bash
 sudo kubectl -n flynest get rollouts -w
 ```
 
 **List the automatic checks, newest last**
 
+Each automatic check is stored as an `AnalysisRun`. This command lists them with their result, for example `Successful` or `Failed`.
+
 ```bash
 sudo kubectl -n flynest get analysisruns --sort-by=.metadata.creationTimestamp
 ```
 
 **Abort the release.** The previous version continues to serve.
+
+This command stops the release of `web` and removes the new version.
 
 ```bash
 sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '{"status":{"abort":true}}'
@@ -1062,8 +1375,16 @@ sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '
 
 **Reason for a failed check**
 
+This command displays the measured values of one check. The name is taken from the previous list.
+
 ```bash
 sudo kubectl -n flynest describe analysisrun <name>
+```
+
+Example:
+
+```bash
+sudo kubectl -n flynest describe analysisrun flight-service-564989d8df-2-1.1
 ```
 
 | `Value` in the output | Meaning | Action |
@@ -1073,6 +1394,8 @@ sudo kubectl -n flynest describe analysisrun <name>
 
 **Repeat a canary.** Permitted only when the result was `[]`.
 
+This command removes the stop, so that the check of `flight-service` starts again.
+
 ```bash
 sudo kubectl -n flynest patch rollout flight-service --subresource status --type merge -p '{"status":{"abort":false}}'
 ```
@@ -1081,14 +1404,24 @@ Argo CD continues with the remaining release within about 5 minutes.
 
 **Skip the remaining checks.** Permitted only when the new version is known to be good.
 
+This command completes the release of `web` at once.
+
 ```bash
 sudo kubectl -n flynest patch rollout web --subresource status --type merge -p '{"status":{"promoteFull":true}}'
 ```
 
 **Measure the availability during a release** (ops VM). The script requests the address about every 2 seconds; Ctrl+C prints a summary.
 
+The script records the time and the answer code of each request in the file `probe.log`.
+
 ```bash
 bash /vagrant/scripts/probe.sh https://<PROD address>/api/v1/bookings /home/vagrant/probe.log
+```
+
+Example:
+
+```bash
+bash /vagrant/scripts/probe.sh https://3.94.251.68/api/v1/bookings /home/vagrant/probe.log
 ```
 
 | Code | Meaning |
@@ -1101,11 +1434,15 @@ bash /vagrant/scripts/probe.sh https://<PROD address>/api/v1/bookings /home/vagr
 
 ### 4.6 Trace an image to its commit
 
+**Purpose:** This procedure proves which source code a running container was built from.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM, then Workstation | 2 minutes | None |
 
 1. Read the digest of the running image. Example: `web`.
+
+   A digest is a checksum that identifies exactly one image. This command displays the digest of the image that the pod runs.
 
    ```bash
    sudo kubectl -n flynest get pods -l app=web -o jsonpath='{.items[0].status.containerStatuses[0].imageID}'
@@ -1113,17 +1450,35 @@ bash /vagrant/scripts/probe.sh https://<PROD address>/api/v1/bookings /home/vagr
 
 2. Read the image tag from ECR (Workstation). The tag is the Git commit.
 
+   This command searches the image repository for this digest and displays its tag.
+
    ```bash
    aws ecr describe-images --repository-name trainee-30259-flynest-ecr-web --image-ids imageDigest=<sha256:…> --query 'imageDetails[0].imageTags' --profile flynest --region us-east-1
    ```
 
+   Example:
+
+   ```bash
+   aws ecr describe-images --repository-name trainee-30259-flynest-ecr-web --image-ids imageDigest=sha256:b1a7f3c67ecf1568de7c27c2d92561ead21f9b535dcf67347d3ec3038a3747e3 --query 'imageDetails[0].imageTags' --profile flynest --region us-east-1
+   ```
+
 3. Display the commit (Workstation):
+
+   This command displays the author, the date, the message and the changed files of the commit.
 
    ```bash
    git show --stat <commit>
    ```
 
+   Example:
+
+   ```bash
+   git show --stat b0fdb26
+   ```
+
 **Compare DEV and PROD.** Run the command in both environments. The digests must be equal.
+
+This command displays the image that Kubernetes is configured to run for `payment-service`.
 
 ```bash
 sudo kubectl -n flynest get deployment payment-service -o jsonpath='{.spec.template.spec.containers[0].image}'
@@ -1131,11 +1486,22 @@ sudo kubectl -n flynest get deployment payment-service -o jsonpath='{.spec.templ
 
 **Verify the signature.** An altered or unknown image fails this check (Workstation).
 
+The images are in a private repository. This command requests a temporary password from AWS and logs Cosign in.
+
 ```bash
 aws ecr get-login-password --region us-east-1 --profile flynest | ~/bin/cosign login --username AWS --password-stdin 072262450408.dkr.ecr.us-east-1.amazonaws.com
 ```
+
+This command compares the signature of the image with the public key in Git.
+
 ```bash
 ~/bin/cosign verify --key infra/cosign/cosign.pub 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web@<sha256:…>
+```
+
+Example:
+
+```bash
+~/bin/cosign verify --key infra/cosign/cosign.pub 072262450408.dkr.ecr.us-east-1.amazonaws.com/trainee-30259-flynest-ecr-web@sha256:b1a7f3c67ecf1568de7c27c2d92561ead21f9b535dcf67347d3ec3038a3747e3
 ```
 
 ### 4.7 Check a branch before the merge
@@ -1206,6 +1572,8 @@ Jenkins runs on the ops VM at [http://192.168.56.20:8080](http://192.168.56.20:8
 
 **Start a synchronization.** In PROD, the revision is `release/prod`.
 
+This command instructs Argo CD to deploy the current state of the branch at once.
+
 ```bash
 sudo kubectl -n argocd patch application flynest --type merge -p '{"operation":{"initiatedBy":{"username":"operator"},"sync":{"revision":"main"}}}'
 ```
@@ -1214,17 +1582,23 @@ sudo kubectl -n argocd patch application flynest --type merge -p '{"operation":{
 
 ### 5.1 Restart a service
 
+**Purpose:** A restart can resolve a service that no longer responds correctly. It does not change the version or the data.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | 15 to 30 seconds | Restarting RabbitMQ interrupts booking for about 30 seconds |
 
 **`auth-service`, `payment-service`, `notification-service`, `hold-expiry`, `redis`**
 
+This command starts a new pod, and stops the old one when the new pod is ready.
+
 ```bash
 sudo kubectl -n flynest rollout restart deployment payment-service
 ```
 
 **`booking-service`, `flight-service`, `web`, `postgres`, `rabbitmq`**
+
+This command deletes the pod. Kubernetes creates a new one automatically.
 
 ```bash
 sudo kubectl -n flynest delete pod -l app=booking-service
@@ -1233,6 +1607,8 @@ sudo kubectl -n flynest delete pod -l app=booking-service
 **Verification:** the new pod is `1/1` and `Running` (section [3.3](#33-check-platform-health)).
 
 ### 5.2 Scale a service
+
+**Purpose:** More pods of a service process more requests at the same time.
 
 | Run from | Duration | Impact | Rollback |
 | --- | --- | --- | --- |
@@ -1244,6 +1620,8 @@ sudo kubectl -n flynest delete pod -l app=booking-service
 | `notification-service` | 1 to 3 | More than 10 waiting emails per pod | KEDA |
 
 Additional pods are removed after 3 minutes without load ([ADR-0022](adr/0022-autoscaling.md)). Current state:
+
+This command displays the measured load, the limits and the current number of pods for each scaled service.
 
 ```bash
 sudo kubectl -n flynest get hpa
@@ -1289,11 +1667,15 @@ limits are under `resources` in the same file. Secrets follow section [5.4](#54-
 
 **Verification:** the pod description shows the new value. Secret values are not displayed.
 
+This command displays the configuration of the pod. The settings are listed under `Environment`.
+
 ```bash
 sudo kubectl -n flynest describe pod -l app=auth-service
 ```
 
 ### 5.4 Rotate an application secret
+
+**Purpose:** A secret is replaced when it may be known to others, or at regular intervals.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -1307,11 +1689,15 @@ sudo kubectl -n flynest describe pod -l app=auth-service
 2. Increase `secrets_version` by one in [infra/terraform/prod/app-secrets.tf](../infra/terraform/prod/app-secrets.tf).
 3. Send the value to AWS Parameter Store. The plan must change only the four `aws_ssm_parameter.app` entries.
 
+   This command displays the planned changes, and applies them after the answer `yes`.
+
    ```bash
    terraform -chdir=infra/terraform/prod apply
    ```
 
 4. Load the value on the PROD server. Expected last line: `Cluster ready (prod)`.
+
+   The setup script reads the secrets from Parameter Store again, and updates them in Kubernetes.
 
    ```bash
    sudo flynest-bootstrap prod
@@ -1327,9 +1713,14 @@ sudo kubectl -n flynest describe pod -l app=auth-service
 
 5. Restart the services:
 
+   A running service keeps the old value until it restarts. This command restarts four services.
+
    ```bash
    sudo kubectl -n flynest rollout restart deployment auth-service payment-service notification-service hold-expiry
    ```
+
+   These two services are managed by Argo Rollouts. This command deletes their pods, and Kubernetes creates new ones.
+
    ```bash
    sudo kubectl -n flynest delete pod -l 'app in (booking-service, flight-service)'
    ```
@@ -1342,7 +1733,11 @@ sudo kubectl -n flynest describe pod -l app=auth-service
 
 ### 5.5 Rotate the AWS key of Jenkins
 
+**Purpose:** Jenkins uses this key to store images in AWS. The new key is created before the old one is deleted, so that builds continue to work.
+
 1. Create a new key:
+
+   This command creates a second access key for the Jenkins user, and stores it in a file without displaying it.
 
    ```bash
    aws iam create-access-key --user-name trainee-30259-flynest-ci --profile flynest > secrets/jenkins/aws-ci-key.json
@@ -1353,11 +1748,15 @@ sudo kubectl -n flynest describe pod -l app=auth-service
 3. Load the key with `vagrant provision ops` (PowerShell), and run a build.
 4. List the keys:
 
+   This command displays the IDs and the creation dates of the keys. The older one is the old key.
+
    ```bash
    aws iam list-access-keys --user-name trainee-30259-flynest-ci --profile flynest
    ```
 
 5. Delete the old key:
+
+   This command deletes the key with the given ID permanently. It is run only after a build with the new key was successful.
 
    ```bash
    aws iam delete-access-key --user-name trainee-30259-flynest-ci --access-key-id <old key ID> --profile flynest
@@ -1371,6 +1770,8 @@ The token expires after 30 days.
 2. Save it in `secrets/databricks-token`.
 3. Increase `secrets_version` in [infra/terraform/prod/app-secrets.tf](../infra/terraform/prod/app-secrets.tf), then apply (Workstation):
 
+   This command stores the new token in Parameter Store. It displays the plan and requires the answer `yes`.
+
    ```bash
    terraform -chdir=infra/terraform/prod apply
    ```
@@ -1378,6 +1779,8 @@ The token expires after 30 days.
 **Verification:** a manual export is `Complete` (section [9.2](#92-run-the-pipeline-now)).
 
 ### 5.7 Change a firewall rule
+
+**Purpose:** The firewall of AWS (security group) decides which addresses can reach the server.
 
 | Run from | Duration | Impact | Rollback |
 | --- | --- | --- | --- |
@@ -1389,6 +1792,8 @@ Only ports 80 and 443 are open, and only to the office address. The rules are de
 
 1. Read the public address of the network that needs access. Run this from inside that network.
 
+   This service of AWS returns the public address from which the request arrives.
+
    ```bash
    curl https://checkip.amazonaws.com
    ```
@@ -1397,11 +1802,15 @@ Only ports 80 and 443 are open, and only to the office address. The rules are de
    and `to_port`.
 3. Review the plan. Only `aws_security_group.app` may change.
 
+   This command displays the changes without applying them.
+
    ```bash
    terraform -chdir=infra/terraform/prod plan
    ```
 
 4. Apply the change:
+
+   This command changes the firewall in AWS after the answer `yes`.
 
    ```bash
    terraform -chdir=infra/terraform/prod apply
@@ -1434,15 +1843,22 @@ then deploys the platform.
 
 1. Upload the script (Workstation):
 
+   This command copies the script from the workstation to S3, from which the server can read it.
+
    ```bash
    aws s3 cp scripts/bootstrap.sh s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh --profile flynest
    ```
 
 2. Install and run it (PROD server):
 
+   This command copies the script from S3 to the server, and replaces the installed version.
+
    ```bash
    sudo /snap/bin/aws s3 cp s3://trainee-30259-flynest-s3-backup/tools/bootstrap.sh /usr/local/bin/flynest-bootstrap
    ```
+
+   This command runs the new version. It changes only what differs.
+
    ```bash
    sudo bash /usr/local/bin/flynest-bootstrap prod
    ```
@@ -1477,11 +1893,15 @@ then deploys the platform.
 
 ### 6.3 View metrics in Grafana
 
+**Purpose:** Grafana displays the measurements of the platform as charts.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | Workstation and browser | 2 minutes | None |
 
 1. For PROD, open the tunnel and keep the terminal open. DEV requires no tunnel.
+
+   The metrics of PROD are not reachable from the network. This command forwards a local port to Prometheus on the server through Session Manager.
 
    ```bash
    bash scripts/server.sh tunnel
@@ -1502,11 +1922,15 @@ then deploys the platform.
 
 Requests per second, by service:
 
+The result shows how many requests each service receives.
+
 ```promql
 sum by (service) (rate(http_requests_total{namespace="flynest"}[5m]))
 ```
 
 Share of failed requests, by service:
+
+The result is a number between 0 and 1. For example, `0.05` means that 5% of the requests fail.
 
 ```promql
 sum by (service) (rate(http_requests_total{namespace="flynest", status=~"5.."}[5m])) / sum by (service) (rate(http_requests_total{namespace="flynest"}[5m]))
@@ -1514,11 +1938,15 @@ sum by (service) (rate(http_requests_total{namespace="flynest", status=~"5.."}[5
 
 95th percentile of the response time, by service:
 
+The result is a time in seconds. 95% of the requests were faster than this value.
+
 ```promql
 histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket{namespace="flynest"}[5m])))
 ```
 
 Memory in use, as a share of the server's memory:
+
+The result is a number between 0 and 1. For example, `0.8` means that 80% of the memory is used.
 
 ```promql
 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes
@@ -1536,14 +1964,21 @@ PROD data is available only while the tunnel of section [6.3](#63-view-metrics-i
 1. Create the administrator password (section [2.7](#27-create-the-secrets)), then run `vagrant provision ops` (PowerShell).
 2. Forward the tunnel to the ops VM (PowerShell as administrator). The firewall rule admits the ops VM only.
 
+   This command forwards port 9091 of the VM network to the tunnel on the laptop.
+
    ```powershell
    netsh interface portproxy add v4tov4 listenaddress=192.168.56.1 listenport=9091 connectaddress=127.0.0.1 connectport=9091
    ```
+
+   This command permits the ops VM to use this port in the Windows firewall.
+
    ```powershell
    New-NetFirewallRule -DisplayName "FlyNest Grafana to PROD tunnel" -Direction Inbound -Protocol TCP -LocalAddress 192.168.56.1 -LocalPort 9091 -RemoteAddress 192.168.56.20 -Action Allow
    ```
 
 **Load a changed dashboard** (ops VM)
+
+Grafana reads the dashboard files when it starts. This command restarts it.
 
 ```bash
 docker restart vagrant-grafana-1
@@ -1564,15 +1999,21 @@ docker restart vagrant-grafana-1
 
 ### 6.5 Query Prometheus directly
 
+**Purpose:** Prometheus collects and stores the measurements. Direct access is required only for detailed analysis.
+
 **DEV**
 
 1. Open a shell with port forwarding (PowerShell):
+
+   This command opens a shell on the VM, and makes port 9090 of the VM available on the laptop.
 
    ```powershell
    vagrant ssh dev -- -L 9090:localhost:9090
    ```
 
 2. Forward the port of Prometheus (DEV VM):
+
+   This command connects port 9090 of the VM to Prometheus in the cluster. It must keep running.
 
    ```bash
    sudo kubectl -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090
@@ -1584,15 +2025,21 @@ docker restart vagrant-grafana-1
 
 The following command counts the monitored targets. The query `up == 0` lists targets that do not answer; the expected result is empty.
 
+`promtool` is the command-line tool of Prometheus. This command runs it inside the Prometheus pod.
+
 ```bash
 sudo kubectl -n monitoring exec prometheus-monitoring-kube-prometheus-prometheus-0 -c prometheus -- promtool query instant http://localhost:9090 'count(up)'
 ```
 
 ### 6.6 Verify alert delivery
 
+**Purpose:** This test proves that an alert reaches the mailbox.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server | 6 minutes | One test alert by email |
+
+This command creates an artificial alert in Alertmanager, the component that sends the emails.
 
 ```bash
 sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool alert add TestAlert severity=warning service=test '--annotation=summary="Test alert from FlyNest PROD"' --alertmanager.url=http://localhost:9093
@@ -1607,6 +2054,8 @@ later.
 | --- | --- |
 | No email arrives | Read the Alertmanager log (below) |
 | No email arrives after a full rebuild | Confirm the new subscription in the email from AWS Notifications |
+
+This command displays the last 20 log lines of Alertmanager. Delivery problems are recorded there.
 
 ```bash
 sudo kubectl -n monitoring logs alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager --tail 20
@@ -1682,12 +2131,16 @@ Critical alerts are handled first, because customers are affected.
 - **Impact:** new pods may not start, and health checks may fail.
 - **Diagnosis:** list the largest processes:
 
+  The first column shows the memory of each process in kilobytes.
+
   ```bash
   ps -eo rss,comm --sort=-rss | head
   ```
 
 - **Mitigation:** if `k3s-server` uses far more than 1,000 MB, restart it. The pods continue to run; the Kubernetes control plane is
   unavailable for about 30 seconds.
+
+  This command restarts Kubernetes on the server.
 
   ```bash
   sudo systemctl restart k3s
@@ -1701,6 +2154,8 @@ Critical alerts are handled first, because customers are affected.
 - **Diagnosis:** `df -h /`
 - **Mitigation:** remove unused images:
 
+  This command deletes only images that no container uses. They are downloaded again when required.
+
   ```bash
   sudo k3s crictl rmi --prune
   ```
@@ -1711,6 +2166,8 @@ Critical alerts are handled first, because customers are affected.
 - **Diagnosis:** `sudo kubectl -n flynest get pods -l app=redis`
 - **Mitigation:** delete the pod. Redis holds no permanent data.
 
+  This command deletes the pod. Kubernetes creates a new one automatically.
+
   ```bash
   sudo kubectl -n flynest delete pod -l app=redis
   ```
@@ -1719,6 +2176,8 @@ Critical alerts are handled first, because customers are affected.
 
 - **Impact:** a customer did not receive an email. The booking is not affected.
 - **Diagnosis:** read the reason in the log:
+
+  This command displays the last 50 log lines of the email service.
 
   ```bash
   sudo kubectl -n flynest logs deploy/notification-service --tail=50
@@ -1751,6 +2210,8 @@ These alarms monitor PROD from outside the server. They are inactive while the s
 
 **State of all alarms** (Workstation)
 
+This command lists the alarms with their state: `OK`, `ALARM`, or `INSUFFICIENT_DATA` while the server is stopped.
+
 ```bash
 aws cloudwatch describe-alarms --profile flynest --region us-east-1 --alarm-name-prefix trainee-30259-flynest --query "MetricAlarms[].[AlarmName,StateValue]" --output table
 ```
@@ -1770,17 +2231,23 @@ aws cloudwatch describe-alarms --profile flynest --region us-east-1 --alarm-name
 
 1. Identify the unhealthy application:
 
+   The faulty application is not `Healthy`. Its name indicates the area of the problem.
+
    ```bash
    sudo kubectl -n argocd get applications
    ```
 
 2. Identify the affected pod:
 
+   The affected pod is not `Running` or not `1/1`. Its name is required for the next steps.
+
    ```bash
    sudo kubectl -n flynest get pods
    ```
 
 3. Read the most recent events, newest last:
+
+   Events are messages of Kubernetes, for example about failed starts or health checks.
 
    ```bash
    sudo kubectl -n flynest get events --sort-by=.lastTimestamp
@@ -1807,11 +2274,21 @@ aws cloudwatch describe-alarms --profile flynest --region us-east-1 --alarm-name
 
 1. Read the exit code under `Last State`:
 
+   This command displays the configuration, the state and the events of one pod. The exit code states why the container stopped.
+
    ```bash
    sudo kubectl -n flynest describe pod <pod>
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest describe pod booking-service-54798499c4-ns6l9
+   ```
+
 2. Read the log of the previous container:
+
+   After a restart, the current log is new. The option `--previous` displays the log of the container that failed.
 
    ```bash
    sudo kubectl -n flynest logs <pod> --previous
@@ -1830,6 +2307,8 @@ aws cloudwatch describe-alarms --profile flynest --region us-east-1 --alarm-name
 **Impact:** the affected pod does not start, or cannot log in to its database.
 
 **Diagnosis:** list the keys and their sizes. Values are not displayed.
+
+This command displays which secrets the services receive, without their values.
 
 ```bash
 sudo kubectl -n flynest describe secret flynest-env
@@ -1850,14 +2329,21 @@ sudo kubectl -n flynest describe secret flynest-env
 
 1. Read the state and the log:
 
+   This command displays the state and the recent events of the database pod.
+
    ```bash
    sudo kubectl -n flynest describe pod postgres-0
    ```
+
+   This command displays the last 50 log lines of PostgreSQL.
+
    ```bash
    sudo kubectl -n flynest logs postgres-0 --tail=50
    ```
 
 2. Check the free disk space. `Use%` must be below 90%.
+
+   This command displays the size and the free space of the server's disk.
 
    ```bash
    df -h /
@@ -1866,6 +2352,8 @@ sudo kubectl -n flynest describe secret flynest-env
 **Resolution**
 
 1. Restart the database. The data remains on the server's disk.
+
+   This command deletes the pod, not the data. Kubernetes starts a new pod with the same disk.
 
    ```bash
    sudo kubectl -n flynest delete pod postgres-0
@@ -1880,6 +2368,8 @@ sudo kubectl -n flynest describe secret flynest-env
 **Impact:** the new version does not start. The previous pods continue to serve.
 
 **Diagnosis:** the events at the end of the output contain the image and the reason.
+
+This command displays the configuration and the events of the pod.
 
 ```bash
 sudo kubectl -n flynest describe pod <pod>
@@ -1900,17 +2390,29 @@ sudo kubectl -n flynest describe pod <pod>
 
 1. Read the event `Readiness probe failed` or `Liveness probe failed`:
 
+   Kubernetes calls a health address of each service regularly. This command displays the failed calls under `Events`.
+
    ```bash
    sudo kubectl -n flynest describe pod <pod>
    ```
 
 2. Connect to the pod. Example: `auth-service`, port 8001.
 
+   This command connects port 18001 of the server to port 8001 of the pod. It must keep running.
+
    ```bash
    sudo kubectl -n flynest port-forward <pod> 18001:8001
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest port-forward auth-service-864858858f-5pmks 18001:8001
+   ```
+
 3. In a second shell, call the health check:
+
+   This command calls the health address directly, and displays the answer code and the text.
 
    ```bash
    curl -i http://localhost:18001/readyz
@@ -1928,6 +2430,8 @@ sudo kubectl -n flynest describe pod <pod>
 **Impact:** all pods are healthy, but requests do not reach them.
 
 **Diagnosis:** the output must show the pod's address and the port of the program. Example: `auth-service`, port 8001.
+
+An endpoint is the address of a pod to which a Service forwards requests. This command lists the endpoints of one Service.
 
 ```bash
 sudo kubectl -n flynest get endpointslices -l kubernetes.io/service-name=auth-service
@@ -1961,6 +2465,8 @@ A secret in Git, a screenshot or a message is considered exposed, regardless of 
 3. Create a Redmine Bug ticket. The secret itself is never included.
 4. Scan the Git history. Expected: `no leaks found`.
 
+   This command searches every commit for secrets. `--redact` hides the values in the output.
+
    ```bash
    ~/bin/gitleaks git --redact .
    ```
@@ -1981,6 +2487,8 @@ Raw files are stored under `s3://trainee-30259-flynest-s3-data-raw/<table>/date=
 
 ### 9.2 Run the pipeline now
 
+**Purpose:** This procedure creates the business report immediately, without waiting for the scheduled time.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server | 30 seconds, then the Databricks job | Adds data files |
@@ -1989,14 +2497,30 @@ The pipeline runs automatically at 16:30. Running a day twice gives the same rep
 
 1. Start the export. The number must be new for each run.
 
+   This command starts the scheduled job immediately, as a separate job with its own name.
+
    ```bash
    sudo kubectl -n flynest create job export-manual-<number> --from=cronjob/daily-export
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest create job export-manual-2401 --from=cronjob/daily-export
+   ```
+
 2. Check the result:
+
+   This command displays the state of the job: `Running`, `Complete` or `Failed`.
 
    ```bash
    sudo kubectl -n flynest get job export-manual-<number>
+   ```
+
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest get job export-manual-2401
    ```
 
 **Verification:** the export is `Complete`, the Databricks job `trainee-30259-flynest-daily-pipeline` succeeds, and the dashboard
@@ -2006,7 +2530,11 @@ The pipeline runs automatically at 16:30. Running a day twice gives the same rep
 
 ### 9.3 Check a run
 
+**Purpose:** This procedure shows whether an export was successful, and why it failed.
+
 1. List the runs (PROD server):
+
+   This command lists the scheduled and the manual jobs with their state.
 
    ```bash
    sudo kubectl -n flynest get jobs
@@ -2014,17 +2542,42 @@ The pipeline runs automatically at 16:30. Running a day twice gives the same rep
 
 2. Read the two steps of a run. Expected last line: `Export finished`.
 
+   The step `export` reads the data from the databases. This command displays its log.
+
    ```bash
    sudo kubectl -n flynest logs job/<job> -c export
    ```
+
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest logs job/export-manual-2401 -c export
+   ```
+
+   The step `upload` sends the files to S3 and Databricks. This command displays its log.
+
    ```bash
    sudo kubectl -n flynest logs job/<job> -c upload
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest logs job/export-manual-2401 -c upload
+   ```
+
 3. List the files of a day (Workstation):
+
+   This command lists the files that were exported for one day.
 
    ```bash
    aws s3 ls s3://trainee-30259-flynest-s3-data-raw/bookings/date=<YYYY-MM-DD>/ --profile flynest
+   ```
+
+   Example:
+
+   ```bash
+   aws s3 ls s3://trainee-30259-flynest-s3-data-raw/bookings/date=2026-12-23/ --profile flynest
    ```
 
 ### 9.4 Backfill an earlier day
@@ -2033,17 +2586,29 @@ Repeating a day is safe. New files are added, and Databricks replaces the result
 
 1. Write the job to a file (PROD server). The number must be new.
 
+   This command does not start the job. It writes the definition of the job to the file `export-manual.yaml`.
+
    ```bash
    sudo kubectl -n flynest create job export-manual-<number> --from=cronjob/daily-export --dry-run=client -o yaml > export-manual.yaml
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest create job export-manual-2401 --from=cronjob/daily-export --dry-run=client -o yaml > export-manual.yaml
+   ```
+
 2. Set `RUN_DATE` to the day, for example `"2026-12-18"`:
+
+   This command opens the file in a text editor. Ctrl+O and Enter save it, and Ctrl+X closes it.
 
    ```bash
    nano export-manual.yaml
    ```
 
 3. Start the job:
+
+   This command creates the job from the changed file.
 
    ```bash
    sudo kubectl -n flynest apply -f export-manual.yaml
@@ -2057,8 +2622,16 @@ Repeating a day is safe. New files are added, and Databricks replaces the result
 2. Run the export again (section [9.2](#92-run-the-pipeline-now)).
 3. Delete the failed job. This ends the alert.
 
+   This command deletes the failed job. Exported files are not affected.
+
    ```bash
    sudo kubectl -n flynest delete job <failed job>
+   ```
+
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest delete job export-manual-2401
    ```
 
 | Symptom | Cause | Resolution |
@@ -2095,6 +2668,8 @@ A failure inside Databricks is reported by email with the date, the step and the
 
 ### 10.2 Back up the databases now
 
+**Purpose:** A backup is a copy of all five databases in S3. It permits a return to the state of this moment.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server | 30 seconds | None |
@@ -2103,17 +2678,35 @@ Backups run automatically at 08:40, 12:40 and 16:40. A manual backup precedes ev
 
 1. Start the backup. The number must be new for each run.
 
+   This command starts the scheduled backup immediately, as a separate job with its own name.
+
    ```bash
    sudo kubectl -n flynest create job backup-manual-<number> --from=cronjob/db-backup
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest create job backup-manual-2401 --from=cronjob/db-backup
+   ```
+
 2. Check the result:
+
+   This command displays the state of the job: `Running`, `Complete` or `Failed`.
 
    ```bash
    sudo kubectl -n flynest get job backup-manual-<number>
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest get job backup-manual-2401
+   ```
+
 **Verification:** the job is `Complete`, and a new file exists in S3 (Workstation):
+
+This command lists the backups of the database `bookings`. The newest file is the last line.
 
 ```bash
 aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
@@ -2123,7 +2716,11 @@ aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
 
 ### 10.3 Check a backup
 
+**Purpose:** This procedure shows whether a backup was successful, and why it failed.
+
 1. List the runs (PROD server):
+
+   This command lists the scheduled and the manual jobs with their state.
 
    ```bash
    sudo kubectl -n flynest get jobs
@@ -2131,14 +2728,33 @@ aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
 
 2. Read the two steps of a run. Expected last line: `Backup finished`.
 
+   The step `dump` writes each database to a file. This command displays its log.
+
    ```bash
    sudo kubectl -n flynest logs job/<job> -c dump
    ```
+
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest logs job/backup-manual-2401 -c dump
+   ```
+
+   The step `upload` sends the files to S3. This command displays its log.
+
    ```bash
    sudo kubectl -n flynest logs job/<job> -c upload
    ```
 
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest logs job/backup-manual-2401 -c upload
+   ```
+
 ### 10.4 Restore one database
+
+**Purpose:** This procedure replaces one damaged or deleted database with a backup.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -2158,11 +2774,15 @@ The example restores `bookings`. Values for the other databases:
 
 1. If the database still exists, create a backup (section [10.2](#102-back-up-the-databases-now)), then delete the damaged database:
 
+   This command deletes the database, also when services are still connected to it.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "DROP DATABASE bookings WITH (FORCE);"
    ```
 
 2. List the backups. The newest is the last line.
+
+   Each file name is the time of the backup in UTC, which is 6 hours behind Dhaka. For example, `20261224T024004Z.dump` was created on 24 December at 08:40 in Dhaka.
 
    ```bash
    aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --region us-east-1
@@ -2170,29 +2790,49 @@ The example restores `bookings`. Values for the other databases:
 
 3. Copy the backup into the database pod:
 
+   The first command copies the backup from S3 to the server. `<file>` is the name from step 2.
+
    ```bash
    aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/bookings/<file> /tmp/bookings.dump --region us-east-1
    ```
+
+   Example:
+
+   ```bash
+   aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/bookings/20261224T024004Z.dump /tmp/bookings.dump --region us-east-1
+   ```
+
+   The second command copies the file from the server into the pod, where the restore tool runs.
+
    ```bash
    sudo kubectl -n flynest cp /tmp/bookings.dump postgres-0:/tmp/bookings.dump
    ```
 
 4. Create the database and restrict it to its own user:
 
+   This command creates an empty database that belongs to the user of the service.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "CREATE DATABASE bookings OWNER booking_user;"
    ```
+
+   This command removes the access of all other users.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "REVOKE ALL ON DATABASE bookings FROM PUBLIC;"
    ```
 
 5. If the export reads the database, restore its access:
 
+   This command permits the read-only user of the daily export to connect.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "GRANT CONNECT ON DATABASE bookings TO export_reader;"
    ```
 
 6. Restore the data. The command prints nothing when it succeeds.
+
+   The tool `pg_restore` creates the tables and fills them with the data of the backup. It stops at the first error.
 
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- pg_restore -U postgres --dbname=bookings --exit-on-error /tmp/bookings.dump
@@ -2201,9 +2841,14 @@ The example restores `bookings`. Values for the other databases:
 7. Restart the services of the database (section [5.1](#51-restart-a-service)).
 8. Delete both copies of the backup, because they contain customer data:
 
+   This command deletes the copy in the pod.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- rm /tmp/bookings.dump
    ```
+
+   This command deletes the copy on the server.
+
    ```bash
    rm /tmp/bookings.dump
    ```
@@ -2213,6 +2858,8 @@ The example restores `bookings`. Values for the other databases:
 **Reference:** [restore test](reports/restore-test.md), 9 min 17 s from the loss to the restored data.
 
 ### 10.5 Restore the whole server
+
+**Purpose:** This procedure creates a new server and restores all databases. It is used when the server or its disk is lost.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -2224,23 +2871,37 @@ The example restores `bookings`. Values for the other databases:
 
 1. Find the newest backup run. Its name is the time in the file name, for example `20261223T034047Z`.
 
+   This command lists the backups. The newest file is the last line. The run is the file name without `.dump`.
+
    ```bash
    aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --profile flynest
    ```
 
 2. Check that the run is complete. Expected: `5`.
 
+   This command counts the files of this run. A complete run has one file for each of the five databases.
+
    ```bash
    aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/ --recursive --profile flynest | grep -c <run>
    ```
 
+   Example:
+
+   ```bash
+   aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/ --recursive --profile flynest | grep -c 20261224T024004Z
+   ```
+
 3. Upload the restore script:
+
+   The new server cannot read the workstation. Therefore, this command copies the script to S3.
 
    ```bash
    aws s3 cp scripts/restore-all.sh s3://trainee-30259-flynest-s3-backup/tools/restore-all.sh --profile flynest
    ```
 
 4. Replace the server. Confirm only if the plan replaces nothing except `aws_instance.app`.
+
+   This command deletes the server and creates a new one. Terraform displays the plan and requires the answer `yes`.
 
    ```bash
    terraform -chdir=infra/terraform/prod apply -replace=aws_instance.app
@@ -2250,11 +2911,22 @@ The example restores `bookings`. Values for the other databases:
 6. Wait until all applications are `Synced` and `Healthy`, about 6 minutes after the start (section [3.3](#33-check-platform-health)).
 7. Restore all databases. Expected last line: `All five databases are restored`.
 
+   This command copies the restore script from S3 to the server.
+
    ```bash
    sudo /snap/bin/aws s3 cp s3://trainee-30259-flynest-s3-backup/tools/restore-all.sh /tmp/restore-all.sh
    ```
+
+   The script replaces all five databases with the data of the run, and restarts the services.
+
    ```bash
    sudo bash /tmp/restore-all.sh <run>
+   ```
+
+   Example:
+
+   ```bash
+   sudo bash /tmp/restore-all.sh 20261224T024004Z
    ```
 
 **Verification:** the bookings are complete (section [3.6](#36-inspect-a-database-or-queue)), and the smoke test passes with the new address (section [3.4](#34-run-the-smoke-test)).
@@ -2267,8 +2939,16 @@ The example restores `bookings`. Values for the other databases:
 2. Create a new backup (section [10.2](#102-back-up-the-databases-now)).
 3. Delete the failed job. This ends the alert.
 
+   This command deletes the failed job. Existing backups are not affected.
+
    ```bash
    sudo kubectl -n flynest delete job <failed job>
+   ```
+
+   Example:
+
+   ```bash
+   sudo kubectl -n flynest delete job backup-manual-2401
    ```
 
 | Symptom | Cause | Resolution |
@@ -2286,7 +2966,9 @@ The example restores `bookings`. Values for the other databases:
 
 This test proves that a backup can be restored. It uses a separate database, `bookings_check`, and does not change the live database.
 
-1. List the backups. The newest is the last line.
+1. List the backups, and select the newest one. It is the **last** line.
+
+   This command displays all backups of the database `bookings` with date and size. The file name is the time of the backup in UTC, which is 6 hours behind Dhaka.
 
    ```bash
    aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --region us-east-1
@@ -2294,41 +2976,74 @@ This test proves that a backup can be restored. It uses a separate database, `bo
 
 2. Copy the backup into the database pod:
 
+   The first command copies the backup from S3 to the server. `<file>` is replaced by the name in the **last** line of step 1. An older file contains fewer bookings, and the comparison in step 4 then differs.
+
    ```bash
    aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/bookings/<file> /tmp/check.dump --region us-east-1
    ```
+
+   Example:
+
+   ```bash
+   aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/bookings/20261224T024004Z.dump /tmp/check.dump --region us-east-1
+   ```
+
+   The second command copies the file from the server into the database pod, where the restore tool runs.
+
    ```bash
    sudo kubectl -n flynest cp /tmp/check.dump postgres-0:/tmp/check.dump
    ```
 
 3. Create the test database and restore the backup into it:
 
+   The first command creates an empty database for the test.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "CREATE DATABASE bookings_check;"
    ```
+
+   The second command fills it with the data of the backup. It displays nothing when it succeeds.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- pg_restore -U postgres --dbname=bookings_check --exit-on-error /tmp/check.dump
    ```
 
-4. Count the bookings in the backup, and compare the result with the live database (section [3.6](#36-inspect-a-database-or-queue)):
+4. Compare the backup with the live database:
+
+   This command counts the bookings in the restored test database.
 
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -d bookings_check -c "SELECT status, count(*), sum(total_bdt) FROM bookings GROUP BY status;"
    ```
 
+   This command counts the bookings in the live database:
+
+   ```bash
+   sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -d bookings -c "SELECT status, count(*), sum(total_bdt) FROM bookings GROUP BY status;"
+   ```
+
 5. Remove the test database and both copies of the backup:
+
+   This command deletes the test database. The live database has a different name, `bookings`, and is not affected.
 
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "DROP DATABASE bookings_check;"
    ```
+
+   This command deletes the copy in the pod.
+
    ```bash
    sudo kubectl -n flynest exec postgres-0 -- rm /tmp/check.dump
    ```
+
+   This command deletes the copy on the server.
+
    ```bash
    rm /tmp/check.dump
    ```
 
-**Expected:** both results are equal, except for bookings made after the backup.
+**Expected:** both results are equal, except for bookings made after the backup. If the result of the backup is much smaller, an older file was
+selected in step 2.
 
 ## 11. Security
 
@@ -2356,11 +3071,15 @@ The verification is section [11.2](#112-verify-network-isolation). **Reference:*
 **Emergency removal of the default rule.** Permitted only when a policy change blocks the service and a rollback takes too long. Argo CD
 restores the rule within minutes; the change must be reverted in Git as well.
 
+This command deletes the rule that blocks all connections which are not explicitly permitted.
+
 ```bash
 sudo kubectl -n flynest delete networkpolicy default-deny
 ```
 
 ### 11.2 Verify network isolation
+
+**Purpose:** This test proves that a service can reach only the components that it requires.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -2368,17 +3087,23 @@ sudo kubectl -n flynest delete networkpolicy default-deny
 
 1. Read the name of the `web` pod:
 
+   The name of the pod is in the first column. It is required in step 2.
+
    ```bash
    sudo kubectl -n flynest get pods -l app=web
    ```
 
 2. Connect from `web` to the database. Expected: the connection fails.
 
+   The tool `nc` attempts to open a connection to port 5432, the port of PostgreSQL, for at most 5 seconds.
+
    ```bash
    sudo kubectl -n flynest exec <web pod> -- nc -zv -w 5 postgres 5432
    ```
 
 3. Connect from `notification-service` to the database. Expected: `connected`.
+
+   This command attempts the same connection from a service that requires the database.
 
    ```bash
    sudo kubectl -n flynest exec deploy/notification-service -- python -c "import socket; socket.create_connection(('postgres', 5432), 5); print('connected')"
@@ -2387,6 +3112,8 @@ sudo kubectl -n flynest delete networkpolicy default-deny
 ### 11.3 Scan for secrets
 
 The scan covers the complete Git history. Expected: `no leaks found`. Reviewed exceptions are documented in [.gitleaks.toml](../.gitleaks.toml).
+
+This command searches every commit for secrets. `--redact` hides the values in the output.
 
 ```bash
 ~/bin/gitleaks git --redact .
@@ -2421,17 +3148,23 @@ Before a failure test in PROD, create a backup (section [10.2](#102-back-up-the-
 
 ### 12.2 Lost pod
 
+**Purpose:** This test shows that Kubernetes replaces a lost pod without a person.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | Two shells on the PROD server or DEV VM | 1 minute | None expected |
 
 1. In the first shell, monitor the pods:
 
+   The option `-w` displays each change as it occurs. Ctrl+C ends the display.
+
    ```bash
    sudo kubectl -n flynest get pods -w
    ```
 
 2. In the second shell, delete a pod:
+
+   This command deletes the running pod of `booking-service`.
 
    ```bash
    sudo kubectl -n flynest delete pod -l app=booking-service
@@ -2441,11 +3174,15 @@ Before a failure test in PROD, create a backup (section [10.2](#102-back-up-the-
 
 ### 12.3 Manual change in the cluster
 
+**Purpose:** This test shows that Argo CD reverts manual changes, because Git defines the state of the cluster.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | 1 minute | None expected |
 
 **Wrong number of pods**
+
+This command sets the number of pods to 3, although Git defines 1.
 
 ```bash
 sudo kubectl -n flynest scale deployment payment-service --replicas=3
@@ -2453,11 +3190,15 @@ sudo kubectl -n flynest scale deployment payment-service --replicas=3
 
 **Wrong image**
 
+This command sets an image that does not exist.
+
 ```bash
 sudo kubectl -n flynest set image deployment/payment-service payment-service=payment-service:does-not-exist
 ```
 
 **Result**
+
+This command displays the number of pods and the image that are currently set.
 
 ```bash
 sudo kubectl -n flynest get deployment payment-service -o wide
@@ -2467,6 +3208,8 @@ sudo kubectl -n flynest get deployment payment-service -o wide
 
 ### 12.4 Database failure
 
+**Purpose:** This test shows that the data remains when the database pod is lost.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | About 10 seconds in DEV | Login, search and booking fail until the database answers |
@@ -2475,11 +3218,15 @@ sudo kubectl -n flynest get deployment payment-service -o wide
 
 2. Delete the database pod:
 
+   This command deletes the pod, not the data. Kubernetes starts a new pod with the same disk.
+
    ```bash
    sudo kubectl -n flynest delete pod postgres-0
    ```
 
 3. Monitor the start. Ctrl+C ends it.
+
+   This command displays each change of the pods as it occurs.
 
    ```bash
    sudo kubectl -n flynest get pods -w
@@ -2491,17 +3238,23 @@ sudo kubectl -n flynest get deployment payment-service -o wide
 
 ### 12.5 Redis failure
 
+**Purpose:** This test shows that customers can still log in and search when Redis does not answer.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | 5 minutes | The login rate limit is inactive during the test |
 
 1. Stop the answers of Redis for 5 minutes:
 
+   This command instructs Redis to answer no request for 300,000 milliseconds. Redis continues to run, and no data is changed.
+
    ```bash
    sudo kubectl -n flynest exec deploy/redis -- redis-cli CLIENT PAUSE 300000 ALL
    ```
 
 2. Check the pods. Expected: `redis` is `0/1`, and the other services remain `1/1`.
+
+   This command displays the state of all pods.
 
    ```bash
    sudo kubectl -n flynest get pods
@@ -2513,9 +3266,13 @@ sudo kubectl -n flynest get deployment payment-service -o wide
 
 ### 12.6 RabbitMQ failure
 
+**Purpose:** This test shows how the services recover when RabbitMQ restarts.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server or DEV VM | 1 minute | Booking is unavailable for about 30 seconds |
+
+This command deletes the RabbitMQ pod. Kubernetes starts a new pod with the same disk.
 
 ```bash
 sudo kubectl -n flynest delete pod rabbitmq-0
@@ -2526,11 +3283,15 @@ An event sent during the interruption can be lost (Bug [#664033](https://redmine
 
 ### 12.7 Server restart
 
+**Purpose:** This test shows that all services start without a person after a restart of the server.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | PROD server | About 2.5 minutes | PROD is unavailable for about 2 minutes |
 
 1. Restart the server. The session closes.
+
+   This command restarts the operating system. All services stop, and start again automatically.
 
    ```bash
    sudo reboot
@@ -2542,6 +3303,8 @@ An event sent during the interruption can be lost (Bug [#664033](https://redmine
 they started before the database.
 
 ### 12.8 Faulty release
+
+**Purpose:** This test shows that the canary check removes a faulty version automatically.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -2561,6 +3324,8 @@ stays `Degraded` until the revert.
 
 ### 12.9 Verify autoscaling
 
+**Purpose:** This test shows that more pods start under high load, and stop afterwards.
+
 | Run from | Duration | Impact |
 | --- | --- | --- |
 | DEV VM and ops VM | 10 minutes | Load and test bookings in DEV |
@@ -2569,11 +3334,15 @@ stays `Degraded` until the revert.
 
 1. On the DEV VM, monitor the number of pods:
 
+   This command displays the load and the number of pods, and each change as it occurs.
+
    ```bash
    sudo kubectl -n flynest get hpa -w
    ```
 
 2. On the ops VM, simulate 50 customers for 5 minutes:
+
+   This command runs the load tool k6 in a temporary container, with the test script of the repository.
 
    ```bash
    docker run --rm -i -e BASE_URL=http://192.168.56.10 grafana/k6:1.8.3 run - < /vagrant/tests/load/search-and-book.js
@@ -2585,6 +3354,8 @@ stays `Degraded` until the revert.
 
 **Verify the email queue scaling.** DEV only: the script creates 8,000 test messages. Expected: 3 pods within about 30 seconds.
 
+This command runs a script inside the email service, which writes the messages to the queue.
+
 ```bash
 sudo kubectl -n flynest exec -i deploy/notification-service -- python - < /vagrant/tests/load/fill-email-queue.py
 ```
@@ -2592,6 +3363,8 @@ sudo kubectl -n flynest exec -i deploy/notification-service -- python - < /vagra
 ### 12.10 Verify the heartbeat alarm
 
 This test silences the signal of the monitoring for 30 minutes (PROD server). The alarm email arrives after 20 to 25 minutes.
+
+The monitoring sends a regular signal to CloudWatch. This command suppresses it, so that CloudWatch reports missing monitoring.
 
 ```bash
 sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertmanager-0 -c alertmanager -- amtool silence add alertname=Watchdog --duration=30m --comment="Heartbeat test" --alertmanager.url=http://localhost:9093
@@ -2605,13 +3378,15 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 | --- | --- | --- | --- |
 | Rebuild DEV | Section [13.2](#132-rebuild-dev) | About 17 minutes | Deletes the DEV data |
 | Rebuild PROD with its data | Section [10.5](#105-restore-the-whole-server) | Under 30 minutes | Deletes the server and its disk |
-| Rebuild everything from saved images | Section [13.3](#133-destroy-and-rebuild-all-environments) | Not measured in one run | Deletes everything first |
+| Rebuild everything from saved images | Section [13.3](#133-destroy-and-rebuild-all-environments) | About 2 h 20 min, with one interruption | Deletes everything first |
 | Build on a new laptop or account | Chapter [2](#2-build-from-zero) | Not measured | None on existing environments |
-| Remove everything | Section [13.4](#134-remove-the-platform) | Not measured | Deletes everything |
+| Remove everything | Section [13.4](#134-remove-the-platform) | About 10 minutes | Deletes everything |
 
 **Reference:** [rebuild log](reports/rebuild-log.md).
 
 ### 13.2 Rebuild DEV
+
+**Purpose:** This procedure deletes the test environment and creates it again from code.
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
@@ -2619,11 +3394,15 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 
 1. Delete the VM:
 
+   This command deletes the VM with its disk. The option `-f` omits the confirmation.
+
    ```powershell
    vagrant destroy -f dev
    ```
 
 2. Create it again. Expected last line: `Cluster ready (dev)`.
+
+   This command creates the VM again from the `Vagrantfile`, and installs Kubernetes, Argo CD and FlyNest.
 
    ```powershell
    vagrant up dev
@@ -2635,6 +3414,8 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 25 minutes.
 
 ### 13.3 Destroy and rebuild all environments
+
+**Purpose:** This procedure proves that the complete platform can be created from code and saved data.
 
 **Impact:** everything is deleted in AWS and on the VMs. Data that PROD received after its last backup is lost.
 
@@ -2656,11 +3437,15 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 
 1. Destroy everything:
 
+   The script saves the data and the images, displays a preview, and deletes everything after the word `destroy`. The part after `|` also writes the output to a file.
+
    ```bash
    ./scripts/destroy-all.sh 2>&1 | tee ~/flynest-backup/destroy-all.log
    ```
 
 2. Rebuild everything:
+
+   The script creates AWS, copies the data and images back, creates both VMs, and tests PROD and DEV. It starts after the word `build`.
 
    ```bash
    ./scripts/setup-all.sh 2>&1 | tee ~/flynest-backup/setup-all.log
@@ -2677,17 +3462,21 @@ sudo kubectl -n monitoring exec alertmanager-monitoring-kube-prometheus-alertman
 - All applications are `Synced` and `Healthy` on PROD and DEV (section [3.3](#33-check-platform-health)). The smoke test does not cover the monitoring.
 - The bookings are complete (section [3.6](#36-inspect-a-database-or-queue)).
 
-**Test status:** completed on 24 December 2026 in 2 h 7 min, from the start of the destruction to both smoke tests. The run required unplanned
-corrections: the first start of Grafana, the first start of Prometheus on PROD, and the clock of the ops VM. The corrections are part of the
-scripts. A run with all corrections has not been recorded yet.
+**Test status:** completed twice on 24 December 2026. The second run took 2 h 20 min from the confirmation to the restored data and included
+one interruption by a dead network connection. No server required a manual correction. The automatic restart of the Grafana download was
+added afterwards and has been tested only with a simulation. Details: [rebuild log](reports/rebuild-log.md).
 
 ### 13.4 Remove the platform
+
+**Purpose:** This procedure removes all resources at the end of the project, so that no further cost arises.
 
 | Run from | Impact | Rollback |
 | --- | --- | --- |
 | Workstation | Deletes PROD, all backups, all images and both VMs | None |
 
 **Prerequisite:** all evidence and data that must be kept are saved outside the platform (section [13.3](#133-destroy-and-rebuild-all-environments)).
+
+With `--final`, the script also revokes the Databricks token, and saves nothing for a rebuild.
 
 ```bash
 ./scripts/destroy-all.sh --final
@@ -2701,6 +3490,8 @@ The script deletes the CI and DEV access keys, all Terraform stacks and both VMs
 destroyed last.
 
 **Verification:** the list is empty (`[]`). Resources deleted seconds ago can still appear for a minute.
+
+This command asks AWS for all resources that still have the tag of this project.
 
 ```bash
 aws resourcegroupstaggingapi get-resources --profile flynest --region us-east-1 --tag-filters Key=Owner,Values=trainee-30259 --query "ResourceTagMappingList[].ResourceARN"
@@ -2741,3 +3532,5 @@ aws resourcegroupstaggingapi get-resources --profile flynest --region us-east-1 
 | 1.19 | 23 Dec 2026 | Sujoy (trainee 30259) | Repeat a canary whose check found no numbers (9.8) |
 | 2.0 | 23 Dec 2026 | Sujoy (trainee 30259) | Reorganized into 13 chapters, with one place for each subject. New: build from zero (2), a response for every alert (7), incident response (8). Section numbers in older rows refer to the previous structure |
 | 2.1 | 24 Dec 2026 | Sujoy (trainee 30259) | Complete rebuild (13.3): the scripts save and copy back the data; new entries for Grafana and Prometheus (6.4) and the VM clock (3.9) |
+| 2.2 | 24 Dec 2026 | Sujoy (trainee 30259) | Test status and duration of the complete rebuild (13.1, 13.3) |
+| 2.3 | 24 Dec 2026 | Sujoy (trainee 30259) | A description before each command, the purpose of the procedures, examples for placeholders, basic terms (1.4) and the structure of the commands (1.5). Clearer selection of the backup (10.7), after a test of this section. Immediate deployment and measured duration of a release (4.3) |

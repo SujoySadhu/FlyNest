@@ -40,5 +40,6 @@ The databases are created by [`db/init/01-create-databases.sh`](../../db/init/01
 ## Evidence
 | Evidence | Proves | State |
 |---|---|---|
-| `\l` in psql listing the five databases and owners | One database per service | Planned (T1.4.1) |
+| [`restore-all.sh`](../../scripts/restore-all.sh), 24 Dec: five databases created, each with its own owner, and restored one by one ([rebuild log](../reports/rebuild-log.md)) | One database per service | Done |
+| `flight_user` on the database `bookings`: `permission denied for database` ([security review](../reports/security-review.md)) | Each service reads only its own database | Done |
 | `docker compose ps` with PostgreSQL healthy, [Redmine #659549](https://redmine.bjitgroup.com/issues/659549) | The setup runs | Done |

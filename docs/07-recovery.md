@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 1.1 |
-| Date | 23 December 2026 |
+| Version | 1.2 |
+| Date | 24 December 2026 |
 | Owner | Sujoy (trainee 30259) |
 | Applies to | FlyNest PROD |
 | Ticket | [T4.4.1 #660065](https://redmine.bjitgroup.com/issues/660065) |
@@ -78,7 +78,9 @@ The commands and their expected output are in [Runbook 10.5](06-runbook.md#105-r
 5. Restore all five databases with `restore-all.sh`. They come from the same run, so that bookings, payments and seats are consistent.
 6. Run the smoke test. The recovery is complete when it reports `Booking journey passed`.
 
-**Loss of the complete AWS environment,** including the images: `setup-all.sh` rebuilds all resources ([rebuild log](reports/rebuild-log.md)).
+**Loss of the complete AWS environment,** including the images and the backups in S3: `setup-all.sh` rebuilds all resources from the copies that
+`destroy-all.sh` saved on the workstation ([Runbook 13.3](06-runbook.md#133-destroy-and-rebuild-all-environments)). After an unplanned loss, only the
+copies of the last planned destruction exist on the workstation. Later changes are lost.
 
 # Part 2: Test report
 
@@ -95,6 +97,7 @@ The commands and their expected output are in [Runbook 10.5](06-runbook.md#105-r
 | 21 Dec | Wrong image set manually | About 1 s, automatic | None | None |
 | 21 Dec | Server restarted, twice | About 2.5 min, automatic | Website unavailable for about 2 min | None |
 | 23 Dec | **PROD server and its disk deleted** | **26 min 27 s** | Website unavailable | **None** |
+| 24 Dec | Everything destroyed as planned: AWS, DEV and ops VMs (second run) | 2 h 20 min, including a network interruption | Website unavailable at night | None. The backup was created shortly before |
 
 **Detailed reports:** [rebuild log](reports/rebuild-log.md), [rollback rehearsal](reports/rollback-rehearsal.md),
 [restore test](reports/restore-test.md), [failure tests](reports/failure-tests.md), [recovery drill](reports/recovery-drill.md).
@@ -131,3 +134,4 @@ The [Production Hardening Roadmap](reports/production-hardening-roadmap.md) desc
 | --- | --- | --- | --- |
 | 1.0 | 23 Dec 2026 | Sujoy (trainee 30259) | First version |
 | 1.1 | 23 Dec 2026 | Sujoy (trainee 30259) | Formal language and uniform structure. The results are unchanged |
+| 1.2 | 24 Dec 2026 | Sujoy (trainee 30259) | Complete rebuild of 24 December, and its limit after an unplanned loss |

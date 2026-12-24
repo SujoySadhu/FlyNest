@@ -35,7 +35,7 @@ spec:
           enabled: false
         kubeDns:
           enabled: false
-        # Only our own alert rules (deploy/base/monitoring.yaml), not the chart's long default list.
+        # Only our own alert rules (deploy/monitoring/monitoring.yaml), not the chart's long default list.
         defaultRules:
           create: false
         # The order on a new server. The operator checks only once, at its start, which object types
