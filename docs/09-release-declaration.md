@@ -14,10 +14,10 @@ This document declares what runs in PROD at the final freeze, with its measured 
 
 | Subject | Target | Result |
 | --- | --- | --- |
-| Booking requests without a server error | 99.5% | **100%** in PROD, 24 hours until 18 December, 11:23 |
-| Flight searches within 0.25 seconds | 95% | **100%** in the same period |
-| Recovery of a lost server with its data | Under 30 minutes | **26 min 27 s** |
-| Possible data loss | 4 hours or less | Up to about 4 hours. No booking was lost in the tests |
+| Booking requests without a server error (SLO 1) | 99.5% | **100%** in PROD, 24 hours until 18 December, 11:23 |
+| Flight searches within 0.25 seconds (SLO 2) | 95% | **100%** in the same period |
+| Recovery time (RTO), lost server with its data | Under 30 minutes | **26 min 27 s** |
+| Possible data loss (RPO) | 4 hours or less | Up to about 4 hours. No booking was lost in the tests |
 | Cost of a normal month | USD 15 or less | **About USD 12** |
 | Acceptance criteria of the BRD | 10 | 8 met, 2 partly met (section 5) |
 
@@ -66,8 +66,8 @@ sudo kubectl -n flynest get pods -o custom-columns=POD:.metadata.name,IMAGE:.sta
 | 50 simultaneous customers in DEV | No failed booking request. 95% of the searches within 89 ms | [Load test](reports/load-test.md) |
 | Recovery of a lost pod | 12 seconds, no failed request | [Failure tests](reports/failure-tests.md) |
 | Recovery after a server restart | About 2.5 minutes | [Failure tests](reports/failure-tests.md) |
-| Recovery of one deleted database | 9 min 17 s | [Restore test](reports/restore-test.md) |
-| Recovery of a lost server with its data | 26 min 27 s | [Recovery drill](reports/recovery-drill.md) |
+| Recovery time (RTO), one deleted database | 9 min 17 s | [Restore test](reports/restore-test.md) |
+| Recovery time (RTO), lost server with its data | 26 min 27 s | [Recovery drill](reports/recovery-drill.md) |
 | Complete destruction and rebuild of AWS, DEV and ops, with all data | 2 h 20 min, including a network interruption | [Rebuild log](reports/rebuild-log.md) |
 
 **Limitation of the service-level result:** PROD has little traffic, mostly from tests. The metrics history was deleted with the

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Version | 2.3 |
+| Version | 2.4 |
 | Date | 24 December 2026 |
 | Owner | Sujoy (trainee 30259) |
 | Applies to | FlyNest PROD, DEV and the CI and monitoring tools |
@@ -1440,9 +1440,12 @@ bash /vagrant/scripts/probe.sh https://3.94.251.68/api/v1/bookings /home/vagrant
 | --- | --- | --- |
 | PROD server or DEV VM, then Workstation | 2 minutes | None |
 
-1. Read the digest of the running image. Example: `web`.
+**Prerequisite:** the signature check at the end needs Cosign in `~/bin` on the Workstation (section [2.4](#24-install-the-tools)).
 
-   A digest is a checksum that identifies exactly one image. This command displays the digest of the image that the pod runs.
+1. Read the digest of the running image (PROD server or DEV VM). Example: `web`.
+
+   A digest is a checksum that identifies exactly one image. This command displays the digest of the image that the pod runs. The digest begins with
+   `sha256:` and has 64 characters after it. The prompt of the terminal follows directly in the same line and is not part of the digest.
 
    ```bash
    sudo kubectl -n flynest get pods -l app=web -o jsonpath='{.items[0].status.containerStatuses[0].imageID}'
@@ -1476,7 +1479,7 @@ bash /vagrant/scripts/probe.sh https://3.94.251.68/api/v1/bookings /home/vagrant
    git show --stat b0fdb26
    ```
 
-**Compare DEV and PROD.** Run the command in both environments. The digests must be equal.
+**Compare DEV and PROD.** Run the command on the PROD server and on the DEV VM, not on the Workstation. The digests must be equal.
 
 This command displays the image that Kubernetes is configured to run for `payment-service`.
 
@@ -1484,7 +1487,7 @@ This command displays the image that Kubernetes is configured to run for `paymen
 sudo kubectl -n flynest get deployment payment-service -o jsonpath='{.spec.template.spec.containers[0].image}'
 ```
 
-**Verify the signature.** An altered or unknown image fails this check (Workstation).
+**Verify the signature** (Workstation, in the repository root). An altered or unknown image fails this check.
 
 The images are in a private repository. This command requests a temporary password from AWS and logs Cosign in.
 
@@ -2780,7 +2783,7 @@ The example restores `bookings`. Values for the other databases:
    sudo kubectl -n flynest exec postgres-0 -- psql -U postgres -c "DROP DATABASE bookings WITH (FORCE);"
    ```
 
-2. List the backups. The newest is the last line.
+2. List the backups. The newest is the last line. If the data was damaged, the newest backup can contain the damage. In this case, the last backup from before the damage is used.
 
    Each file name is the time of the backup in UTC, which is 6 hours behind Dhaka. For example, `20261224T024004Z.dump` was created on 24 December at 08:40 in Dhaka.
 
@@ -2962,21 +2965,27 @@ The example restores `bookings`. Values for the other databases:
 
 | Run from | Duration | Impact |
 | --- | --- | --- |
-| PROD server | Not measured | None on the live data |
+| PROD server | About 3 minutes | None on the live data |
 
 This test proves that a backup can be restored. It uses a separate database, `bookings_check`, and does not change the live database.
 
-1. List the backups, and select the newest one. It is the **last** line.
+1. Display the newest backup:
 
-   This command displays all backups of the database `bookings` with date and size. The file name is the time of the backup in UTC, which is 6 hours behind Dhaka.
+   The first part of this command lists all backups of the database `bookings`, with the oldest first. The second part, `tail -n 1`, keeps only the last line, which is the newest backup. The file name is the time of the backup in UTC, which is 6 hours behind Dhaka.
 
    ```bash
-   aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --region us-east-1
+   aws s3 ls s3://trainee-30259-flynest-s3-backup/pg/bookings/ --region us-east-1 | tail -n 1
+   ```
+
+   Example output. The file name is the last part of the line:
+
+   ```text
+   2026-12-24 02:40:17      15988 20261224T024004Z.dump
    ```
 
 2. Copy the backup into the database pod:
 
-   The first command copies the backup from S3 to the server. `<file>` is replaced by the name in the **last** line of step 1. An older file contains fewer bookings, and the comparison in step 4 then differs.
+   The first command copies the backup from S3 to the server. `<file>` is replaced by the file name displayed in step 1. An older file contains fewer bookings, and the comparison in step 4 then differs.
 
    ```bash
    aws s3 cp s3://trainee-30259-flynest-s3-backup/pg/bookings/<file> /tmp/check.dump --region us-east-1
@@ -3044,6 +3053,8 @@ This test proves that a backup can be restored. It uses a separate database, `bo
 
 **Expected:** both results are equal, except for bookings made after the backup. If the result of the backup is much smaller, an older file was
 selected in step 2.
+
+**Last test:** 24 December 2026, with the backup `20261224T024004Z.dump`. Both results were equal: 2 confirmed and 16 cancelled bookings.
 
 ## 11. Security
 
@@ -3534,3 +3545,4 @@ aws resourcegroupstaggingapi get-resources --profile flynest --region us-east-1 
 | 2.1 | 24 Dec 2026 | Sujoy (trainee 30259) | Complete rebuild (13.3): the scripts save and copy back the data; new entries for Grafana and Prometheus (6.4) and the VM clock (3.9) |
 | 2.2 | 24 Dec 2026 | Sujoy (trainee 30259) | Test status and duration of the complete rebuild (13.1, 13.3) |
 | 2.3 | 24 Dec 2026 | Sujoy (trainee 30259) | A description before each command, the purpose of the procedures, examples for placeholders, basic terms (1.4) and the structure of the commands (1.5). Clearer selection of the backup (10.7), after a test of this section. Immediate deployment and measured duration of a release (4.3) |
+| 2.4 | 24 Dec 2026 | Sujoy (trainee 30259) | The command of 10.7 displays only the newest backup, after a second test in which an older file was selected. Selection of a backup after damaged data (10.4). Location of each command and prerequisite in 4.6, after a test of this section |
