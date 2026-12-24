@@ -6,4 +6,4 @@ Configure the database, RabbitMQ, service URLs, token, JWT validation, hold dura
 
 ## Releases
 
-This service is released as a canary with Argo Rollouts. A new version first serves about half of the requests, and Prometheus checks its error rate and response time before it takes over (ADR-0014, Runbook 9.8).
+This service is released as a canary with Argo Rollouts. A new version first serves about half of the requests, and Prometheus checks its error rate and response time before it takes over (ADR-0014, Runbook 4.5).
